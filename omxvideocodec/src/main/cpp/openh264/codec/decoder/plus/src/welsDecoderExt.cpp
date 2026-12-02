@@ -134,6 +134,7 @@ CWelsDecoder::CWelsDecoder (void)
   : m_pWelsTrace (NULL),
     m_uiDecodeTimeStamp (0),
     m_bIsBaseline (false),
+    m_bOdaSawBSlice (false),
     m_iCpuCount (1),
     m_iThreadCount (0),
     m_iCtxCount (1),
@@ -1135,6 +1136,25 @@ DECODING_STATE CWelsDecoder::ReorderPicturesInDisplay(PWelsDecoderContext pDecCo
   DECODING_STATE iRet = dsErrorFree;
   if (pDecContext->pSps != NULL) {
     m_bIsBaseline = pDecContext->pSps->uiProfileIdc == 66 || pDecContext->pSps->uiProfileIdc == 83;
+    // ODA patch (not upstream). Outside Baseline the code below holds every
+    // picture until the next one is decoded, in case it must be reordered:
+    // one frame interval of delay, 200 ms on the CarlinKit box's still
+    // screens. Android Auto streams carry no B slices, so until the first B
+    // slice each picture goes out at once, as in the Baseline path. After a
+    // B slice the normal reordering below takes over for good (the pictures
+    // already out may show once out of order). Single-thread path only.
+    if (!m_bIsBaseline && pDstInfo->iBufferStatus == 1) {
+      if (pDecContext->pSliceHeader->eSliceType == B_SLICE) {
+        if (!m_bOdaSawBSlice) {
+          WelsLog (&m_pWelsTrace->m_sLogCtx, WELS_LOG_WARNING, "ODA: B slices in the stream, display reordering on");
+        }
+        m_bOdaSawBSlice = true;
+      } else if (!m_bOdaSawBSlice && m_sReoderingStatus.iNumOfPicts == 0) {
+        m_sReoderingStatus.iLastWrittenPOC = pDecContext->pSliceHeader->iPicOrderCntLsb;
+        m_sReoderingStatus.iLastWrittenSeqNum = pDecContext->iSeqNum;
+        return iRet;
+      }
+    }
     if (!m_bIsBaseline) {
       if (pDstInfo->iBufferStatus == 1) {
         if (pDecContext->pSliceHeader->eSliceType == B_SLICE &&

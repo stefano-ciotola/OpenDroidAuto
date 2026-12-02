@@ -118,6 +118,7 @@ class CWelsDecoder : public ISVCDecoder {
   welsCodecTrace*         m_pWelsTrace;
   uint32_t                m_uiDecodeTimeStamp;
   bool                    m_bIsBaseline;
+  bool                    m_bOdaSawBSlice; // ODA patch, see ReorderPicturesInDisplay
   int32_t                 m_iCpuCount;
   int32_t                 m_iThreadCount;
   int32_t                 m_iCtxCount;

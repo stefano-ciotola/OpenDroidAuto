@@ -14,6 +14,12 @@ class ISVCDecoder;
 // Constrained Baseline stream. Every frame comes out of the call that
 // decoded it (DecodeFrameNoDelay): no frame waits in the decoder for the
 // next one, which is what keeps the Nvidia decoder's frames on hold.
+// Outside Baseline (the box sends High) that needs the ODA patch in
+// openh264/codec/decoder/plus/src/welsDecoderExt.cpp, ReorderPicturesInDisplay:
+// unpatched, OpenH264 holds each picture until the next one in case it must
+// be reordered, and ignores max_num_reorder_frames = 0 in the VUI. Do not use
+// FlushFrame() for it: in single-thread mode it never gives the picture back
+// to the pool (m_pPicBuff is null), and decoding fails after a few frames.
 class SoftwareVideoDecoder {
 public:
     struct Frame {

@@ -2,6 +2,12 @@
 # see LICENSE), for the software video decoder (SoftwareVideoDecoder.h).
 # Only the decoder and the common code it needs; flags as OpenH264's own
 # Android build for armeabi-v7a (build/platform-android-r18b.mk, build/arch.mk).
+#
+# Local change (keep it when updating OpenH264): in
+# codec/decoder/plus/src/welsDecoderExt.cpp, ReorderPicturesInDisplay, until
+# the first B slice each picture goes out at once, as in Baseline, instead of
+# waiting for the next one (look for "ODA patch"). Member m_bOdaSawBSlice in
+# codec/decoder/plus/inc/welsDecoderExt.h.
 
 LOCAL_PATH := $(call my-dir)
 
