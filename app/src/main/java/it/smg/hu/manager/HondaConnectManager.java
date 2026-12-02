@@ -49,6 +49,7 @@ import java.util.concurrent.TimeUnit;
 
 import it.smg.hu.config.Settings;
 import it.smg.hu.manager.steering.HondaEventLog;
+import it.smg.hu.manager.steering.HondaKeys;
 import it.smg.hu.manager.steering.ProjectionReturnPolicy;
 import it.smg.hu.manager.steering.SteeringKeyRouter;
 import it.smg.hu.projection.InputDevice;
@@ -172,6 +173,8 @@ public class HondaConnectManager {
     private boolean audioInterrupted_;
     private int reclaimAttempts_;
     private int reclaims_;
+    private volatile int voiceCancels_;
+    private int voiceTagReleases_;
     private final Object btVoiceReceiverLock_ = new Object();
     private BroadcastReceiver btVoiceReceiver_;
     // Media is playing (between MediaAudioOutput start and stop).
@@ -1405,7 +1408,39 @@ public class HondaConnectManager {
         final SteeringKeyRouter.Result result = steeringKeys_.onKey(source, first, second);
         keyEvents_.add(result.toString());
         if (Log.isInfo()) Log.i(TAG, "steering key " + result);
+        if (result.outcome == SteeringKeyRouter.Outcome.PROJECTION && HondaKeys.isVoice(result.key)) {
+            cancelHondaVoiceScreen();
+        }
         return result;
+    }
+
+    // The head unit also starts its own voice commands (VoiceTag, on channel
+    // 133) on a Talk press; once it holds that channel the projection cannot
+    // take the audio back (requests fail with reason 3) and the screen shows
+    // the Honda voice page. The steering key broadcast with "voice cancel"
+    // closes it, as the vieiraEverton fork does on a 2016 Civic with the same
+    // head unit (commit 6af5606f).
+    private static final String ACTION_HONDA_STRG_KEY_EVENT = "com.fujitsu_ten.android.content.extra.STRG_KEY_EVENT";
+    private static final String EXTRA_HONDA_STRG_KEY_EVENT = "strg_key_event";
+    private static final int HONDA_STRG_KEY_VOICE_CANCEL = 4;
+    private static final long[] VOICE_CANCEL_DELAYS_MS = {80L, 300L};
+
+    private void cancelHondaVoiceScreen() {
+        voiceCancels_++;
+        for (long delay : VOICE_CANCEL_DELAYS_MS) {
+            mainHandler_.postDelayed(() -> {
+                if (!isRunning_) {
+                    return;
+                }
+                try {
+                    Intent cancel = new Intent(ACTION_HONDA_STRG_KEY_EVENT);
+                    cancel.putExtra(EXTRA_HONDA_STRG_KEY_EVENT, HONDA_STRG_KEY_VOICE_CANCEL);
+                    context_.sendBroadcast(cancel);
+                } catch (RuntimeException e) {
+                    if (Log.isDebug()) Log.d(TAG, "voice cancel broadcast failed: " + e.getMessage());
+                }
+            }, delay);
+        }
     }
 
     /** Injects a key into this app's window, which is how the key map screen learns keys. */
@@ -1498,11 +1533,32 @@ public class HondaConnectManager {
             reclaimAttempts_++;
             reclaims_++;
         }
+        final boolean voiceTagHeld;
+        synchronized (headUnitLock_) {
+            voiceTagHeld = audioAddress_ == MODE_ADDR_VOICETAG || videoAddress_ == MODE_ADDR_VOICETAG;
+        }
+        if (voiceTagHeld) {
+            // The head unit's voice commands are over (no interruption is
+            // reported) but channel 133 is still held: the mode manager refuses
+            // the projection's request (reason 3) until it is released.
+            // vieiraEverton fork, commit a515864a.
+            synchronized (headUnitLock_) {
+                voiceTagReleases_++;
+            }
+            headUnitEvents_.add("133 off");
+            if (Log.isInfo()) Log.i(TAG, "releasing channel 133 left by the head unit's voice commands");
+            releaseFocus(MODE_ADDR_VOICETAG, ModeMgrMode.CONFIRM_BOTH);
+            mainHandler_.postDelayed(() -> runOnModeMgrExecutor(this::requestAudioFocus), VOICETAG_RELEASE_SETTLE_MS);
+        } else {
+            requestAudioFocus();
+        }
         headUnitEvents_.add("src back");
         if (Log.isInfo()) Log.i(TAG, "taking the audio source back after an interruption");
-        requestAudioFocus();
         mainHandler_.postDelayed(reclaimSourceTask_, SOURCE_RECLAIM_RECHECK_MS);
     }
+
+    private static final int MODE_ADDR_VOICETAG = 133;
+    private static final long VOICETAG_RELEASE_SETTLE_MS = 200L;
 
     private int noteState(String name, int previous, int value) {
         // Changes only: the first read is the starting point, not an event.
@@ -1537,6 +1593,7 @@ public class HondaConnectManager {
     public String steeringStatus() {
         final StringBuilder text = new StringBuilder("hu ");
         final int reclaims;
+        final int voiceTagReleases;
         synchronized (headUnitLock_) {
             text.append('a').append(audioAddress_).append(" v").append(videoAddress_);
             if (siriState_ == StateMgrServiceConst.STATE_SIRI_ON) text.append(" siri");
@@ -1545,10 +1602,17 @@ public class HondaConnectManager {
             if (hftPopup_ > 0) text.append(" popup");
             if (rdsInterrupt_ > 0 || rdsAlarmInterrupt_ > 0) text.append(" ta");
             reclaims = reclaims_;
+            voiceTagReleases = voiceTagReleases_;
         }
         text.append(" | src ").append(hasAudioFocus_ ? "AA" : "-");
         if (reclaims > 0) {
             text.append(" back x").append(reclaims);
+        }
+        if (voiceTagReleases > 0) {
+            text.append(" 133off x").append(voiceTagReleases);
+        }
+        if (voiceCancels_ > 0) {
+            text.append(" | talk-cancel x").append(voiceCancels_);
         }
         text.append(" | media ").append(mediaPlaying_ ? "on" : "off");
         text.append(" | keys ").append(modeMgrServiceSWKeyEventCallBack_ != null ? "on" : "off");
