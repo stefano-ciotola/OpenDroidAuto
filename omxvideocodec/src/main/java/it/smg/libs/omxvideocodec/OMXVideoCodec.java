@@ -47,6 +47,18 @@ public class OMXVideoCodec {
     private native void nativeSetSps(ByteBuffer buf, int len);
     private static native String nativeStatsReport();
     private static native void nativeSetRecordDirectory(String directory);
+    private static native void nativeBenchReset();
+    private static native String nativeBenchResult();
+
+    /** Decoder test bench: forget the latencies collected so far (statistics must be on). */
+    public static void benchReset() {
+        nativeBenchReset();
+    }
+
+    /** Decoder test bench: frames shown and latency percentiles since benchReset(). */
+    public static String benchResult() {
+        return nativeBenchResult();
+    }
 
     /**
      * Folder where the next sessions record the stream, its index and the

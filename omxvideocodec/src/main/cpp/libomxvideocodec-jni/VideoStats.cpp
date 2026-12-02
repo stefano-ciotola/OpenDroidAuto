@@ -503,6 +503,7 @@ void VideoStats::onFed(bool hasSlice) {
     ++fedTotal_;
     const int64_t depth = static_cast<int64_t>(fedTotal_) - static_cast<int64_t>(decodedTotal_);
     window_.maxDecoderDepth = std::max(window_.maxDecoderDepth, depth);
+    benchMaxDepth_ = std::max(benchMaxDepth_, depth);
 }
 
 void VideoStats::onDecoded() {
@@ -514,6 +515,43 @@ void VideoStats::onDecoded() {
     ++decodedTotal_;
 }
 
+void VideoStats::benchReset() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    benchLatenciesMs_.clear();
+    benchShown_ = 0;
+    benchMaxDepth_ = 0;
+}
+
+std::string VideoStats::benchResult() {
+    std::vector<float> latencies;
+    uint64_t shown;
+    int64_t maxDepth;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        latencies = benchLatenciesMs_;
+        shown = benchShown_;
+        maxDepth = benchMaxDepth_;
+    }
+    char text[160];
+    if (latencies.empty()) {
+        snprintf(text, sizeof(text), "shown %llu | lat - | in decoder max %d",
+                 static_cast<unsigned long long>(shown), static_cast<int>(maxDepth));
+        return text;
+    }
+    std::sort(latencies.begin(), latencies.end());
+    double sum = 0;
+    for (float value : latencies) {
+        sum += value;
+    }
+    const auto at = [&latencies](double q) {
+        return latencies[std::min(latencies.size() - 1, static_cast<std::size_t>(q * (latencies.size() - 1) + 0.5))];
+    };
+    snprintf(text, sizeof(text), "shown %llu | lat avg %.0f p50 %.0f p95 %.0f max %.0f ms | in decoder max %d",
+             static_cast<unsigned long long>(shown), sum / latencies.size(), at(0.5), at(0.95),
+             latencies.back(), static_cast<int>(maxDepth));
+    return text;
+}
+
 void VideoStats::onRendered(int64_t timestampUs) {
     if (!enabled()) {
         return;
@@ -521,6 +559,7 @@ void VideoStats::onRendered(int64_t timestampUs) {
     const int64_t now = nowNs();
     std::lock_guard<std::mutex> lock(mutex_);
     ++window_.shownFrames;
+    ++benchShown_;
     if (timestampUs <= 0) {
         return;
     }
@@ -529,6 +568,9 @@ void VideoStats::onRendered(int64_t timestampUs) {
         const Arrival& arrival = arrivals_[(arrivalHead_ - 1 - i) % kArrivalRing];
         if (arrival.timestampUs == timestampUs) {
             const int64_t latency = now - arrival.arrivalNs;
+            if (benchLatenciesMs_.size() < 100000) {
+                benchLatenciesMs_.push_back(static_cast<float>(latency / 1e6));
+            }
             ++window_.latencyCount;
             window_.latencySumNs += latency;
             window_.latencyMaxNs = std::max(window_.latencyMaxNs, latency);

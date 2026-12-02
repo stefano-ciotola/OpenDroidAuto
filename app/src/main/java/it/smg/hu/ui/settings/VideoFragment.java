@@ -106,6 +106,8 @@ public class VideoFragment extends BaseSettingsFragment {
         initCheckBox(statsOverlay, settings.video, Settings.Video.VIDEO_STATS_OVERLAY, Settings.Video.VIDEO_STATS_OVERLAY_DEFAULT_VALUE);
         CheckBox recordStream = view.findViewById(R.id.videoRecordStream);
         initCheckBox(recordStream, settings.video, Settings.Video.VIDEO_RECORD_STREAM, Settings.Video.VIDEO_RECORD_STREAM_DEFAULT_VALUE);
+        view.findViewById(R.id.videoBenchStart).setOnClickListener(v ->
+                startActivity(new android.content.Intent(getActivity(), it.smg.hu.ui.BenchActivity.class)));
 
         CheckBox decoderOneInput = view.findViewById(R.id.videoDecoderOneInput);
         initCheckBox(decoderOneInput, settings.video, Settings.Video.VIDEO_DECODER_ONE_INPUT, Settings.Video.VIDEO_DECODER_ONE_INPUT_DEFAULT_VALUE);

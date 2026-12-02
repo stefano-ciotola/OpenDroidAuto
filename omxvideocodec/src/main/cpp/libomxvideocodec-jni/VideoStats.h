@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <mutex>
 #include <string>
+#include <vector>
 #include <thread>
 
 // Per-stage counters of the video path, summarised every couple of seconds in
@@ -24,6 +25,11 @@ public:
 
     void start();
     void stop();
+
+    // Decoder test bench: every latency since benchReset(), for percentiles.
+    void benchReset();
+    // "shown 590 | lat avg 41 p50 38 p95 70 max 120 ms | in decoder max 1"
+    std::string benchResult();
     bool enabled() const { return enabled_.load(std::memory_order_relaxed); }
 
     // One line describing the active decoder options; shown with every report.
@@ -108,6 +114,9 @@ private:
     size_t lastKeyFrameBytes_ = 0;
     uint64_t pushTotal_ = 0;
     uint64_t parkTotal_ = 0;
+    std::vector<float> benchLatenciesMs_;
+    uint64_t benchShown_ = 0;
+    int64_t benchMaxDepth_ = 0;
     std::string decoderSummary_;
     std::string streamSummary_;
 

@@ -23,6 +23,11 @@ public abstract class VideoOutput extends it.smg.libs.aasdk.projection.VideoOutp
         return output == null ? null : output.statsReport();
     }
 
+    /** True while a projection session has a video output running. */
+    public static boolean sessionActive() {
+        return active_ != null;
+    }
+
     protected static void setActive(VideoOutput output) {
         active_ = output;
     }

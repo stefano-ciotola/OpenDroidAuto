@@ -83,6 +83,18 @@ Java_it_smg_libs_omxvideocodec_OMXVideoCodec_nativeDecoderInit(JNIEnv *env, jobj
 
 extern "C"
 JNIEXPORT void JNICALL
+Java_it_smg_libs_omxvideocodec_OMXVideoCodec_nativeBenchReset(JNIEnv *env, jclass clazz) {
+    VideoStats::instance().benchReset();
+}
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_it_smg_libs_omxvideocodec_OMXVideoCodec_nativeBenchResult(JNIEnv *env, jclass clazz) {
+    return env->NewStringUTF(VideoStats::instance().benchResult().c_str());
+}
+
+extern "C"
+JNIEXPORT void JNICALL
 Java_it_smg_libs_omxvideocodec_OMXVideoCodec_nativeSetRecordDirectory(JNIEnv *env, jclass clazz, jstring directory) {
     std::string path;
     if (directory != nullptr) {
