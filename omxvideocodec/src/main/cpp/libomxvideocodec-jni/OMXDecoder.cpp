@@ -1,5 +1,6 @@
 #include "OMXDecoder.h"
 #include "EarlyReleaseOMX.h"
+#include "StreamRecorder.h"
 #include "VideoStats.h"
 #include <chrono>
 #include <Log.h>
@@ -279,6 +280,7 @@ status_t OMXDecoder::read(){
             if (ret == 0) {
                 metaData->setInt32(kKeyRendered, 1);
                 stats.onRendered(timestampUs);
+                StreamRecorder::instance().onShown(timestampUs);
             }
         }
     }

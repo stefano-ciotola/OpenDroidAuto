@@ -1,4 +1,5 @@
 #include "VideoStats.h"
+#include "StreamRecorder.h"
 #include <Log.h>
 
 #include <algorithm>
@@ -647,6 +648,10 @@ void VideoStats::run() {
         if (parkTotal > 0) {
             snprintf(extra, sizeof(extra), " | park %llu", static_cast<unsigned long long>(parkTotal));
             streamLine += extra;
+        }
+        const std::string recording = StreamRecorder::instance().describe();
+        if (!recording.empty()) {
+            streamLine += " | " + recording;
         }
         report += "\n" + streamLine;
 

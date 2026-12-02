@@ -249,6 +249,7 @@ public class Settings {
         public final static String VIDEO_SHOW_NAVIGATION_NOTIFICATION = "video_show_navigation_notification";
         public final static String VIDEO_SHOW_APP_BADGE = "video_show_app_badge";
         public final static String VIDEO_STATS_OVERLAY = "video_stats_overlay";
+        public final static String VIDEO_RECORD_STREAM = "video_record_stream";
         public final static String VIDEO_DECODER_ONE_INPUT = "video_decoder_one_input";
         public final static String VIDEO_DECODER_NVIDIA_LOW_BUFFER = "video_decoder_nvidia_low_buffer";
         public final static String VIDEO_DECODER_NVIDIA_NO_DPB = "video_decoder_nvidia_no_dpb";
@@ -272,6 +273,7 @@ public class Settings {
         // The two low-latency switches are harmless where unsupported: the
         // Nvidia parameters are only set when the decoder knows them.
         public final static boolean VIDEO_STATS_OVERLAY_DEFAULT_VALUE = false;
+        public final static boolean VIDEO_RECORD_STREAM_DEFAULT_VALUE = false;
         public final static boolean VIDEO_DECODER_ONE_INPUT_DEFAULT_VALUE = true;
         // All three together doubled the frames held in the decoder in the car.
         public final static boolean VIDEO_DECODER_NVIDIA_LOW_BUFFER_DEFAULT_VALUE = false;
@@ -349,6 +351,10 @@ public class Settings {
         }
         public void statsOverlay(boolean value){
             set(VIDEO_STATS_OVERLAY, value);
+        }
+
+        public boolean recordStream() {
+            return get(VIDEO_RECORD_STREAM, VIDEO_RECORD_STREAM_DEFAULT_VALUE);
         }
 
         public boolean decoderOneInput() {

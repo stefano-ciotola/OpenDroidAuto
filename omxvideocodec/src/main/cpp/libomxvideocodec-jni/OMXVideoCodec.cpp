@@ -2,6 +2,7 @@
 #include "GlesYuvRenderer.h"
 #include "H264NalParser.h"
 #include "SoftwareVideoDecoder.h"
+#include "StreamRecorder.h"
 #include "SpsPatcher.h"
 #include "VideoStats.h"
 #include <Log.h>
@@ -54,6 +55,7 @@ status_t OMXVideoCodec::init(int fps, const DecoderOptions& options){
         VideoStats::instance().start();
         statsStarted_ = true;
     }
+    StreamRecorder::instance().start();
 
     // Create decoder thread and wait until ready
     if (Log::isInfo()) Log_i("start omxDecoderThread");
@@ -88,6 +90,8 @@ void OMXVideoCodec::shutdown(){
         if (Log::isDebug()) Log_d("release native window");
         ANativeWindow_release(nativeWindow_.get());
     }
+
+    StreamRecorder::instance().stop();
 
     if (statsStarted_) {
         VideoStats::instance().stop();
@@ -220,6 +224,7 @@ void OMXVideoCodec::runSoftwareDecoder() {
         if (renderer.draw(frame.planes[0], frame.planes[1], frame.planes[2], frame.width, frame.height,
                           frame.strideY, frame.strideC)) {
             VideoStats::instance().onRendered(timestamp);
+            StreamRecorder::instance().onShown(timestamp);
             VideoStats::instance().onDrawTime(std::chrono::duration_cast<std::chrono::nanoseconds>(
                     std::chrono::steady_clock::now() - decodeEnd).count());
         }
@@ -265,10 +270,12 @@ void OMXVideoCodec::queueBuffer(common::DataConstBuffer& buffer, int64_t timesta
 
     const auto* data = static_cast<const uint8_t*>(buffer.cdata);
     std::size_t size = buffer.size;
+    const auto nalUnits = h264::inspectNalUnits(data, size);
+    StreamRecorder::instance().onMessage(data, size, timestamp, nalUnits.hasIdr);
     // Parameter sets come once per session (and with some encoders before
     // every keyframe), so the rewrite costs nothing on ordinary frames.
     std::vector<uint8_t> patched;
-    if (h264::inspectNalUnits(data, size).hasSps && rewriteSps(data, size, &patched)) {
+    if (nalUnits.hasSps && rewriteSps(data, size, &patched)) {
         data = patched.data();
         size = patched.size();
     }

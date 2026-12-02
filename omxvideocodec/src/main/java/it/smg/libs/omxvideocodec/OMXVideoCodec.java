@@ -46,6 +46,15 @@ public class OMXVideoCodec {
     private native void nativeConsume(ByteBuffer buf, int len, long t);
     private native void nativeSetSps(ByteBuffer buf, int len);
     private static native String nativeStatsReport();
+    private static native void nativeSetRecordDirectory(String directory);
+
+    /**
+     * Folder where the next sessions record the stream, its index and the
+     * per-frame measurements; null or empty turns recording off.
+     */
+    public static void setRecordDirectory(String directory) {
+        nativeSetRecordDirectory(directory == null ? "" : directory);
+    }
 
     @Keep
     private long handle_ = 0;

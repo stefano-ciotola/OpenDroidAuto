@@ -1,5 +1,6 @@
 #include "it_smg_libs_videocodec_OMXVideoCodec.h"
 #include "VideoStats.h"
+#include "StreamRecorder.h"
 #include <Log.h>
 
 jfieldID JOMXVideoCodec::handleId = nullptr;
@@ -78,6 +79,20 @@ Java_it_smg_libs_omxvideocodec_OMXVideoCodec_nativeDecoderInit(JNIEnv *env, jobj
     status_t ret = jOMXVideoCodec->init(fps, options);
 
     return ret == 0 ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_it_smg_libs_omxvideocodec_OMXVideoCodec_nativeSetRecordDirectory(JNIEnv *env, jclass clazz, jstring directory) {
+    std::string path;
+    if (directory != nullptr) {
+        const char* chars = env->GetStringUTFChars(directory, nullptr);
+        if (chars != nullptr) {
+            path = chars;
+            env->ReleaseStringUTFChars(directory, chars);
+        }
+    }
+    StreamRecorder::instance().setDirectory(path);
 }
 
 extern "C"

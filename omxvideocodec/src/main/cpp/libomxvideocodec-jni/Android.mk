@@ -13,6 +13,7 @@ LOCAL_SRC_FILES := OMXVideoCodec.cpp \
                    EarlyReleaseOMX.cpp \
                    SoftwareVideoDecoder.cpp \
                    GlesYuvRenderer.cpp \
+                   StreamRecorder.cpp \
                    SpsPatcher.cpp \
                    it_smg_libs_videocodec_OMXVideoCodec.cpp
 

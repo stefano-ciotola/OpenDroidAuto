@@ -4,7 +4,10 @@ import android.view.SurfaceView;
 
 import androidx.annotation.Keep;
 
+import java.io.File;
 import java.nio.ByteBuffer;
+
+import it.smg.hu.config.ODALog;
 
 import it.smg.libs.common.Log;
 import it.smg.libs.omxvideocodec.OMXVideoCodec;
@@ -67,6 +70,7 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
             }
             int options = decoderOptions();
             if (Log.isInfo()) Log.i(TAG, "decoder options 0x" + Integer.toHexString(options));
+            OMXVideoCodec.setRecordDirectory(recordDirectory());
             OMXVideoCodec codec = new OMXVideoCodec(fps_, options);
             codec.setSurface(surface, surfaceView_.getWidth(), surfaceView_.getHeight());
             if (!codec.init()) {
@@ -118,6 +122,31 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
             options |= OMXVideoCodec.OPTION_STATS;
         }
         return options;
+    }
+
+    /**
+     * Where to record the stream: "rec" in the log folder (the USB stick by
+     * default), or in the app's own storage when the stick is not there.
+     */
+    private String recordDirectory() {
+        if (!settings_.video.recordStream()) {
+            return null;
+        }
+        File base = ODALog.resolveWritableLogBaseDir(new File(settings_.advanced.logDir().trim()));
+        if (base == null && surfaceView_ != null) {
+            base = surfaceView_.getContext().getExternalFilesDir(null);
+        }
+        if (base == null) {
+            Log.w(TAG, "no folder to record the stream in");
+            return null;
+        }
+        File directory = new File(base, "rec");
+        if (!directory.isDirectory() && !directory.mkdirs()) {
+            Log.w(TAG, "cannot create " + directory);
+            return null;
+        }
+        if (Log.isInfo()) Log.i(TAG, "recording the stream in " + directory);
+        return directory.getAbsolutePath();
     }
 
     @Override

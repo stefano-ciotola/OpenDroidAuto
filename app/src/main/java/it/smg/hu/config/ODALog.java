@@ -139,7 +139,7 @@ public class ODALog implements ILog {
         }
     }
 
-    static File resolveWritableLogBaseDir(File extStorageDir) {
+    public static File resolveWritableLogBaseDir(File extStorageDir) {
         if (extStorageDir == null) {
             return null;
         }

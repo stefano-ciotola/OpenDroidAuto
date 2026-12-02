@@ -104,6 +104,8 @@ public class VideoFragment extends BaseSettingsFragment {
         // Diagnostics and experimental decoder options, read when a session starts.
         CheckBox statsOverlay = view.findViewById(R.id.videoStatsOverlay);
         initCheckBox(statsOverlay, settings.video, Settings.Video.VIDEO_STATS_OVERLAY, Settings.Video.VIDEO_STATS_OVERLAY_DEFAULT_VALUE);
+        CheckBox recordStream = view.findViewById(R.id.videoRecordStream);
+        initCheckBox(recordStream, settings.video, Settings.Video.VIDEO_RECORD_STREAM, Settings.Video.VIDEO_RECORD_STREAM_DEFAULT_VALUE);
 
         CheckBox decoderOneInput = view.findViewById(R.id.videoDecoderOneInput);
         initCheckBox(decoderOneInput, settings.video, Settings.Video.VIDEO_DECODER_ONE_INPUT, Settings.Video.VIDEO_DECODER_ONE_INPUT_DEFAULT_VALUE);
