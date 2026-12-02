@@ -158,7 +158,7 @@
     <string name="advanced_settings_enablewifi">Ativar Android Auto sem fio</string>
     <string name="advanced_settings_enablewifi_hint">Conecte a multimídia ao hotspot do celular. Escuta conexões recebidas (porta 5288) ou conecta ao servidor da central multimídia do celular (porta 5277).</string>
     <string name="advanced_settings_enablehondaintegration">Ativar integração Honda</string>
-    <string name="advanced_settings_enablehondamicvr">Ativar microfone Honda para comando de voz</string>
+    <string name="advanced_settings_enablehondamicvr">Microfone Honda para comandos de voz (teste: o Android Auto pode não ouvir)</string>
     <string name="advanced_settings_usebtmicvr">Bluetooth Mic VR</string>
     <string name="advanced_settings_enablehondaimid">Enable Honda iMid</string>
     <string name="advanced_settings_honda_keep_source">O Android Auto é a fonte de áudio quando está na tela: as teclas do volante vão para ele e o rádio fica em silêncio</string>

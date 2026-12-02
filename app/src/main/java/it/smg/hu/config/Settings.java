@@ -594,7 +594,9 @@ public class Settings {
         public final static String ADVANCED_LOG_PROTOCOL = "logProtocol";
         public final static String ADVANCED_THREADS_NUM = "threads";
         public final static String ADVANCED_ENABLE_HONDA_INTEGRATION = "enablehondaintegration";
-        public final static String ADVANCED_ENABLE_HONDA_MIC_VR = "enablehondamicvr";
+        // Was "enablehondamicvr", on by default: renamed so that every install
+        // starts with it off (hirneagabriel fork, 2.6.9).
+        public final static String ADVANCED_ENABLE_HONDA_MIC_VR = "carvoicemode";
         public final static String ADVANCED_USE_BT_MIC_VR = "usebtmicvr";
         public final static String ADVANCED_ENABLE_HONDA_IMID = "enablehondaimid";
         public final static String ADVANCED_SW_MODE = "swmode";
@@ -612,7 +614,11 @@ public class Settings {
         public final static boolean ADVANCED_LOG_PROTOCOL_DEFAULT_VALUE = false;
         public final static int ADVANCED_THREADS_NUM_DEFAULT_VALUE = 4;
         public final static boolean ADVANCED_ENABLE_HONDA_INTEGRATION_DEFAULT_VALUE = true;
-        public final static boolean ADVANCED_ENABLE_HONDA_MIC_VR_DEFAULT_VALUE = true;
+        // Off: the head unit's voice mode takes the microphone and Android Auto
+        // hears silence (measured on a Civic with the same unit by the
+        // hirneagabriel fork); it also requests channel 133 (VoiceTag), which
+        // the vieiraEverton fork found to block the microphone driver.
+        public final static boolean ADVANCED_ENABLE_HONDA_MIC_VR_DEFAULT_VALUE = false;
         public final static boolean ADVANCED_USE_BT_MIC_VR_DEFAULT_VALUE = false;
         public final static boolean ADVANCED_ENABLE_HONDA_IMID_DEFAULT_VALUE = false;
         public final static boolean ADVANCED_HONDA_KEEP_SOURCE_DEFAULT_VALUE = true;

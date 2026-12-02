@@ -142,7 +142,7 @@
 	<string name="advanced_settings_enablewifi">Attiva Android Auto wireless</string>
 	<string name="advanced_settings_enablewifi_hint">Collega l\'autoradio all\'hotspot del telefono. Resta in ascolto delle connessioni in ingresso (porta 5288) o si collega al server per autoradio del telefono (porta 5277).</string>
 	<string name="advanced_settings_enablehondaintegration">Attiva l\'integrazione Honda</string>
-	<string name="advanced_settings_enablehondamicvr">Usa il microfono Honda per i comandi vocali</string>
+	<string name="advanced_settings_enablehondamicvr">Microfono Honda per i comandi vocali (prova: Android Auto potrebbe non sentirti)</string>
 	<string name="advanced_settings_usebtmicvr">Microfono Bluetooth per i comandi vocali</string>
 	<string name="advanced_settings_enablehondaimid">Attiva l\'i-MID Honda</string>
 	<string name="advanced_settings_honda_keep_source">Android Auto è la sorgente audio quando è a schermo: i tasti al volante vanno a lui e la radio tace</string>

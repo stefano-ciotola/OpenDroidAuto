@@ -1005,10 +1005,8 @@ public class HondaConnectManager {
     private void stopMicSessionInternal() {
         synchronized (micLock_) {
             if (Log.isDebug()) Log.d(TAG, "stopping MicSession -> hasAudioFocus= " + hasAudioFocus_);
-            if (!settings_.advanced.hondaMicVrEnabled()){
-                if (Log.isDebug()) Log.d(TAG, "mic disabled");
-                return;
-            }
+            // Not gated on the setting: switched off during a session, a voice
+            // mode that was started must still be ended (hirneagabriel fork).
 
             int ret = -1;
             if (settings_.advanced.useBtMicVr()) {

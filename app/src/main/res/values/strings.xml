@@ -143,7 +143,7 @@
 	<string name="advanced_settings_enablewifi">Enable Android Auto Wireless</string>
 	<string name="advanced_settings_enablewifi_hint">Connect the head unit to the phone hotspot. Listens for incoming connections (port 5288) or connects to the phone head unit server (port 5277).</string>
 	<string name="advanced_settings_enablehondaintegration">Enable Honda Integration</string>
-	<string name="advanced_settings_enablehondamicvr">Enable Honda Mic VR</string>
+	<string name="advanced_settings_enablehondamicvr">Honda microphone for voice commands (test: Android Auto may not hear you)</string>
 	<string name="advanced_settings_usebtmicvr">Bluetooth Mic VR</string>
 	<string name="advanced_settings_enablehondaimid">Enable Honda iMid</string>
 	<string name="advanced_settings_honda_keep_source">Android Auto is the audio source while it is on screen: the steering wheel keys go to it and the radio goes quiet</string>
