@@ -110,6 +110,8 @@ public class BenchActivity extends Activity implements SurfaceHolder.Callback {
             status_.setText(R.string.bench_session_active);
             return;
         }
+        // The replays are not new recordings: the next session sets it again.
+        OMXVideoCodec.setRecordDirectory(null);
         status_.setText(R.string.bench_starting);
         surfaceView.getHolder().addCallback(this);
     }
@@ -239,7 +241,9 @@ public class BenchActivity extends Activity implements SurfaceHolder.Callback {
                 buffer.flip();
                 codec.mediaDecode(entry.timestampUs, buffer, entry.bytes);
             }
-            SystemClock.sleep(DRAIN_MS);
+            if (!stop_) {
+                SystemClock.sleep(DRAIN_MS);
+            }
         } catch (IOException e) {
             Log.w(TAG, "replay failed", e);
         } finally {
