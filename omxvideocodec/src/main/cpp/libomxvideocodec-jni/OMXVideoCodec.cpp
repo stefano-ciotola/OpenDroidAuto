@@ -1,5 +1,7 @@
 #include "OMXVideoCodec.h"
+#include "GlesYuvRenderer.h"
 #include "H264NalParser.h"
+#include "SoftwareVideoDecoder.h"
 #include "SpsPatcher.h"
 #include "VideoStats.h"
 #include <Log.h>
@@ -28,7 +30,8 @@ OMXVideoCodec::OMXVideoCodec()
     , fps_(0)
     , decoderThreadInitialized_(false)
     , decoderThreadQuitFlag_(false)
-    , statsStarted_(false){
+    , statsStarted_(false)
+    , initStatus_(NO_INIT){
 }
 
 OMXVideoCodec::~OMXVideoCodec() {
@@ -64,7 +67,7 @@ status_t OMXVideoCodec::init(int fps, const DecoderOptions& options){
     codeclock.unlock();
     if (Log::isInfo()) Log_i("omxDecoderThread ready");
 
-    return omxDecoder_->getStatus();
+    return initStatus_;
 }
 
 void OMXVideoCodec::shutdown(){
@@ -101,11 +104,17 @@ void OMXVideoCodec::init_omxDecoderThread() {
         Log_i("could not raise the decoder thread priority");
     }
 
+    // The idle push only matters to OMXCodec, which reads inside its callbacks.
     omxSource_ = new OMXSource(screenSize_.width, screenSize_.height, fps_, options_.legacyDrop,
-                               options_.idlePush);
+                               options_.idlePush && !options_.software);
     sourceRef_ = omxSource_;
 
     if (Log::isDebug()) Log_d("Created OMXSource %p", omxSource_);
+
+    if (options_.software) {
+        runSoftwareDecoder();
+        return;
+    }
 
     omxDecoder_ = new OMXDecoder();
     omxDecoder_->setNativeWindow(nativeWindow_);
@@ -113,17 +122,12 @@ void OMXVideoCodec::init_omxDecoderThread() {
     const status_t initStatus = omxDecoder_->init(options_);
 
     std::string summary = omxDecoder_->summary();
-    summary += std::string(" | legacy-drop ") + (options_.legacyDrop ? "on" : "off");
-    summary += std::string(" | sps-patch ") + (options_.spsLowLatency ? (options_.spsLevel31 ? "on+level" : "on") : "off");
     summary += std::string(" | push ") + (options_.idlePush ? "on" : "off");
-    summary += " | fps req " + std::to_string(fps_);
+    summary += commonSummary();
     if (Log::isInfo()) Log_i("decoder options: %s", summary.c_str());
     VideoStats::instance().setDecoderSummary(summary);
 
-    std::unique_lock<std::mutex> codeclock(codecMutex_);
-    decoderThreadInitialized_ = true;
-    codeclock.unlock();
-    omxDecoderCond_.notify_one();
+    signalInitialized(initStatus);
 
     if (initStatus != OK) {
         // Nothing to drive: calling read() on a decoder that never started only
@@ -144,6 +148,91 @@ void OMXVideoCodec::init_omxDecoderThread() {
 
     if (Log::isDebug()) Log_d("Stop omxDecoder");
     omxDecoder_->stop();
+}
+
+std::string OMXVideoCodec::commonSummary() const {
+    std::string summary;
+    summary += std::string(" | legacy-drop ") + (options_.legacyDrop ? "on" : "off");
+    summary += std::string(" | sps-patch ") + (options_.spsLowLatency ? (options_.spsLevel31 ? "on+level" : "on") : "off");
+    summary += " | fps req " + std::to_string(fps_);
+    return summary;
+}
+
+void OMXVideoCodec::signalInitialized(status_t status) {
+    std::unique_lock<std::mutex> codeclock(codecMutex_);
+    initStatus_ = status;
+    decoderThreadInitialized_ = true;
+    codeclock.unlock();
+    omxDecoderCond_.notify_one();
+}
+
+void OMXVideoCodec::runSoftwareDecoder() {
+    SoftwareVideoDecoder decoder;
+    GlesYuvRenderer renderer;
+    std::string error;
+    status_t status = OK;
+    std::string summary;
+    if (!decoder.init(&error)) {
+        status = NO_INIT;
+        summary = "software: decoder failed (" + error + ")";
+    } else if (!renderer.init(nativeWindow_.get(), &error)) {
+        status = NO_INIT;
+        summary = "software: GLES2 failed (" + error + ")";
+    } else {
+        summary = "software " + decoder.version() + " + GLES2 " + std::to_string(renderer.surfaceWidth())
+                  + "x" + std::to_string(renderer.surfaceHeight());
+    }
+    summary += commonSummary();
+    if (Log::isInfo()) Log_i("decoder options: %s (%s)", summary.c_str(), renderer.renderer().c_str());
+    VideoStats::instance().setDecoderSummary(summary);
+
+    signalInitialized(status);
+    if (status != OK) {
+        Log_e("software decoder init failed, no video will be shown");
+        return;
+    }
+
+    omxSource_->start(nullptr);
+    uint64_t lastErrors = 0;
+    while (!decoderThreadQuitFlag_) {
+        MediaBuffer* buffer = nullptr;
+        if (omxSource_->read(&buffer, nullptr) != OK || buffer == nullptr) {
+            break; // end of stream: OMXSource was stopped
+        }
+        int64_t timestamp = 0;
+        buffer->meta_data()->findInt64(kKeyTime, &timestamp);
+        const auto* data = static_cast<const uint8_t*>(buffer->data()) + buffer->range_offset();
+        const std::size_t size = buffer->range_length();
+
+        SoftwareVideoDecoder::Frame frame;
+        const auto decodeStart = std::chrono::steady_clock::now();
+        const bool decoded = size > 0 && decoder.decode(data, size, &frame);
+        const auto decodeEnd = std::chrono::steady_clock::now();
+        buffer->release();
+        if (size > 0) {
+            VideoStats::instance().onDecodeTime(
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(decodeEnd - decodeStart).count());
+        }
+        if (!decoded) {
+            continue;
+        }
+        VideoStats::instance().onDecoded();
+        if (renderer.draw(frame.planes[0], frame.planes[1], frame.planes[2], frame.width, frame.height,
+                          frame.strideY, frame.strideC)) {
+            VideoStats::instance().onRendered(timestamp);
+            VideoStats::instance().onDrawTime(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now() - decodeEnd).count());
+        }
+        if (decoder.errors() != lastErrors && Log::isInfo()) {
+            lastErrors = decoder.errors();
+            Log_i("software video: %llu damaged pictures concealed so far",
+                  static_cast<unsigned long long>(lastErrors));
+        }
+    }
+
+    renderer.release();
+    decoder.release();
+    if (Log::isInfo()) Log_i("software decoder ends");
 }
 
 void OMXVideoCodec::setNativeWindow(ANativeWindow* nativeWindow, int width, int height){

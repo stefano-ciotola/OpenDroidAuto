@@ -35,6 +35,8 @@ public class OMXVideoCodec {
     public static final int OPTION_IDLE_PUSH = 1 << 9;
     /** Park the decoder's input-done callbacks while no frame waits, so decoded frames come out at once. */
     public static final int OPTION_EARLY_RELEASE = 1 << 10;
+    /** Decode with OpenH264 and draw with OpenGL ES 2 instead of the Nvidia decoder. */
+    public static final int OPTION_SOFTWARE = 1 << 11;
 
     private static native void nativeInit();
     private native long nativeSetup();

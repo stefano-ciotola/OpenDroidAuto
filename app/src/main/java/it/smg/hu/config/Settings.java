@@ -256,6 +256,7 @@ public class Settings {
         public final static String VIDEO_DECODER_SPS_LEVEL_31 = "video_decoder_sps_level_31";
         public final static String VIDEO_DECODER_IDLE_PUSH = "video_decoder_idle_push";
         public final static String VIDEO_DECODER_EARLY_RELEASE = "video_decoder_early_release";
+        public final static String VIDEO_DECODER_SOFTWARE = "video_decoder_software";
         public final static String VIDEO_DECODER_LEGACY_DROP = "video_decoder_legacy_drop";
         public final static String VIDEO_DECODER_SPS_LOW_LATENCY = "video_decoder_sps_low_latency";
 
@@ -281,6 +282,7 @@ public class Settings {
         // From the hirneagabriel fork, where it is off by default too: on
         // after a successful test in the car.
         public final static boolean VIDEO_DECODER_EARLY_RELEASE_DEFAULT_VALUE = false;
+        public final static boolean VIDEO_DECODER_SOFTWARE_DEFAULT_VALUE = false;
         public final static boolean VIDEO_DECODER_LEGACY_DROP_DEFAULT_VALUE = false;
         // Declares "no frame reordering" in the SPS so the Tegra decoder stops
         // holding 4-5 decoded frames back before showing them.
@@ -378,6 +380,10 @@ public class Settings {
 
         public boolean decoderEarlyRelease() {
             return get(VIDEO_DECODER_EARLY_RELEASE, VIDEO_DECODER_EARLY_RELEASE_DEFAULT_VALUE);
+        }
+
+        public boolean decoderSoftware() {
+            return get(VIDEO_DECODER_SOFTWARE, VIDEO_DECODER_SOFTWARE_DEFAULT_VALUE);
         }
 
         public boolean decoderLegacyDrop() {

@@ -11,11 +11,13 @@ LOCAL_SRC_FILES := OMXVideoCodec.cpp \
                    OMXDecoder.cpp \
                    OMXSource.cpp \
                    EarlyReleaseOMX.cpp \
+                   SoftwareVideoDecoder.cpp \
+                   GlesYuvRenderer.cpp \
                    SpsPatcher.cpp \
                    it_smg_libs_videocodec_OMXVideoCodec.cpp
 
 
-LOCAL_LDLIBS += -llog -landroid -l$(ANDROID_LIB)/libstagefright.so -l$(ANDROID_LIB)/libmedia.so -l$(ANDROID_LIB)/libbinder.so -l$(ANDROID_LIB)/libutils.so -l$(ANDROID_LIB)/libcutils.so
+LOCAL_LDLIBS += -llog -landroid -lEGL -lGLESv2 -l$(ANDROID_LIB)/libstagefright.so -l$(ANDROID_LIB)/libmedia.so -l$(ANDROID_LIB)/libbinder.so -l$(ANDROID_LIB)/libutils.so -l$(ANDROID_LIB)/libcutils.so
 
 LOCAL_C_INCLUDES := $(EXT_LIB)/include/system/core \
                     $(EXT_LIB)/include/base \
@@ -23,6 +25,7 @@ LOCAL_C_INCLUDES := $(EXT_LIB)/include/system/core \
                     $(EXT_LIB)/include/base/media/stagefright/openmax
 
 LOCAL_SHARED_LIBRARIES := common
+LOCAL_STATIC_LIBRARIES := openh264dec
 
 LOCAL_CFLAGS += -DHAVE_PTHREADS -funwind-tables -Wl,--no-merge-exidx-entries -fno-omit-frame-pointer
 LOCAL_LDFLAGS := -Wl,--allow-multiple-definition

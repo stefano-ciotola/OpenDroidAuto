@@ -17,6 +17,22 @@
 
 namespace {
 
+// " | name avg/max ms", milliseconds with one decimal, when there were events.
+void appendTiming(char* text, std::size_t capacity, const char* name, uint32_t count, int64_t sumNs, int64_t maxNs) {
+    if (count == 0) {
+        return;
+    }
+    const std::size_t used = strlen(text);
+    if (used >= capacity) {
+        return;
+    }
+    const int64_t avgTenths = sumNs / count / 100000;
+    const int64_t maxTenths = maxNs / 100000;
+    snprintf(text + used, capacity - used, " | %s %d.%d/%d.%d ms", name,
+             static_cast<int>(avgTenths / 10), static_cast<int>(avgTenths % 10),
+             static_cast<int>(maxTenths / 10), static_cast<int>(maxTenths % 10));
+}
+
 using Clock = std::chrono::steady_clock;
 
 int64_t nowNs() {
@@ -420,6 +436,26 @@ void VideoStats::onRelease(int64_t ns) {
     window_.releaseMaxNs = std::max(window_.releaseMaxNs, ns);
 }
 
+void VideoStats::onDecodeTime(int64_t ns) {
+    if (!enabled()) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    ++window_.decodeCount;
+    window_.decodeSumNs += ns;
+    window_.decodeMaxNs = std::max(window_.decodeMaxNs, ns);
+}
+
+void VideoStats::onDrawTime(int64_t ns) {
+    if (!enabled()) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    ++window_.drawCount;
+    window_.drawSumNs += ns;
+    window_.drawMaxNs = std::max(window_.drawMaxNs, ns);
+}
+
 void VideoStats::onReceived(size_t bytes, int64_t timestampUs) {
     if (!enabled()) {
         return;
@@ -576,15 +612,11 @@ void VideoStats::run() {
         // Time the output thread waited to hand a frame back to OMXCodec, in
         // milliseconds with one decimal: about 0 when nothing holds the codec's
         // lock, about one frame interval when a callback waits in read().
-        char release[40] = "";
-        if (window.releaseCount > 0) {
-            const int64_t avgTenths = window.releaseSumNs / window.releaseCount / 100000;
-            const int64_t maxTenths = window.releaseMaxNs / 100000;
-            snprintf(release, sizeof(release), " | rel %d.%d/%d.%d ms",
-                     static_cast<int>(avgTenths / 10), static_cast<int>(avgTenths % 10),
-                     static_cast<int>(maxTenths / 10), static_cast<int>(maxTenths % 10));
-        }
-        char line2[224];
+        char release[96] = "";
+        appendTiming(release, sizeof(release), "rel", window.releaseCount, window.releaseSumNs, window.releaseMaxNs);
+        appendTiming(release, sizeof(release), "dec", window.decodeCount, window.decodeSumNs, window.decodeMaxNs);
+        appendTiming(release, sizeof(release), "draw", window.drawCount, window.drawSumNs, window.drawMaxNs);
+        char line2[288];
         snprintf(line2, sizeof(line2), "%s | in decoder %d (max %d)%s | queue %u (max %u) | drop %u (tot %llu)",
                  latency,
                  static_cast<int>(decoderDepth), static_cast<int>(window.maxDecoderDepth),

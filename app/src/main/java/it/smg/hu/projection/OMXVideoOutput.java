@@ -105,6 +105,9 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
         if (settings_.video.decoderEarlyRelease()) {
             options |= OMXVideoCodec.OPTION_EARLY_RELEASE;
         }
+        if (settings_.video.decoderSoftware()) {
+            options |= OMXVideoCodec.OPTION_SOFTWARE;
+        }
         if (settings_.video.decoderLegacyDrop()) {
             options |= OMXVideoCodec.OPTION_LEGACY_DROP;
         }

@@ -45,6 +45,10 @@ public:
     void onPark();
     // Time the output thread spent handing a shown frame back to OMXCodec.
     void onRelease(int64_t ns);
+    // Software decoding: time to decode one access unit, and to upload and
+    // draw one picture.
+    void onDecodeTime(int64_t ns);
+    void onDrawTime(int64_t ns);
 
     // Latest report, empty until the first window has closed. Any thread.
     std::string lastReport();
@@ -70,6 +74,12 @@ private:
         uint32_t releaseCount = 0;
         int64_t releaseSumNs = 0;
         int64_t releaseMaxNs = 0;
+        uint32_t decodeCount = 0;
+        int64_t decodeSumNs = 0;
+        int64_t decodeMaxNs = 0;
+        uint32_t drawCount = 0;
+        int64_t drawSumNs = 0;
+        int64_t drawMaxNs = 0;
     };
 
     struct Arrival {

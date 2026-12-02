@@ -35,6 +35,11 @@ public:
     ~OMXVideoCodec();
 private:
     void init_omxDecoderThread();
+    // DecoderOptions::software: OpenH264 and OpenGL ES 2 on this thread.
+    void runSoftwareDecoder();
+    // The options every decoder shares, for the summary line.
+    std::string commonSummary() const;
+    void signalInitialized(status_t status);
     // Applies the low-latency SPS rewrite when it is enabled and reports the
     // stream parameters; true when patched holds the buffer to decode.
     bool rewriteSps(const uint8_t* data, std::size_t size, std::vector<uint8_t>* patched);
@@ -59,4 +64,6 @@ private:
     DecoderOptions options_;
     bool statsStarted_;
     std::string streamSummary_;
+    // Set by the decoder thread before it signals that it is initialized.
+    status_t initStatus_;
 };

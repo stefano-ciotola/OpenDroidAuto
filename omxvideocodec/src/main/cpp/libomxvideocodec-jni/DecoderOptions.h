@@ -20,6 +20,7 @@ struct DecoderOptions {
         kSpsLevel31       = 1 << 8,
         kIdlePush         = 1 << 9,
         kEarlyRelease     = 1 << 10,
+        kSoftware         = 1 << 11,
     };
 
     // Hand OMXCodec a single input buffer at a time
@@ -47,6 +48,9 @@ struct DecoderOptions {
     // Park the decoder's EMPTY_BUFFER_DONE callbacks while no frame is
     // waiting, so decoded frames are delivered at once (EarlyReleaseOMX.h).
     bool earlyRelease = false;
+    // Decode with OpenH264 and draw with OpenGL ES 2 instead of the Nvidia
+    // decoder (SoftwareVideoDecoder.h): the OMXCodec options do not apply.
+    bool software = false;
 
     bool anyNvidia() const {
         return nvidiaLowBuffer || nvidiaNoDpb || nvidiaFullFrame;
@@ -65,6 +69,7 @@ struct DecoderOptions {
         options.spsLevel31 = (bits & kSpsLevel31) != 0;
         options.idlePush = (bits & kIdlePush) != 0;
         options.earlyRelease = (bits & kEarlyRelease) != 0;
+        options.software = (bits & kSoftware) != 0;
         return options;
     }
 };
