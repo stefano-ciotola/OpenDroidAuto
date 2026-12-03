@@ -103,6 +103,10 @@
 	<string name="bench_session_active">Close Android Auto first (exit the projection): the test bench uses the same decoder.</string>
 	<string name="bench_no_recording">No recording found. Turn on Video → “Record the video stream and per-frame measurements”, use Android Auto for at least 30 seconds, then try again.</string>
 	<string name="bench_saved">Saved in %1$s</string>
+	<string name="video_bench_clips_start">Bench with the reference clips in the app (no box or phone needed)</string>
+	<string name="video_bench_compare_start">Test screen: decoded video next to the same picture drawn by the app</string>
+	<string name="bench_clips_missing">The reference clips are missing from this build.</string>
+	<string name="bench_compare_hint">Left: decoded with the current settings. Right: the same picture drawn by the app. Bands, blur or different blacks only on the left: the loss is in the decoder or the screen path. Both the same: it comes from the box\'s stream. Back to leave.</string>
 	<string name="video_record_stream">Record the video stream and per-frame measurements (rec folder of the log)</string>
 	<string name="video_decoder_one_input">Feed the decoder one frame at a time (lower latency)</string>
 	<string name="video_decoder_sps_level_31">With the SPS patch: correct an H.264 level below 3.1 (test)</string>

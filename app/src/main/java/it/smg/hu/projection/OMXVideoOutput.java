@@ -8,6 +8,7 @@ import java.io.File;
 import java.nio.ByteBuffer;
 
 import it.smg.hu.config.ODALog;
+import it.smg.hu.config.Settings;
 
 import it.smg.libs.common.Log;
 import it.smg.libs.omxvideocodec.OMXVideoCodec;
@@ -89,38 +90,43 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
     }
 
     private int decoderOptions() {
+        return decoderOptions(settings_);
+    }
+
+    /** The decoder options the settings ask for (also for the bench's test screen). */
+    public static int decoderOptions(Settings settings) {
         int options = 0;
-        if (settings_.video.decoderOneInput()) {
+        if (settings.video.decoderOneInput()) {
             options |= OMXVideoCodec.OPTION_ONE_INPUT_BUFFER;
         }
-        if (settings_.video.decoderNvidiaLowBuffer()) {
+        if (settings.video.decoderNvidiaLowBuffer()) {
             options |= OMXVideoCodec.OPTION_NVIDIA_LOW_BUFFER;
         }
-        if (settings_.video.decoderNvidiaNoDpb()) {
+        if (settings.video.decoderNvidiaNoDpb()) {
             options |= OMXVideoCodec.OPTION_NVIDIA_NO_DPB;
         }
-        if (settings_.video.decoderNvidiaFullFrame()) {
+        if (settings.video.decoderNvidiaFullFrame()) {
             options |= OMXVideoCodec.OPTION_NVIDIA_FULL_FRAME;
         }
-        if (settings_.video.decoderSpsLevel31()) {
+        if (settings.video.decoderSpsLevel31()) {
             options |= OMXVideoCodec.OPTION_SPS_LEVEL_31;
         }
-        if (settings_.video.decoderIdlePush()) {
+        if (settings.video.decoderIdlePush()) {
             options |= OMXVideoCodec.OPTION_IDLE_PUSH;
         }
-        if (settings_.video.decoderEarlyRelease()) {
+        if (settings.video.decoderEarlyRelease()) {
             options |= OMXVideoCodec.OPTION_EARLY_RELEASE;
         }
-        if (settings_.video.decoderSoftware()) {
+        if (settings.video.decoderSoftware()) {
             options |= OMXVideoCodec.OPTION_SOFTWARE;
         }
-        if (settings_.video.decoderLegacyDrop()) {
+        if (settings.video.decoderLegacyDrop()) {
             options |= OMXVideoCodec.OPTION_LEGACY_DROP;
         }
-        if (settings_.video.decoderSpsLowLatency()) {
+        if (settings.video.decoderSpsLowLatency()) {
             options |= OMXVideoCodec.OPTION_SPS_LOW_LATENCY;
         }
-        if (settings_.video.statsOverlay()) {
+        if (settings.video.statsOverlay()) {
             options |= OMXVideoCodec.OPTION_STATS;
         }
         return options;

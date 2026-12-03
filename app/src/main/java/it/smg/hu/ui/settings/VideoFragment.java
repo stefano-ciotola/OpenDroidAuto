@@ -106,8 +106,9 @@ public class VideoFragment extends BaseSettingsFragment {
         initCheckBox(statsOverlay, settings.video, Settings.Video.VIDEO_STATS_OVERLAY, Settings.Video.VIDEO_STATS_OVERLAY_DEFAULT_VALUE);
         CheckBox recordStream = view.findViewById(R.id.videoRecordStream);
         initCheckBox(recordStream, settings.video, Settings.Video.VIDEO_RECORD_STREAM, Settings.Video.VIDEO_RECORD_STREAM_DEFAULT_VALUE);
-        view.findViewById(R.id.videoBenchStart).setOnClickListener(v ->
-                startActivity(new android.content.Intent(getActivity(), it.smg.hu.ui.BenchActivity.class)));
+        view.findViewById(R.id.videoBenchStart).setOnClickListener(v -> startBench(it.smg.hu.ui.BenchActivity.SOURCE_RECORDING));
+        view.findViewById(R.id.videoBenchClips).setOnClickListener(v -> startBench(it.smg.hu.ui.BenchActivity.SOURCE_CLIPS));
+        view.findViewById(R.id.videoBenchCompare).setOnClickListener(v -> startBench(it.smg.hu.ui.BenchActivity.SOURCE_COMPARE));
 
         CheckBox decoderOneInput = view.findViewById(R.id.videoDecoderOneInput);
         initCheckBox(decoderOneInput, settings.video, Settings.Video.VIDEO_DECODER_ONE_INPUT, Settings.Video.VIDEO_DECODER_ONE_INPUT_DEFAULT_VALUE);
@@ -146,5 +147,10 @@ public class VideoFragment extends BaseSettingsFragment {
     @Override
     protected String tag() {
         return TAG;
+    }
+
+    private void startBench(String source) {
+        startActivity(new android.content.Intent(getActivity(), it.smg.hu.ui.BenchActivity.class)
+                .putExtra(it.smg.hu.ui.BenchActivity.EXTRA_SOURCE, source));
     }
 }

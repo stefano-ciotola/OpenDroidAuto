@@ -125,6 +125,10 @@
     <string name="bench_session_active">Feche primeiro o Android Auto (saia da projeção): o banco de testes usa o mesmo decodificador.</string>
     <string name="bench_no_recording">Nenhuma gravação encontrada. Ative Vídeo → “Gravar o fluxo de vídeo e as medidas por quadro”, use o Android Auto por pelo menos 30 segundos e tente de novo.</string>
     <string name="bench_saved">Salvo em %1$s</string>
+    <string name="video_bench_clips_start">Banco de teste com os clipes de referência incluídos (sem box nem telefone)</string>
+    <string name="video_bench_compare_start">Tela de teste: vídeo decodificado ao lado da mesma imagem desenhada</string>
+    <string name="bench_clips_missing">Os clipes de referência faltam nesta versão.</string>
+    <string name="bench_compare_hint">Esquerda: decodificado com as configurações atuais. Direita: a mesma imagem desenhada pelo app. Faixas, borrões ou pretos diferentes só à esquerda: a perda está no decodificador ou no caminho até a tela. Iguais: vem do fluxo do box. Voltar para sair.</string>
     <string name="video_record_stream">Gravar o fluxo de vídeo e as medidas por quadro (pasta rec do log)</string>
     <string name="video_decoder_one_input">Enviar um quadro de cada vez ao decodificador (menor latência)</string>
     <string name="video_decoder_sps_level_31">Com o patch SPS: corrigir um nível H.264 abaixo de 3.1 (teste)</string>
