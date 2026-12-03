@@ -35,6 +35,9 @@ public:
     // The window's size, as EGL sees it.
     int surfaceWidth() const { return surfaceWidth_; }
     int surfaceHeight() const { return surfaceHeight_; }
+    // "888" or "565": the colour depth of the window surface. 565 draws
+    // gradients in visible bands.
+    const char* depthName() const { return greenBits_ >= 8 ? "888" : "565"; }
 
 private:
     void upload(int plane, const uint8_t* data, int width, int height);
@@ -53,6 +56,7 @@ private:
     GLint scaleC_ = -1;
     EGLint surfaceWidth_ = 0;
     EGLint surfaceHeight_ = 0;
+    EGLint greenBits_ = 0;
     bool swapFailed_ = false;
     std::string renderer_;
 };

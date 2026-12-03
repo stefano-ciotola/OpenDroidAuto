@@ -381,6 +381,11 @@ void VideoStats::resetLocked() {
         arrival = Arrival{0, 0};
     }
     arrivalHead_ = 0;
+    offsetMinCurUs_ = 0;
+    offsetMinPrevUs_ = 0;
+    offsetBucketStartNs_ = 0;
+    lastStampUs_ = 0;
+    lastStampArrivalNs_ = 0;
     queueLength_ = 0;
     fedTotal_ = 0;
     decodedTotal_ = 0;
@@ -390,6 +395,7 @@ void VideoStats::resetLocked() {
     pushTotal_ = 0;
     parkTotal_ = 0;
     streamSummary_.clear();
+    outputSummary_.clear();
 }
 
 void VideoStats::setDecoderSummary(const std::string& summary) {
@@ -400,6 +406,11 @@ void VideoStats::setDecoderSummary(const std::string& summary) {
 void VideoStats::setStreamSummary(const std::string& summary) {
     std::lock_guard<std::mutex> lock(mutex_);
     streamSummary_ = summary;
+}
+
+void VideoStats::setOutputSummary(const std::string& summary) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    outputSummary_ = summary;
 }
 
 void VideoStats::onKeyFrame(size_t bytes) {
@@ -473,6 +484,30 @@ void VideoStats::onReceived(size_t bytes, int64_t timestampUs) {
     if (timestampUs > 0) {
         arrivals_[arrivalHead_ % kArrivalRing] = Arrival{timestampUs, now};
         ++arrivalHead_;
+    }
+    // Upstream delay: arrival minus the sender's timestamp, against its
+    // minimum over the last 15-30 s (sliding, so a slow drift between the two
+    // clocks does not pile up). It grows when the box or the USB link holds
+    // frames back. A timestamp that does not move on (a repeated frame) says
+    // nothing about the delay.
+    if (timestampUs > 0 && timestampUs > lastStampUs_) {
+        const int64_t offsetUs = now / 1000 - timestampUs;
+        if (offsetBucketStartNs_ == 0 || now - offsetBucketStartNs_ > kOffsetBucketNs) {
+            offsetMinPrevUs_ = offsetBucketStartNs_ == 0 ? offsetUs : offsetMinCurUs_;
+            offsetMinCurUs_ = offsetUs;
+            offsetBucketStartNs_ = now;
+        }
+        offsetMinCurUs_ = std::min(offsetMinCurUs_, offsetUs);
+        const int64_t upUs = offsetUs - std::min(offsetMinCurUs_, offsetMinPrevUs_);
+        ++window_.upCount;
+        window_.upSumUs += upUs;
+        window_.upMaxUs = std::max(window_.upMaxUs, upUs);
+        if (lastStampUs_ > 0) {
+            window_.stampSpanUs += timestampUs - lastStampUs_;
+            window_.arrivalSpanUs += (now - lastStampArrivalNs_) / 1000;
+        }
+        lastStampUs_ = timestampUs;
+        lastStampArrivalNs_ = now;
     }
 }
 
@@ -624,6 +659,9 @@ void VideoStats::run() {
             pushTotal = pushTotal_;
             parkTotal = parkTotal_;
             summary = decoderSummary_;
+            if (!outputSummary_.empty()) {
+                summary += (summary.empty() ? "" : " | ") + outputSummary_;
+            }
             stream = streamSummary_;
             // A frame that has been waiting since the last arrival is a gap too:
             // it is what a frozen picture looks like.
@@ -635,7 +673,7 @@ void VideoStats::run() {
             window_.maxDecoderDepth = decoderDepth;
         }
 
-        char line1[160];
+        char line1[200];
         snprintf(line1, sizeof(line1), "RX %s fps %u kb/s gap %d ms | IN %s | OUT %s | SHOW %s",
                  formatRate(window.rxFrames / seconds).c_str(),
                  static_cast<unsigned>(window.rxBytes * 8 / 1000 / seconds),
@@ -643,6 +681,20 @@ void VideoStats::run() {
                  formatRate(window.fedFrames / seconds).c_str(),
                  formatRate(window.decodedFrames / seconds).c_str(),
                  formatRate(window.shownFrames / seconds).c_str());
+        if (window.upCount > 0) {
+            // Shown only when the sender's timestamps run at our pace, that
+            // is when they really are microseconds of a steady clock.
+            const double pace = window.arrivalSpanUs > 0
+                ? static_cast<double>(window.stampSpanUs) / static_cast<double>(window.arrivalSpanUs) : 1.0;
+            const std::size_t used = strlen(line1);
+            if (pace > 0.8 && pace < 1.25) {
+                snprintf(line1 + used, sizeof(line1) - used, " | up %d/%d ms",
+                         static_cast<int>(window.upSumUs / window.upCount / 1000),
+                         static_cast<int>(window.upMaxUs / 1000));
+            } else {
+                snprintf(line1 + used, sizeof(line1) - used, " | up ?");
+            }
+        }
 
         char latency[64];
         if (window.latencyCount > 0) {

@@ -110,6 +110,10 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
         }
 
         surfaceView_ = findViewById(R.id.surfaceView);
+        // Before the surface exists, or it would be created again.
+        if (Settings.instance().video.surfaceRgbx()) {
+            surfaceView_.getHolder().setFormat(android.graphics.PixelFormat.RGBX_8888);
+        }
         statsView_ = findViewById(R.id.videoStats);
         surfaceView_.getHolder().addCallback(this);
     }

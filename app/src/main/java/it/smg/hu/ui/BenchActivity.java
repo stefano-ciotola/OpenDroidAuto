@@ -113,6 +113,9 @@ public class BenchActivity extends Activity implements SurfaceHolder.Callback {
         // The replays are not new recordings: the next session sets it again.
         OMXVideoCodec.setRecordDirectory(null);
         status_.setText(R.string.bench_starting);
+        if (Settings.instance().video.surfaceRgbx()) {
+            surfaceView.getHolder().setFormat(android.graphics.PixelFormat.RGBX_8888);
+        }
         surfaceView.getHolder().addCallback(this);
     }
 

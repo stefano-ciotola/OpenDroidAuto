@@ -42,4 +42,6 @@ private:
 
     status_t status_;
     std::string summary_;
+    bool outputDescribed_ = false;
+    void describeOutput();
 };

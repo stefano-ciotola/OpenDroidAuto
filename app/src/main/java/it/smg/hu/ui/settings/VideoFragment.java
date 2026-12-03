@@ -122,6 +122,8 @@ public class VideoFragment extends BaseSettingsFragment {
         initCheckBox(decoderIdlePush, settings.video, Settings.Video.VIDEO_DECODER_IDLE_PUSH, Settings.Video.VIDEO_DECODER_IDLE_PUSH_DEFAULT_VALUE);
         CheckBox decoderSoftware = view.findViewById(R.id.videoDecoderSoftware);
         initCheckBox(decoderSoftware, settings.video, Settings.Video.VIDEO_DECODER_SOFTWARE, Settings.Video.VIDEO_DECODER_SOFTWARE_DEFAULT_VALUE);
+        CheckBox surfaceRgbx = view.findViewById(R.id.videoSurfaceRgbx);
+        initCheckBox(surfaceRgbx, settings.video, Settings.Video.VIDEO_SURFACE_RGBX, Settings.Video.VIDEO_SURFACE_RGBX_DEFAULT_VALUE);
         CheckBox decoderEarlyRelease = view.findViewById(R.id.videoDecoderEarlyRelease);
         initCheckBox(decoderEarlyRelease, settings.video, Settings.Video.VIDEO_DECODER_EARLY_RELEASE, Settings.Video.VIDEO_DECODER_EARLY_RELEASE_DEFAULT_VALUE);
 

@@ -256,6 +256,37 @@ OMXDecoder::~OMXDecoder(){
     if (Log::isDebug()) Log_d("all done");
 }
 
+// What the decoder really delivers to the window: size, crop, stride and
+// colour format (Nvidia's own values), for the statistics overlay.
+void OMXDecoder::describeOutput() {
+    outputDescribed_ = true;
+    sp<MetaData> format = decoder_->getFormat();
+    if (format == nullptr) {
+        return;
+    }
+    int32_t width = 0, height = 0, colorFormat = 0, stride = 0;
+    format->findInt32(kKeyWidth, &width);
+    format->findInt32(kKeyHeight, &height);
+    format->findInt32(kKeyColorFormat, &colorFormat);
+    format->findInt32(kKeyStride, &stride);
+    int32_t left = 0, top = 0, right = width - 1, bottom = height - 1;
+    const bool cropped = format->findRect(kKeyCropRect, &left, &top, &right, &bottom)
+            && (left != 0 || top != 0 || right != width - 1 || bottom != height - 1);
+    char text[128];
+    int used = snprintf(text, sizeof(text), "out %dx%d", width, height);
+    if (cropped && used > 0 && used < static_cast<int>(sizeof(text))) {
+        used += snprintf(text + used, sizeof(text) - used, " crop %d,%d-%d,%d", left, top, right, bottom);
+    }
+    if (stride > 0 && stride != width && used > 0 && used < static_cast<int>(sizeof(text))) {
+        used += snprintf(text + used, sizeof(text) - used, " stride %d", stride);
+    }
+    if (used > 0 && used < static_cast<int>(sizeof(text))) {
+        snprintf(text + used, sizeof(text) - used, " col 0x%x", static_cast<unsigned>(colorFormat));
+    }
+    if (Log::isInfo()) Log_i("decoder output: %s", text);
+    VideoStats::instance().setOutputSummary(text);
+}
+
 status_t OMXDecoder::read(){
     if (Log::isVerbose()) Log_v("read");
 
@@ -264,6 +295,9 @@ status_t OMXDecoder::read(){
     options.setLateBy(0);
     status_t ret = decoder_->read(&videoBuffer, &options);
     if (Log::isVerbose()) Log_v("decoder read ret = %d", ret);
+    if (ret == INFO_FORMAT_CHANGED || (ret == OK && !outputDescribed_)) {
+        describeOutput();
+    }
 
     if (ret == OK && videoBuffer != nullptr) {
         if (videoBuffer->range_length() > 0) {

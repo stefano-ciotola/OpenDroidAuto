@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 
 namespace h264 {
 
@@ -204,9 +205,11 @@ bool parseRbsp(const std::vector<uint8_t>& rbsp, SpsInfo* info, Layout* layout) 
     info->profileIdc = static_cast<int>(reader.bits(8));
     info->constraintFlags = static_cast<int>(reader.bits(8));
     info->levelIdc = static_cast<int>(reader.bits(8));
-    if (reader.ue() > 31) { // seq_parameter_set_id
+    const uint32_t spsId = reader.ue();
+    if (spsId > 31) { // seq_parameter_set_id
         return false;
     }
+    info->spsId = static_cast<int>(spsId);
 
     uint32_t chromaFormatIdc = 1;
     bool separateColourPlanes = false;
@@ -232,16 +235,21 @@ bool parseRbsp(const std::vector<uint8_t>& rbsp, SpsInfo* info, Layout* layout) 
         }
     }
 
-    if (reader.ue() > 12) { // log2_max_frame_num_minus4
+    info->chromaArrayType = separateColourPlanes ? 0 : static_cast<int>(chromaFormatIdc);
+    const uint32_t log2MaxFrameNumMinus4 = reader.ue();
+    if (log2MaxFrameNumMinus4 > 12) { // log2_max_frame_num_minus4
         return false;
     }
+    info->log2MaxFrameNum = static_cast<int>(log2MaxFrameNumMinus4) + 4;
     const uint32_t pocType = reader.ue();
     if (pocType == 0) {
-        if (reader.ue() > 12) { // log2_max_pic_order_cnt_lsb_minus4
+        const uint32_t log2MaxPocLsbMinus4 = reader.ue();
+        if (log2MaxPocLsbMinus4 > 12) { // log2_max_pic_order_cnt_lsb_minus4
             return false;
         }
+        info->log2MaxPocLsb = static_cast<int>(log2MaxPocLsbMinus4) + 4;
     } else if (pocType == 1) {
-        reader.bit(); // delta_pic_order_always_zero_flag
+        info->deltaPicOrderAlwaysZero = reader.bit() != 0; // delta_pic_order_always_zero_flag
         reader.se();  // offset_for_non_ref_pic
         reader.se();  // offset_for_top_to_bottom_field
         const uint32_t cycle = reader.ue();
@@ -266,6 +274,7 @@ bool parseRbsp(const std::vector<uint8_t>& rbsp, SpsInfo* info, Layout* layout) 
     const uint32_t widthInMbs = reader.ue() + 1;
     const uint32_t heightInMapUnits = reader.ue() + 1;
     const uint32_t frameMbsOnly = reader.bit();
+    info->frameMbsOnly = frameMbsOnly != 0;
     if (!frameMbsOnly) {
         reader.bit(); // mb_adaptive_frame_field_flag
     }
@@ -309,10 +318,12 @@ bool parseRbsp(const std::vector<uint8_t>& rbsp, SpsInfo* info, Layout* layout) 
             reader.bit();
         }
         if (reader.bit()) { // video_signal_type_present_flag
-            reader.bits(3);
-            reader.bit();
+            reader.bits(3); // video_format
+            info->videoFullRange = static_cast<int>(reader.bit());
             if (reader.bit()) { // colour_description_present_flag
-                reader.bits(24);
+                info->colourPrimaries = static_cast<int>(reader.bits(8));
+                reader.bits(8); // transfer_characteristics
+                info->matrixCoefficients = static_cast<int>(reader.bits(8));
             }
         }
         if (reader.bit()) { // chroma_loc_info_present_flag
@@ -546,9 +557,19 @@ std::string describeSps(const SpsInfo& info) {
     } else {
         snprintf(restriction, sizeof(restriction), "%s", info.vuiPresent ? "vui, no limits" : "no vui");
     }
-    snprintf(text, sizeof(text), "%dx%d %s L%d.%d ref %d poc %d, %s",
+    // Colour: "tv" or "full" range, then the matrix (1 BT.709, 5/6 BT.601)
+    // when signalled. Without them a decoder assumes tv range.
+    char colour[24] = "";
+    if (info.videoFullRange >= 0) {
+        snprintf(colour, sizeof(colour), ", %s", info.videoFullRange ? "full" : "tv");
+        if (info.matrixCoefficients >= 0) {
+            const std::size_t used = strlen(colour);
+            snprintf(colour + used, sizeof(colour) - used, " m%d", info.matrixCoefficients);
+        }
+    }
+    snprintf(text, sizeof(text), "%dx%d %s L%d.%d ref %d poc %d, %s%s",
              info.width, info.height, profile, info.levelIdc / 10, info.levelIdc % 10,
-             info.numRefFrames, info.pocType, restriction);
+             info.numRefFrames, info.pocType, restriction, colour);
     return text;
 }
 

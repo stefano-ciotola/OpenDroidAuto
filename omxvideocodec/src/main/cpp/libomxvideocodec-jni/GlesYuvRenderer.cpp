@@ -100,6 +100,7 @@ bool GlesYuvRenderer::init(ANativeWindow* window, std::string* error) {
             && (!eglChooseConfig(display_, rgb565, &config, 1, &count) || count < 1)) {
         return fail("eglChooseConfig", error);
     }
+    eglGetConfigAttrib(display_, config, EGL_GREEN_SIZE, &greenBits_);
     EGLint format = 0;
     if (eglGetConfigAttrib(display_, config, EGL_NATIVE_VISUAL_ID, &format)) {
         ANativeWindow_setBuffersGeometry(window, 0, 0, format);

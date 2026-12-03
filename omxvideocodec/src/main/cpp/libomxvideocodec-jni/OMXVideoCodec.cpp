@@ -198,6 +198,8 @@ void OMXVideoCodec::runSoftwareDecoder() {
 
     omxSource_->start(nullptr);
     uint64_t lastErrors = 0;
+    int describedWidth = 0;
+    int describedHeight = 0;
     while (!decoderThreadQuitFlag_) {
         MediaBuffer* buffer = nullptr;
         if (omxSource_->read(&buffer, nullptr) != OK || buffer == nullptr) {
@@ -219,6 +221,14 @@ void OMXVideoCodec::runSoftwareDecoder() {
         }
         if (!decoded) {
             continue;
+        }
+        if (frame.width != describedWidth || frame.height != describedHeight) {
+            describedWidth = frame.width;
+            describedHeight = frame.height;
+            char text[96];
+            snprintf(text, sizeof(text), "out %dx%d stride %d/%d egl %s", frame.width, frame.height,
+                     frame.strideY, frame.strideC, renderer.depthName());
+            VideoStats::instance().setOutputSummary(text);
         }
         VideoStats::instance().onDecoded();
         if (renderer.draw(frame.planes[0], frame.planes[1], frame.planes[2], frame.width, frame.height,
@@ -264,6 +274,12 @@ void OMXVideoCodec::queueBuffer(common::DataConstBuffer& buffer, int64_t timesta
     if (decoderThreadQuitFlag_){
         if(Log::isVerbose()) Log_v("decoder is stopping, return");
         return;
+    }
+    // OMXCodec aborts the whole app on a negative time (CHECK in the
+    // firmware's OMXCodec). Android Auto sends an unsigned 64-bit value: drop
+    // the top bit, which keeps every timestamp distinct.
+    if (timestamp < 0) {
+        timestamp &= 0x7fffffffffffffffLL;
     }
 
     VideoStats::instance().onReceived(buffer.size, timestamp);

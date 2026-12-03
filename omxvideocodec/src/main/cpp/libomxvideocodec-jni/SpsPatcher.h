@@ -33,6 +33,17 @@ struct SpsInfo {
     // -1 when the SPS does not signal them.
     int maxNumReorderFrames = -1;
     int maxDecFrameBuffering = -1;
+    // For reading slice headers (H264SliceInfo.h).
+    int spsId = 0;
+    int chromaArrayType = 1; // 0: monochrome or separate colour planes
+    int log2MaxFrameNum = 4;
+    int log2MaxPocLsb = 4;
+    bool deltaPicOrderAlwaysZero = false;
+    bool frameMbsOnly = true;
+    // VUI video signal type, -1 when the SPS does not signal it.
+    int videoFullRange = -1;
+    int colourPrimaries = -1;
+    int matrixCoefficients = -1;
 };
 
 enum class SpsPatch {

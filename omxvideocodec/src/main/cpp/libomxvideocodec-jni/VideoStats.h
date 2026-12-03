@@ -36,6 +36,9 @@ public:
     void setDecoderSummary(const std::string& summary);
     // One line describing the stream (SPS) and what the decoder made of it.
     void setStreamSummary(const std::string& summary);
+    // Decoder output as reported once frames come out ("out 800x480 col 0x..."),
+    // shown after the decoder summary.
+    void setOutputSummary(const std::string& summary);
 
     // Hot-path hooks.
     void onReceived(size_t bytes, int64_t timestampUs);
@@ -86,6 +89,11 @@ private:
         uint32_t drawCount = 0;
         int64_t drawSumNs = 0;
         int64_t drawMaxNs = 0;
+        uint32_t upCount = 0;
+        int64_t upSumUs = 0;
+        int64_t upMaxUs = 0;
+        int64_t stampSpanUs = 0;
+        int64_t arrivalSpanUs = 0;
     };
 
     struct Arrival {
@@ -95,6 +103,7 @@ private:
 
     static constexpr uint32_t kArrivalRing = 128;
     static constexpr int kReportIntervalMs = 2000;
+    static constexpr int64_t kOffsetBucketNs = 15000000000LL;
 
     void run();
     void resetLocked();
@@ -106,6 +115,12 @@ private:
     int64_t lastArrivalNs_ = 0;
     Arrival arrivals_[kArrivalRing] = {};
     uint32_t arrivalHead_ = 0;
+    // Upstream delay (see onReceived).
+    int64_t offsetMinCurUs_ = 0;
+    int64_t offsetMinPrevUs_ = 0;
+    int64_t offsetBucketStartNs_ = 0;
+    int64_t lastStampUs_ = 0;
+    int64_t lastStampArrivalNs_ = 0;
     size_t queueLength_ = 0;
     uint64_t fedTotal_ = 0;
     uint64_t decodedTotal_ = 0;
@@ -119,6 +134,7 @@ private:
     int64_t benchMaxDepth_ = 0;
     std::string decoderSummary_;
     std::string streamSummary_;
+    std::string outputSummary_;
 
     std::mutex reportMutex_;
     std::string lastReport_;

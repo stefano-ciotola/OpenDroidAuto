@@ -25,6 +25,7 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
     private int frameSize_;
     private volatile boolean configured_;
     private volatile boolean running_;
+    private volatile String surfaceDescription_ = "";
 
     public OMXVideoOutput(SurfaceView surfaceView){
         super(surfaceView);
@@ -71,6 +72,7 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
             int options = decoderOptions();
             if (Log.isInfo()) Log.i(TAG, "decoder options 0x" + Integer.toHexString(options));
             OMXVideoCodec.setRecordDirectory(recordDirectory());
+            surfaceDescription_ = describeSurface(surfaceView_, settings_.video.surfaceRgbx());
             OMXVideoCodec codec = new OMXVideoCodec(fps_, options);
             codec.setSurface(surface, surfaceView_.getWidth(), surfaceView_.getHeight());
             if (!codec.init()) {
@@ -151,7 +153,37 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
 
     @Override
     protected String statsReport() {
-        return running_ ? OMXVideoCodec.statsReport() : null;
+        if (!running_) {
+            return null;
+        }
+        String report = OMXVideoCodec.statsReport();
+        return report == null || report.isEmpty() ? report : report + "\n" + surfaceDescription_;
+    }
+
+    // Size of the projection's surface, the format asked for it, and the
+    // display's size and pixel format: with 565 gradients show in bands.
+    private static String describeSurface(SurfaceView view, boolean rgbx) {
+        String text = "surface " + view.getWidth() + "x" + view.getHeight() + (rgbx ? " rgbx" : " default");
+        try {
+            android.view.Display display = ((android.view.WindowManager) view.getContext()
+                    .getSystemService(android.content.Context.WINDOW_SERVICE)).getDefaultDisplay();
+            text += " | display " + display.getWidth() + "x" + display.getHeight() + " "
+                    + pixelFormatName(display.getPixelFormat());
+        } catch (RuntimeException e) {
+            text += " | display ?";
+        }
+        return text;
+    }
+
+    private static String pixelFormatName(int format) {
+        switch (format) {
+            case android.graphics.PixelFormat.RGBA_8888: return "8888";
+            case android.graphics.PixelFormat.RGBX_8888: return "x888";
+            case android.graphics.PixelFormat.RGB_888: return "888";
+            case android.graphics.PixelFormat.RGB_565: return "565";
+            case 5: return "bgra8888"; // HAL_PIXEL_FORMAT_BGRA_8888
+            default: return "fmt " + format;
+        }
     }
 
     @Keep
