@@ -106,6 +106,8 @@ public class HondaConnectManager {
     private static final long[] CLOCK_HIDE_RETRY_MS = {300, 1000, 3000};
     private volatile boolean hideFullScreenClock_;
     private volatile String clockStatus_;
+    // The Honda setting "Posizione orologio", Off while the projection is in front.
+    private final HondaClockLocation clockLocation_;
     private int clockCalls_;
 
     private IModeMgrServiceCallBack modeMgrServiceAudioVideoCallBack_;
@@ -199,6 +201,12 @@ public class HondaConnectManager {
     private HondaConnectManager(Context context){
         if (Log.isDebug()) Log.d(TAG, "init");
         context_ = context;
+        clockLocation_ = new HondaClockLocation(new HondaSettingsClockStore(context, () -> {
+            final StatusBarExManager statusBar = statusBarExManager_;
+            if (statusBar != null) {
+                statusBarCall("notifyClockDisplaySettingsChanged", statusBar::notifyClockDisplaySettingsChanged);
+            }
+        }));
         settings_ = Settings.instance();
         hasAudioFocus_ = false;
         hasAudioFocusForMic_ = false;
@@ -533,6 +541,14 @@ public class HondaConnectManager {
     // Used in onCreate
     public void initialize(){
         if (Log.isDebug()) Log.d(TAG, "initialize -> app with auth " + authType());
+        // A clock left Off by a session that ended without putting it back
+        // (app killed, car switched off): restore it, unless the projection
+        // is already in front and wants it Off.
+        runOnModeMgrExecutor(() -> {
+            if (!hideFullScreenClock_) {
+                clockLocation_.restore();
+            }
+        });
 
         bindToWheelService();
 
@@ -673,9 +689,18 @@ public class HondaConnectManager {
      */
     private void setFullScreenClockDisplay(boolean visible){
         final String action = visible ? "show" : "hide";
+        // What turns the clock off in the car: the Honda setting "Posizione
+        // orologio" set to Off, as from the Honda menu, and put back after.
+        // The three calls below alone left it on screen (3 December).
+        if (visible) {
+            clockLocation_.restore();
+        } else {
+            clockLocation_.hide();
+        }
+        final String location = "loc " + clockLocation_.status();
         final StatusBarExManager statusBar = statusBarExManager_;
         if (statusBar == null) {
-            clockStatus_ = action + ": no status bar service";
+            clockStatus_ = action + " " + location + " | no status bar service";
             if (Log.isWarn()) Log.w(TAG, "setFullScreenClockDisplay: no status bar service");
             return;
         }
@@ -689,7 +714,7 @@ public class HondaConnectManager {
                 () -> statusBar.requestDraw(StatusBarExConst.DA_LAYOUT_3RD_PARTY_AUTH, SB_HEADER_TEXT,
                         StatusBarExConst.FUNCTION_ICON_ID_3RD_PARTY_AUTH, null, flags));
         clockCalls_++;
-        clockStatus_ = action + " set " + set + " notify " + notify + " draw " + draw + " x" + clockCalls_;
+        clockStatus_ = action + " " + location + " | set " + set + " notify " + notify + " draw " + draw + " x" + clockCalls_;
         if (Log.isInfo()) Log.i(TAG, "clock " + clockStatus_);
     }
 
