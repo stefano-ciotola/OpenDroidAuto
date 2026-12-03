@@ -59,7 +59,11 @@ public class BenchActivity extends Activity implements SurfaceHolder.Callback {
     public static final String EXTRA_SOURCE = "source";
     /** The newest recording, through the seven decoder configurations. */
     public static final String SOURCE_RECORDING = "recording";
-    /** The reference clips in the APK (the box at 5 and 30 fps), through the seven configurations. */
+    /**
+     * The reference clips in the APK through the seven configurations: the box's format at 5 fps (a still
+     * screen) and 30 fps, then a phone-like one (Constrained Baseline, level 3.1), which also shows what
+     * the declared level does to the Nvidia decoder.
+     */
     public static final String SOURCE_CLIPS = "clips";
     /** The box clip in a loop with the current settings, its right half covered by the same picture drawn by the app. */
     public static final String SOURCE_COMPARE = "compare";
@@ -212,7 +216,7 @@ public class BenchActivity extends Activity implements SurfaceHolder.Callback {
         }
         final boolean clips = SOURCE_CLIPS.equals(source_);
         final int missing = clips ? R.string.bench_clips_missing : R.string.bench_no_recording;
-        File[] indexes = clips ? copyClips("box5", "box30") : new File[] {latestRecording()};
+        File[] indexes = clips ? copyClips("box5", "box30", "phone30") : new File[] {latestRecording()};
         if (indexes == null || indexes[0] == null) {
             show(getString(missing));
             return;
