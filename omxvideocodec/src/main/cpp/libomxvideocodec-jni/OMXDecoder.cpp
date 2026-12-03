@@ -295,9 +295,9 @@ status_t OMXDecoder::read(){
     options.setLateBy(0);
     status_t ret = decoder_->read(&videoBuffer, &options);
     if (Log::isVerbose()) Log_v("decoder read ret = %d", ret);
-    if (ret == INFO_FORMAT_CHANGED || (ret == OK && !outputDescribed_)) {
-        describeOutput();
-    }
+    // getFormat() takes OMXCodec's lock, as release() does: asked for after
+    // the frame is shown and handed back, it delays nothing.
+    const bool describe = ret == INFO_FORMAT_CHANGED || (ret == OK && !outputDescribed_);
 
     if (ret == OK && videoBuffer != nullptr) {
         if (videoBuffer->range_length() > 0) {
@@ -330,6 +330,9 @@ status_t OMXDecoder::read(){
         VideoStats::instance().onRelease(std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now() - releaseStart).count());
         videoBuffer = nullptr;
+    }
+    if (describe) {
+        describeOutput();
     }
 
     return ret;
