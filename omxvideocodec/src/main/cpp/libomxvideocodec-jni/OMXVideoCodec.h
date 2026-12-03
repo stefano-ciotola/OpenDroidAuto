@@ -5,6 +5,7 @@
 #include "H264SliceInfo.h"
 #include "OMXSource.h"
 #include "OMXDecoder.h"
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -18,6 +19,12 @@ struct ScreenSize {
 };
 
 class OMXVideoCodec {
+public:
+    // Set when the software decoder could not keep up (SoftwareLoadMonitor):
+    // the app then restarts the video with the Nvidia decoder. Read and clear.
+    static bool takeSoftwareOverload() { return sSoftwareOverload_.exchange(false); }
+private:
+    static std::atomic<bool> sSoftwareOverload_;
 public:
     typedef OMXVideoCodec* Pointer;
 

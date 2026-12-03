@@ -1,12 +1,16 @@
 package it.smg.hu.projection;
 
+import android.os.Handler;
+import android.os.Looper;
 import android.view.SurfaceView;
+import android.widget.Toast;
 
 import androidx.annotation.Keep;
 
 import java.io.File;
 import java.nio.ByteBuffer;
 
+import it.smg.hu.R;
 import it.smg.hu.config.ODALog;
 import it.smg.hu.config.Settings;
 
@@ -27,6 +31,24 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
     private volatile boolean configured_;
     private volatile boolean running_;
     private volatile String surfaceDescription_ = "";
+    // The software decoder could not keep up in this run of the app: the
+    // Nvidia decoder from then on, until the app starts again.
+    private static volatile boolean softwareFallback_;
+    private static final long OVERLOAD_POLL_MS = 1000;
+    private final Handler pollHandler_ = new Handler(Looper.getMainLooper());
+    private final Runnable overloadPoll_ = new Runnable() {
+        @Override
+        public void run() {
+            if (!running_) {
+                return;
+            }
+            if (OMXVideoCodec.takeSoftwareOverload()) {
+                onSoftwareOverload();
+                return;
+            }
+            pollHandler_.postDelayed(this, OVERLOAD_POLL_MS);
+        }
+    };
 
     public OMXVideoOutput(SurfaceView surfaceView){
         super(surfaceView);
@@ -71,6 +93,10 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
                 stop();
             }
             int options = decoderOptions();
+            if ((options & OMXVideoCodec.OPTION_SOFTWARE) != 0
+                    && displayPixelFormat(surfaceView_) == android.graphics.PixelFormat.RGB_565) {
+                options |= OMXVideoCodec.OPTION_DITHER;
+            }
             if (Log.isInfo()) Log.i(TAG, "decoder options 0x" + Integer.toHexString(options));
             OMXVideoCodec.setRecordDirectory(recordDirectory());
             surfaceDescription_ = describeSurface(surfaceView_, settings_.video.surfaceRgbx());
@@ -85,6 +111,10 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
             configured_ = true;
             running_ = true;
             setActive(this);
+            pollHandler_.removeCallbacks(overloadPoll_);
+            if ((options & OMXVideoCodec.OPTION_SOFTWARE) != 0) {
+                pollHandler_.postDelayed(overloadPoll_, OVERLOAD_POLL_MS);
+            }
             return true;
         }
     }
@@ -117,7 +147,7 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
         if (settings.video.decoderEarlyRelease()) {
             options |= OMXVideoCodec.OPTION_EARLY_RELEASE;
         }
-        if (settings.video.decoderSoftware()) {
+        if (settings.video.decoderSoftware() && !softwareFallback_) {
             options |= OMXVideoCodec.OPTION_SOFTWARE;
         }
         if (settings.video.decoderLegacyDrop()) {
@@ -163,7 +193,8 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
             return null;
         }
         String report = OMXVideoCodec.statsReport();
-        return report == null || report.isEmpty() ? report : report + "\n" + surfaceDescription_;
+        return report == null || report.isEmpty() ? report : report + "\n" + surfaceDescription_
+                + (softwareFallback_ ? " | software overloaded: Nvidia" : "");
     }
 
     // Size of the projection's surface, the format asked for it, and the
@@ -179,6 +210,27 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
             text += " | display ?";
         }
         return text;
+    }
+
+    /** The software decoder fell behind: tell the driver, then restart the video with the Nvidia decoder. */
+    private void onSoftwareOverload() {
+        softwareFallback_ = true;
+        Log.w(TAG, "software decoder overloaded: restarting the video with the Nvidia decoder");
+        try {
+            Toast.makeText(surfaceView_.getContext(), R.string.video_software_overload, Toast.LENGTH_LONG).show();
+        } catch (RuntimeException e) {
+            Log.w(TAG, "cannot show the overload notice", e);
+        }
+        requestRestart();
+    }
+
+    private static int displayPixelFormat(SurfaceView view) {
+        try {
+            return ((android.view.WindowManager) view.getContext()
+                    .getSystemService(android.content.Context.WINDOW_SERVICE)).getDefaultDisplay().getPixelFormat();
+        } catch (RuntimeException e) {
+            return android.graphics.PixelFormat.UNKNOWN;
+        }
     }
 
     private static String pixelFormatName(int format) {
@@ -210,6 +262,7 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
     @Override
     public void stop() {
         synchronized (lifecycleLock_) {
+            pollHandler_.removeCallbacks(overloadPoll_);
             if(Log.isInfo()) Log.i(TAG, "stop");
             clearActive(this);
             if (running_ || videoCodec_ != null) {

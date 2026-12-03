@@ -60,6 +60,7 @@ public class ODAService extends Service implements IAndroidAutoEntityEventHandle
 
     private Thread startThread_;
 
+    private static final long VIDEO_RESTART_GAP_MS = 400;
     private Handler mainHandler_;
 
     private volatile boolean isRunning_;
@@ -104,6 +105,12 @@ public class ODAService extends Service implements IAndroidAutoEntityEventHandle
         usbManager_ = USBManager.instance();
         wifiManager_ = WIFIManager.instance();
         mainHandler_ = new Handler(Looper.getMainLooper());
+        // Video restart asked by the output (software decoder overloaded):
+        // focus released, then gained again with the decoder the settings now give.
+        it.smg.hu.projection.VideoOutput.setRestartRequester(() -> mainHandler_.post(() -> {
+            releaseFocus();
+            mainHandler_.postDelayed(this::gainFocus, VIDEO_RESTART_GAP_MS);
+        }));
 
         localBroadcastManager_ = LocalBroadcastManager.getInstance(this);
     }
@@ -547,6 +554,7 @@ public class ODAService extends Service implements IAndroidAutoEntityEventHandle
     }
 
     public void onDestroy() {
+        it.smg.hu.projection.VideoOutput.setRestartRequester(null);
         if (Log.isDebug()) Log.d(TAG, "onDestroy");
         // stopService() from the home screen or the exit widget destroys this
         // service without going through stop(), which used to leave the session,

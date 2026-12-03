@@ -33,6 +33,34 @@ const char* kFragmentShader =
         "  gl_FragColor = vec4(y + 1.5960 * v, y - 0.3918 * u - 0.8130 * v, y + 2.0172 * u, 1.0);\n"
         "}\n";
 
+// The same conversion plus an ordered 4x4 Bayer dither of one 565 step,
+// centred on zero: on a 16-bit surface or display the bands of a gradient
+// become an even fine pattern. Used only when uDither is 1.
+const char* kFragmentShaderDither =
+        "precision mediump float;\n"
+        "varying vec2 vTexCoord;\n"
+        "uniform sampler2D uTexY;\n"
+        "uniform sampler2D uTexU;\n"
+        "uniform sampler2D uTexV;\n"
+        "uniform float uScaleY;\n"
+        "uniform float uScaleC;\n"
+        "uniform float uDither;\n"
+        "float bayer2(vec2 a) {\n"
+        "  a = floor(a);\n"
+        "  return fract(dot(a, vec2(0.5, a.y * 0.75)));\n"
+        "}\n"
+        "void main() {\n"
+        "  float y = texture2D(uTexY, vec2(vTexCoord.x * uScaleY, vTexCoord.y)).r;\n"
+        "  float u = texture2D(uTexU, vec2(vTexCoord.x * uScaleC, vTexCoord.y)).r - 0.5;\n"
+        "  float v = texture2D(uTexV, vec2(vTexCoord.x * uScaleC, vTexCoord.y)).r - 0.5;\n"
+        "  y = 1.1644 * (y - 0.0627);\n"
+        "  vec3 rgb = vec3(y + 1.5960 * v, y - 0.3918 * u - 0.8130 * v, y + 2.0172 * u);\n"
+        "  vec2 p = mod(floor(gl_FragCoord.xy), 4.0);\n"
+        "  float t = bayer2(p) + bayer2(0.5 * p) * 0.25 - 0.46875;\n"
+        "  rgb += uDither * t * vec3(1.0 / 31.0, 1.0 / 63.0, 1.0 / 31.0);\n"
+        "  gl_FragColor = vec4(rgb, 1.0);\n"
+        "}\n";
+
 // x, y, s, t as a triangle strip: the picture's first row at the top.
 const GLfloat kQuad[] = {
         -1.f, -1.f, 0.f, 1.f,
@@ -128,7 +156,20 @@ bool GlesYuvRenderer::init(ANativeWindow* window, std::string* error) {
     renderer_ = name != nullptr ? name : "?";
 
     const GLuint vertex = compile(GL_VERTEX_SHADER, kVertexShader, error);
-    const GLuint fragment = vertex != 0 ? compile(GL_FRAGMENT_SHADER, kFragmentShader, error) : 0;
+    dither_ = ditherRequested_ || greenBits_ < 8;
+    GLuint fragment = 0;
+    if (vertex != 0 && dither_) {
+        fragment = compile(GL_FRAGMENT_SHADER, kFragmentShaderDither, error);
+        if (fragment == 0) {
+            // Never lose the picture over the dither: the plain shader instead.
+            Log_w("software video: dither shader refused (%s), plain shader", error->c_str());
+            dither_ = false;
+            ditherFailed_ = true;
+        }
+    }
+    if (vertex != 0 && fragment == 0) {
+        fragment = compile(GL_FRAGMENT_SHADER, kFragmentShader, error);
+    }
     if (vertex == 0 || fragment == 0) {
         Log_e("software video: %s", error->c_str());
         if (vertex != 0) glDeleteShader(vertex);
@@ -156,6 +197,10 @@ bool GlesYuvRenderer::init(ANativeWindow* window, std::string* error) {
     texCoord_ = glGetAttribLocation(program_, "aTexCoord");
     scaleY_ = glGetUniformLocation(program_, "uScaleY");
     scaleC_ = glGetUniformLocation(program_, "uScaleC");
+    const GLint ditherLocation = glGetUniformLocation(program_, "uDither");
+    if (ditherLocation >= 0) {
+        glUniform1f(ditherLocation, dither_ ? 1.0f : 0.0f);
+    }
 
     glGenTextures(3, textures_);
     const char* samplers[3] = {"uTexY", "uTexU", "uTexV"};

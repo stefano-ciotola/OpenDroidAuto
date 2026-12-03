@@ -132,7 +132,8 @@
     <string name="video_record_stream">Gravar o fluxo de vídeo e as medidas por quadro (pasta rec do log)</string>
     <string name="video_decoder_one_input">Enviar um quadro de cada vez ao decodificador (menor latência)</string>
     <string name="video_decoder_sps_level_31">Com o patch SPS: corrigir um nível H.264 abaixo de 3.1 (teste)</string>
-    <string name="video_decoder_software">Decodificação por software com OpenH264, sem o decodificador Nvidia (teste)</string>
+    <string name="video_decoder_software">Decodificação por software OpenH264 (recomendada): se o processador não aguentar, passa sozinha para o decodificador Nvidia</string>
+    <string name="video_software_overload">Vídeo: o processador não aguenta a decodificação por software, passando para o decodificador Nvidia</string>
     <string name="video_surface_rgbx">Superfície de vídeo RGBX 8888 em vez do formato padrão (teste, contra faixas de cor)</string>
     <string name="video_decoder_early_release">Liberar de imediato os quadros decodificados (teste)</string>
     <string name="video_decoder_idle_push">Empurrar o decodificador quando não chegam quadros novos (teste)</string>

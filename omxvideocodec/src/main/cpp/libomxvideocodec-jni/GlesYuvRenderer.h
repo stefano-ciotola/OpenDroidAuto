@@ -22,6 +22,8 @@ public:
     GlesYuvRenderer(const GlesYuvRenderer&) = delete;
     GlesYuvRenderer& operator=(const GlesYuvRenderer&) = delete;
 
+    // Before init(): dither for a 16-bit display. A 565 surface is dithered anyway.
+    void setDither(bool requested) { ditherRequested_ = requested; }
     bool init(ANativeWindow* window, std::string* error);
 
     // Uploads the planes (strides in bytes), draws and swaps.
@@ -38,6 +40,8 @@ public:
     // "888" or "565": the colour depth of the window surface. 565 draws
     // gradients in visible bands.
     const char* depthName() const { return greenBits_ >= 8 ? "888" : "565"; }
+    // " dither", " dither failed" (shader refused, plain one in use) or "".
+    const char* ditherName() const { return dither_ ? " dither" : (ditherFailed_ ? " dither failed" : ""); }
 
 private:
     void upload(int plane, const uint8_t* data, int width, int height);
@@ -57,6 +61,9 @@ private:
     EGLint surfaceWidth_ = 0;
     EGLint surfaceHeight_ = 0;
     EGLint greenBits_ = 0;
+    bool ditherRequested_ = false;
+    bool dither_ = false;
+    bool ditherFailed_ = false;
     bool swapFailed_ = false;
     std::string renderer_;
 };

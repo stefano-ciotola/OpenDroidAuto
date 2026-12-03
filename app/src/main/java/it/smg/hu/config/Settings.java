@@ -285,7 +285,10 @@ public class Settings {
         // From the hirneagabriel fork, where it is off by default too: on
         // after a successful test in the car.
         public final static boolean VIDEO_DECODER_EARLY_RELEASE_DEFAULT_VALUE = false;
-        public final static boolean VIDEO_DECODER_SOFTWARE_DEFAULT_VALUE = false;
+        // On since the bench of 3 December: 28 ms instead of up to 1.2 s on a
+        // still screen. Falls back to the Nvidia decoder when the processor
+        // cannot keep up (OMXVideoOutput).
+        public final static boolean VIDEO_DECODER_SOFTWARE_DEFAULT_VALUE = true;
         // A SurfaceView's buffers are RGB 565 by default on this Android:
         // gradients in bands. Test switch, read when the player opens.
         public final static boolean VIDEO_SURFACE_RGBX_DEFAULT_VALUE = false;

@@ -21,6 +21,9 @@ struct DecoderOptions {
         kIdlePush         = 1 << 9,
         kEarlyRelease     = 1 << 10,
         kSoftware         = 1 << 11,
+        // Software path: ordered dither of one 565 step, for a 16-bit
+        // display (set by the app from Display.getPixelFormat()).
+        kDither           = 1 << 12,
     };
 
     // Hand OMXCodec a single input buffer at a time
@@ -51,6 +54,7 @@ struct DecoderOptions {
     // Decode with OpenH264 and draw with OpenGL ES 2 instead of the Nvidia
     // decoder (SoftwareVideoDecoder.h): the OMXCodec options do not apply.
     bool software = false;
+    bool dither = false;
 
     bool anyNvidia() const {
         return nvidiaLowBuffer || nvidiaNoDpb || nvidiaFullFrame;
@@ -70,6 +74,7 @@ struct DecoderOptions {
         options.idlePush = (bits & kIdlePush) != 0;
         options.earlyRelease = (bits & kEarlyRelease) != 0;
         options.software = (bits & kSoftware) != 0;
+        options.dither = (bits & kDither) != 0;
         return options;
     }
 };

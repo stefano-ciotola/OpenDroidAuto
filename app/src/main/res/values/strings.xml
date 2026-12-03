@@ -110,7 +110,8 @@
 	<string name="video_record_stream">Record the video stream and per-frame measurements (rec folder of the log)</string>
 	<string name="video_decoder_one_input">Feed the decoder one frame at a time (lower latency)</string>
 	<string name="video_decoder_sps_level_31">With the SPS patch: correct an H.264 level below 3.1 (test)</string>
-	<string name="video_decoder_software">Software decoding with OpenH264, without the Nvidia decoder (test)</string>
+	<string name="video_decoder_software">Software decoding with OpenH264 (recommended): if the processor cannot keep up, it switches to the Nvidia decoder by itself</string>
+	<string name="video_software_overload">Video: the processor cannot keep up with software decoding, switching to the Nvidia decoder</string>
 	<string name="video_surface_rgbx">Video surface in RGBX 8888 instead of the default format (test, against colour banding)</string>
 	<string name="video_decoder_early_release">Release decoded frames at once (test)</string>
 	<string name="video_decoder_idle_push">Push the decoder when no new frame arrives (test)</string>

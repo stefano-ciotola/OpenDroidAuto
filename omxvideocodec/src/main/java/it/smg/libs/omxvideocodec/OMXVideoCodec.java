@@ -37,6 +37,8 @@ public class OMXVideoCodec {
     public static final int OPTION_EARLY_RELEASE = 1 << 10;
     /** Decode with OpenH264 and draw with OpenGL ES 2 instead of the Nvidia decoder. */
     public static final int OPTION_SOFTWARE = 1 << 11;
+    /** Software path: ordered dither of one 565 step, for a 16-bit display. */
+    public static final int OPTION_DITHER = 1 << 12;
 
     private static native void nativeInit();
     private native long nativeSetup();
@@ -48,6 +50,12 @@ public class OMXVideoCodec {
     private static native String nativeStatsReport();
     private static native void nativeSetRecordDirectory(String directory);
     private static native void nativeBenchReset();
+    private static native boolean nativeTakeSoftwareOverload();
+
+    /** True once after the software decoder could not keep up with the stream (read and clear). */
+    public static boolean takeSoftwareOverload() {
+        return nativeTakeSoftwareOverload();
+    }
     private static native String nativeBenchResult();
 
     /** Decoder test bench: forget the latencies collected so far (statistics must be on). */

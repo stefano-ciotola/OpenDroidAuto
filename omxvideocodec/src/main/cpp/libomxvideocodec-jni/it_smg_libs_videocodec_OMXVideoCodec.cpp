@@ -150,3 +150,9 @@ Java_it_smg_libs_omxvideocodec_OMXVideoCodec_nativeSetSps(JNIEnv *env, jobject t
 
     jOMXVideoCodec->setSps(buffer);
 }
+
+extern "C"
+JNIEXPORT jboolean JNICALL
+Java_it_smg_libs_omxvideocodec_OMXVideoCodec_nativeTakeSoftwareOverload(JNIEnv *env, jclass clazz) {
+    return OMXVideoCodec::takeSoftwareOverload() ? JNI_TRUE : JNI_FALSE;
+}

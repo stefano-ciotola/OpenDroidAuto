@@ -2,6 +2,7 @@
 #include "GlesYuvRenderer.h"
 #include "H264NalParser.h"
 #include "SoftwareVideoDecoder.h"
+#include "SoftwareLoadMonitor.h"
 #include "StreamRecorder.h"
 #include "SpsPatcher.h"
 #include "VideoStats.h"
@@ -170,9 +171,13 @@ void OMXVideoCodec::signalInitialized(status_t status) {
     omxDecoderCond_.notify_one();
 }
 
+std::atomic<bool> OMXVideoCodec::sSoftwareOverload_{false};
+
 void OMXVideoCodec::runSoftwareDecoder() {
     SoftwareVideoDecoder decoder;
     GlesYuvRenderer renderer;
+    renderer.setDither(options_.dither);
+    sSoftwareOverload_.store(false);
     std::string error;
     status_t status = OK;
     std::string summary;
@@ -200,10 +205,20 @@ void OMXVideoCodec::runSoftwareDecoder() {
     uint64_t lastErrors = 0;
     int describedWidth = 0;
     int describedHeight = 0;
+    SoftwareLoadMonitor load;
     while (!decoderThreadQuitFlag_) {
         MediaBuffer* buffer = nullptr;
+        const auto readStart = std::chrono::steady_clock::now();
         if (omxSource_->read(&buffer, nullptr) != OK || buffer == nullptr) {
             break; // end of stream: OMXSource was stopped
+        }
+        const auto readEnd = std::chrono::steady_clock::now();
+        if (load.update(std::chrono::duration_cast<std::chrono::nanoseconds>(readEnd - readStart).count(),
+                        std::chrono::duration_cast<std::chrono::nanoseconds>(readEnd.time_since_epoch()).count())) {
+            Log_w("software video: the processor does not keep up (%.0f%% of the time waiting for frames, "
+                  "for %d s): asking for the Nvidia decoder", load.lastIdle() * 100.0,
+                  static_cast<int>(SoftwareLoadMonitor::kWindows * SoftwareLoadMonitor::kWindowNs / 1000000000LL));
+            sSoftwareOverload_.store(true);
         }
         int64_t timestamp = 0;
         buffer->meta_data()->findInt64(kKeyTime, &timestamp);
@@ -226,8 +241,8 @@ void OMXVideoCodec::runSoftwareDecoder() {
             describedWidth = frame.width;
             describedHeight = frame.height;
             char text[96];
-            snprintf(text, sizeof(text), "out %dx%d stride %d/%d egl %s", frame.width, frame.height,
-                     frame.strideY, frame.strideC, renderer.depthName());
+            snprintf(text, sizeof(text), "out %dx%d stride %d/%d egl %s%s", frame.width, frame.height,
+                     frame.strideY, frame.strideC, renderer.depthName(), renderer.ditherName());
             VideoStats::instance().setOutputSummary(text);
         }
         VideoStats::instance().onDecoded();
