@@ -422,6 +422,15 @@ void VideoStats::onKeyFrame(size_t bytes) {
     lastKeyFrameBytes_ = bytes;
 }
 
+void VideoStats::onSliceQp(int kind, int qp) {
+    if (!enabled() || kind < 0 || kind > 2 || qp < 0 || qp > 51) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    ++window_.qpCount[kind];
+    window_.qpSum[kind] += static_cast<uint32_t>(qp);
+}
+
 void VideoStats::onPush() {
     if (!enabled()) {
         return;
@@ -734,6 +743,17 @@ void VideoStats::run() {
                  static_cast<unsigned long long>(keyFrames),
                  static_cast<unsigned>((lastKeyFrameBytes + 512) / 1024));
         std::string streamLine = (stream.empty() ? std::string("SPS -") : stream) + keyFrameText;
+        // Average slice QP of the window per picture type: under 28 clean,
+        // over 36 blocky, 45-51 very poor.
+        static const char kQpNames[] = {'I', 'P', 'B'};
+        for (int kind = 0; kind < 3; ++kind) {
+            if (window.qpCount[kind] > 0) {
+                char qpText[24];
+                snprintf(qpText, sizeof(qpText), "%s%c %u", streamLine.find(" | QP ") == std::string::npos ? " | QP " : " ",
+                         kQpNames[kind], (window.qpSum[kind] + window.qpCount[kind] / 2) / window.qpCount[kind]);
+                streamLine += qpText;
+            }
+        }
         char extra[48];
         if (pushTotal > 0) {
             snprintf(extra, sizeof(extra), " | push %llu", static_cast<unsigned long long>(pushTotal));

@@ -36,6 +36,7 @@ struct SpsInfo {
     // For reading slice headers (H264SliceInfo.h).
     int spsId = 0;
     int chromaArrayType = 1; // 0: monochrome or separate colour planes
+    bool separateColourPlane = false;
     int log2MaxFrameNum = 4;
     int log2MaxPocLsb = 4;
     bool deltaPicOrderAlwaysZero = false;

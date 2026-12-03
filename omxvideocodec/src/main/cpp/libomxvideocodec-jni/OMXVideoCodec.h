@@ -2,6 +2,7 @@
 
 #include <sys/types.h>
 #include "DecoderOptions.h"
+#include "H264SliceInfo.h"
 #include "OMXSource.h"
 #include "OMXDecoder.h"
 #include <cstddef>
@@ -64,6 +65,8 @@ private:
     DecoderOptions options_;
     bool statsStarted_;
     std::string streamSummary_;
+    // QP of each picture's first slice, for the overlay (only while it is on).
+    h264::SliceQpReader qpReader_;
     // Set by the decoder thread before it signals that it is initialized.
     status_t initStatus_;
 };

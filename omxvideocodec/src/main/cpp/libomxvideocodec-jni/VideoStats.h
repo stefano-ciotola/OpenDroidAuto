@@ -48,6 +48,8 @@ public:
     void onDecoded();
     void onRendered(int64_t timestampUs);
     void onKeyFrame(size_t bytes);
+    // QP of a picture's first slice; kind 0 I, 1 P, 2 B (H264SliceInfo.h).
+    void onSliceQp(int kind, int qp);
     // An empty input buffer handed to the decoder while no frame arrived.
     void onPush();
     // Early release parked an EMPTY_BUFFER_DONE (no frame was waiting).
@@ -94,6 +96,8 @@ private:
         int64_t upMaxUs = 0;
         int64_t stampSpanUs = 0;
         int64_t arrivalSpanUs = 0;
+        uint32_t qpCount[3] = {0, 0, 0};
+        uint32_t qpSum[3] = {0, 0, 0};
     };
 
     struct Arrival {

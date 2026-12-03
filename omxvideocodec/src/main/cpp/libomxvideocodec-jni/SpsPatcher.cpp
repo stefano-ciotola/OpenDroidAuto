@@ -236,6 +236,7 @@ bool parseRbsp(const std::vector<uint8_t>& rbsp, SpsInfo* info, Layout* layout) 
     }
 
     info->chromaArrayType = separateColourPlanes ? 0 : static_cast<int>(chromaFormatIdc);
+    info->separateColourPlane = separateColourPlanes;
     const uint32_t log2MaxFrameNumMinus4 = reader.ue();
     if (log2MaxFrameNumMinus4 > 12) { // log2_max_frame_num_minus4
         return false;

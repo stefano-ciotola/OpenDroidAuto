@@ -288,6 +288,12 @@ void OMXVideoCodec::queueBuffer(common::DataConstBuffer& buffer, int64_t timesta
     std::size_t size = buffer.size;
     const auto nalUnits = h264::inspectNalUnits(data, size);
     StreamRecorder::instance().onMessage(data, size, timestamp, nalUnits.hasIdr);
+    if (VideoStats::instance().enabled()) {
+        h264::SliceQpReader::Slice slice;
+        if (qpReader_.onAccessUnit(data, size, &slice)) {
+            VideoStats::instance().onSliceQp(slice.kind, slice.qp);
+        }
+    }
     // Parameter sets come once per session (and with some encoders before
     // every keyframe), so the rewrite costs nothing on ordinary frames.
     std::vector<uint8_t> patched;

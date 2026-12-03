@@ -15,6 +15,7 @@ LOCAL_SRC_FILES := OMXVideoCodec.cpp \
                    GlesYuvRenderer.cpp \
                    StreamRecorder.cpp \
                    SpsPatcher.cpp \
+                   H264SliceInfo.cpp \
                    it_smg_libs_videocodec_OMXVideoCodec.cpp
 
 
