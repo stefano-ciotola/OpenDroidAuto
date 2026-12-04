@@ -50,6 +50,7 @@ public final class MicStats {
     private static long openedAtMs_;
     private static int sessions_;
     private static int failures_;
+    private static boolean lastOpenFailed_;
     private static long bytes_;
     private static int readErrors_;
 
@@ -82,6 +83,7 @@ public final class MicStats {
             open_ = true;
             openedAtMs_ = now;
             sessions_++;
+            lastOpenFailed_ = false;
             bytes_ = 0;
             readErrors_ = 0;
             windowStartMs_ = 0;
@@ -100,6 +102,7 @@ public final class MicStats {
     public static void onOpenFailed(String why) {
         synchronized (lock_) {
             failures_++;
+            lastOpenFailed_ = true;
             addEvent("open failed (" + why + ") " + time(clock_.nowMs()));
         }
     }
@@ -228,10 +231,16 @@ public final class MicStats {
         }
     }
 
-    /** For the overlay's one-line summary: "mic open -18 dB", "mic SILENT", "mic closed", "mic -". */
+    /**
+     * For the overlay's status pill: "mic open -18 dB", "mic SILENT", "mic
+     * failed" (the last opening did not start), "mic closed", "mic -" (never asked).
+     */
     public static String summary() {
         synchronized (lock_) {
             if (!open_) {
+                if (lastOpenFailed_) {
+                    return "mic failed";
+                }
                 return sessions_ == 0 ? "mic -" : "mic closed";
             }
             final long now = clock_.nowMs();
@@ -255,6 +264,7 @@ public final class MicStats {
             openedAtMs_ = 0;
             sessions_ = 0;
             failures_ = 0;
+            lastOpenFailed_ = false;
             bytes_ = 0;
             readErrors_ = 0;
             windowStartMs_ = 0;

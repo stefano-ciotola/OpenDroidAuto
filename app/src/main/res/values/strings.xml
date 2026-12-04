@@ -125,6 +125,9 @@
 	<string name="stats_tab_video">Video</string>
 	<string name="stats_tab_honda">Honda</string>
 	<string name="stats_tab_mic">Mic</string>
+	<string name="stats_tab_save">Save</string>
+	<string name="stats_saved">Statistics saved: %1$s</string>
+	<string name="stats_save_failed">Could not save the statistics</string>
 
 	<string name="enable_media_channel_settings">Enable Media Audio Channel</string>
 	<string name="enable_speech_channel_settings">Enable Speech Audio Channel</string>
@@ -161,6 +164,7 @@
 	<string name="advanced_settings_enablehondaintegration">Enable Honda Integration</string>
 	<string name="advanced_settings_enablehondamicvr">Honda microphone for voice commands (test: Android Auto may not hear you)</string>
 	<string name="advanced_settings_usebtmicvr">Bluetooth Mic VR</string>
+	<string name="advanced_settings_mic_source">Microphone source (test: VOICE_COMMUNICATION may turn on Android\'s echo canceller)</string>
 	<string name="advanced_settings_enablehondaimid">Enable Honda iMid</string>
 	<string name="advanced_settings_honda_keep_source">Android Auto is the audio source while it is on screen: the steering wheel keys go to it and the radio goes quiet</string>
 	<string name="advanced_settings_honda_return_to_projection">Return to Android Auto after calls, reverse camera and Honda voice</string>

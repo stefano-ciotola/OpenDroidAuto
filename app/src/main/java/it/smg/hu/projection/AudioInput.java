@@ -120,6 +120,11 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             stop();
         }
 
+        // The source is read at each opening (Avanzate > Honda), so a change is
+        // tried at the next Siri or call without reconnecting.
+        sourceType_ = settings_.audio.micSource();
+        MicStats.configure(sourceType_, sampleRate_, channelConfig_, sampleSize_);
+
         final AudioRecord record;
         try {
             record = new AudioRecord(sourceType_, sampleRate_, channels2num(channelConfig_), sampleSizeFromInt(sampleSize_), bufferSize_ * 4);

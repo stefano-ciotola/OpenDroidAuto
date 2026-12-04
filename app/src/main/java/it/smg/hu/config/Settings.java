@@ -252,10 +252,15 @@ public class Settings {
         public final static String VIDEO_SHOW_NAVIGATION_NOTIFICATION = "video_show_navigation_notification";
         public final static String VIDEO_SHOW_APP_BADGE = "video_show_app_badge";
         public final static String VIDEO_STATS_OVERLAY = "video_stats_overlay";
-        // Which section of the statistics overlay is open: none (only the tabs
-        // and a one-line summary), video, honda or mic.
+        // Statistics overlay: the section its card shows (video, honda or mic),
+        // whether the card is open or only the status pill shows, and the
+        // corner it sits in (0 top left, 1 top right, 2 bottom right, 3 bottom left).
         public final static String VIDEO_STATS_SECTION = "video_stats_section";
-        public final static String VIDEO_STATS_SECTION_DEFAULT_VALUE = "none";
+        public final static String VIDEO_STATS_SECTION_DEFAULT_VALUE = "video";
+        public final static String VIDEO_STATS_EXPANDED = "video_stats_expanded";
+        public final static boolean VIDEO_STATS_EXPANDED_DEFAULT_VALUE = false;
+        public final static String VIDEO_STATS_CORNER = "video_stats_corner";
+        public final static int VIDEO_STATS_CORNER_DEFAULT_VALUE = 0;
         public final static String VIDEO_RECORD_STREAM = "video_record_stream";
         public final static String VIDEO_DECODER_ONE_INPUT = "video_decoder_one_input";
         public final static String VIDEO_DECODER_NVIDIA_LOW_BUFFER = "video_decoder_nvidia_low_buffer";
@@ -372,6 +377,20 @@ public class Settings {
         }
         public void statsSection(String value){
             set(VIDEO_STATS_SECTION, value);
+        }
+
+        public boolean statsExpanded() {
+            return get(VIDEO_STATS_EXPANDED, VIDEO_STATS_EXPANDED_DEFAULT_VALUE);
+        }
+        public void statsExpanded(boolean value){
+            set(VIDEO_STATS_EXPANDED, value);
+        }
+
+        public int statsCorner() {
+            return get(VIDEO_STATS_CORNER, VIDEO_STATS_CORNER_DEFAULT_VALUE);
+        }
+        public void statsCorner(int value){
+            set(VIDEO_STATS_CORNER, value);
         }
 
         public boolean recordStream() {

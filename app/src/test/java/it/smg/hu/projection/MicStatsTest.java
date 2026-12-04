@@ -97,6 +97,7 @@ public class MicStatsTest {
     @Test
     public void failuresAndErrorsAreCounted() {
         MicStats.onOpenFailed("init");
+        assertEquals("mic failed", MicStats.summary());
         assertTrue(MicStats.report(), MicStats.report().contains("| opened x0 failed x1 |"));
         assertTrue(MicStats.report(), MicStats.report().contains("mic-evt open failed (init) "));
         MicStats.onReadError(); // closed: not counted
@@ -104,6 +105,8 @@ public class MicStatsTest {
         MicStats.onReadError();
         MicStats.onReadError();
         assertTrue(MicStats.report(), MicStats.report().contains("| err 2 |"));
+        MicStats.onClosed();
+        assertEquals("mic closed", MicStats.summary());
     }
 
     @Test

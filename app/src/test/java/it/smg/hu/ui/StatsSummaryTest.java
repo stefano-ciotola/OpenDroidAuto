@@ -4,6 +4,8 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
+import java.util.List;
+
 public class StatsSummaryTest {
 
     // As in the car photo of 4 December.
@@ -12,29 +14,58 @@ public class StatsSummaryTest {
     private static final String HONDA = "hu a197 v197 | src AA | media on | keys on | return idle x1 | mic off | bt-guard off\n"
             + "hu-keys VOLUME_DOWN win(-65534,0) -> AA\nhu-evt call 0 | v 197";
 
-    @Test
-    public void everything() {
-        assertEquals("19 fps · LAT 117 ms · sw · src AA · mic closed",
-                StatsSummary.build(VIDEO, HONDA, true, false, "mic closed"));
+    private static String levels(List<StatsSummary.Item> items) {
+        final StringBuilder text = new StringBuilder();
+        for (StatsSummary.Item item : items) {
+            text.append(item.level.name().charAt(0));
+        }
+        return text.toString();
+    }
+
+    private static String compact(List<StatsSummary.Item> items) {
+        final StringBuilder text = new StringBuilder();
+        for (StatsSummary.Item item : items) {
+            if (text.length() > 0) {
+                text.append(' ');
+            }
+            text.append(item.compact);
+        }
+        return text.toString();
     }
 
     @Test
-    public void overloadAndNvidia() {
-        assertEquals("19 fps · LAT 117 ms · nvidia (overload) · src AA · mic -",
-                StatsSummary.build(VIDEO, HONDA, true, true, "mic -"));
-        assertEquals("19 fps · LAT 117 ms · nvidia · src AA · mic -",
-                StatsSummary.build(VIDEO, HONDA, false, false, "mic -"));
+    public void carPhoto() {
+        final List<StatsSummary.Item> items = StatsSummary.items(VIDEO, HONDA, true, false, "mic closed");
+        assertEquals("19 fps · 117 ms · sw · src AA · mic closed", StatsSummary.plain(items));
+        assertEquals("117 ms sw AA mic", compact(items));
+        assertEquals("WGGN", levels(items));
     }
 
     @Test
-    public void beforeTheFirstFrameAndWithoutHonda() {
-        assertEquals("sw · mic open -18 dB", StatsSummary.build("Waiting for video…", null, true, false, "mic open -18 dB"));
-        assertEquals("sw", StatsSummary.build(null, null, true, false, null));
+    public void latencyColours() {
+        assertEquals('G', levels(StatsSummary.items("LAT avg 99 max 120 ms", null, true, false, null)).charAt(0));
+        assertEquals('W', levels(StatsSummary.items("LAT avg 100 max 120 ms", null, true, false, null)).charAt(0));
+        assertEquals('B', levels(StatsSummary.items("LAT avg 300 max 900 ms", null, true, false, null)).charAt(0));
     }
 
     @Test
-    public void roundsTheFrameRateAndReadsTheSourceWhenOff() {
-        assertEquals("30 fps · nvidia · src -",
-                StatsSummary.build("RX 29.6 fps 900 kb/s", "hu a96 v133 | src - | media off", false, false, ""));
+    public void decoderSourceAndMic() {
+        List<StatsSummary.Item> items = StatsSummary.items(VIDEO, "hu a96 v133 | src - | media off", true, true, "mic SILENT");
+        assertEquals("19 fps · 117 ms · nvidia (overload) · src - · mic SILENT", StatsSummary.plain(items));
+        assertEquals("WWBB", levels(items));
+        items = StatsSummary.items(VIDEO, HONDA, false, false, "mic open -18 dB");
+        assertEquals("nvidia", items.get(1).full);
+        assertEquals("WWGG", levels(items));
+        items = StatsSummary.items(VIDEO, HONDA, true, false, "mic failed");
+        assertEquals('W', levels(items).charAt(3));
+    }
+
+    @Test
+    public void beforeTheFirstReportAndWithoutHonda() {
+        final List<StatsSummary.Item> items = StatsSummary.items(null, null, true, false, null);
+        assertEquals("video · sw · mic -", StatsSummary.plain(items));
+        assertEquals("video sw mic", compact(items));
+        assertEquals("NGN", levels(items));
+        assertEquals("30 fps · sw · mic -", StatsSummary.plain(StatsSummary.items("RX 29.6 fps 900 kb/s", null, true, false, "")));
     }
 }

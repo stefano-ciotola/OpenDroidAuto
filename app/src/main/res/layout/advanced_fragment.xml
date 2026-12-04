@@ -42,6 +42,11 @@
         <View style="@style/SettingsDivider" android:tag="divider" />
         <CheckBox android:id="@+id/enable_usebtmicvr" style="@style/SettingsSwitch" android:text="@string/advanced_settings_usebtmicvr" />
         <View style="@style/SettingsDivider" android:tag="divider" />
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/mic_source" android:text="@string/advanced_settings_mic_source" />
+            <Spinner android:id="@+id/mic_source" style="@style/SettingsFieldValue" />
+        </LinearLayout>
+        <View style="@style/SettingsDivider" android:tag="divider" />
         <CheckBox android:id="@+id/enable_hondaimid" style="@style/SettingsSwitch" android:text="@string/advanced_settings_enablehondaimid" />
         <View style="@style/SettingsDivider" android:tag="divider" />
         <CheckBox android:id="@+id/honda_keep_source" style="@style/SettingsSwitch" android:text="@string/advanced_settings_honda_keep_source" />

@@ -67,6 +67,10 @@ public class AdvancedFragment extends BaseSettingsFragment {
         CheckBox useBtMicVr = view.findViewById(R.id.enable_usebtmicvr);
         initCheckBox(useBtMicVr, settings.advanced, Settings.Advanced.ADVANCED_USE_BT_MIC_VR, Settings.Advanced.ADVANCED_USE_BT_MIC_VR_DEFAULT_VALUE);
 
+        // Read at each opening of the microphone: a change counts from the next Siri or call.
+        Spinner micSource = view.findViewById(R.id.mic_source);
+        initSpinner(micSource, R.array.mic_source_labels, R.array.mic_source_values, settings.audio, Settings.Audio.MIC_SOURCE, Settings.Audio.MIC_SOURCE_DEFAULT_VALUE);
+
         CheckBox enableHondaiMid = view.findViewById(R.id.enable_hondaimid);
         initCheckBox(enableHondaiMid, settings.advanced, Settings.Advanced.ADVANCED_ENABLE_HONDA_IMID, Settings.Advanced.ADVANCED_ENABLE_HONDA_IMID_DEFAULT_VALUE);
 

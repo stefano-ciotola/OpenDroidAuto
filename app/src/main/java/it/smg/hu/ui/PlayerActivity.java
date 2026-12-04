@@ -7,17 +7,26 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.text.Spannable;
+import android.text.SpannableStringBuilder;
+import android.text.style.ForegroundColorSpan;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
@@ -35,6 +44,12 @@ import it.smg.hu.ui.notification.AppBadge;
 import it.smg.hu.ui.notification.NotificationFactory;
 import it.smg.libs.common.Log;
 
+import java.io.File;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
 public class PlayerActivity extends Activity implements ServiceConnection, SurfaceHolder.Callback, InputDevice.OnKeyHolder {
 
     private final static String TAG = "PlayerActivity";
@@ -46,22 +61,38 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
     private SurfaceView surfaceView_;
     private View.OnKeyListener keyListener_;
 
-    // Statistics overlay (Settings > Video): a tab per section, one open at a
-    // time and remembered in the settings, and a one-line summary. With all
-    // sections closed it is one thin row, so CarPlay stays usable underneath.
+    // Statistics overlay (Settings > Video). Collapsed it is a small status
+    // pill, a coloured dot each for latency, decoder, Honda source and
+    // microphone; tapped, it opens a card with the sections and Save;
+    // long-pressed, it moves to the next corner. State kept in the settings.
     // Refreshed every second (the native report changes every 2 s).
     private static final long STATS_REFRESH_MS = 1000;
-    private static final String STATS_NONE = "none";
     private static final String STATS_VIDEO = "video";
     private static final String STATS_HONDA = "honda";
     private static final String STATS_MIC = "mic";
-    private View statsPanel_;
+    private static final int[] STATS_GRAVITY = {
+            Gravity.TOP | Gravity.LEFT, Gravity.TOP | Gravity.RIGHT,
+            Gravity.BOTTOM | Gravity.RIGHT, Gravity.BOTTOM | Gravity.LEFT};
+    private static final int STATS_GOOD = 0xFF4CAF50;
+    private static final int STATS_WARN = 0xFFFFC107;
+    private static final int STATS_BAD = 0xFFF44336;
+    private static final int STATS_NONE = 0xFF9E9E9E;
+    private LinearLayout statsPanel_;
+    private TextView statsPill_;
+    private View statsCard_;
     private TextView statsView_;
-    private TextView statsSummary_;
     private TextView statsTabVideo_;
     private TextView statsTabHonda_;
     private TextView statsTabMic_;
-    private String statsSection_ = STATS_NONE;
+    private TextView statsSave_;
+    private String statsSection_ = STATS_VIDEO;
+    private boolean statsExpanded_;
+    private int statsCorner_;
+    // The texts last shown, for Save.
+    private String lastSummary_ = "";
+    private String lastVideo_ = "";
+    private String lastHonda_ = "";
+    private String lastMic_ = "";
     private final Handler statsHandler_ = new Handler(Looper.getMainLooper());
     private final Runnable statsTick_ = new Runnable() {
         @Override
@@ -124,26 +155,72 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
 
     private void initStatsPanel() {
         statsPanel_ = findViewById(R.id.statsPanel);
+        statsPill_ = findViewById(R.id.statsPill);
+        statsCard_ = findViewById(R.id.statsCard);
         statsView_ = findViewById(R.id.videoStats);
-        statsSummary_ = findViewById(R.id.statsSummary);
         statsTabVideo_ = findViewById(R.id.statsTabVideo);
         statsTabHonda_ = findViewById(R.id.statsTabHonda);
         statsTabMic_ = findViewById(R.id.statsTabMic);
-        final String saved = Settings.instance().video.statsSection();
-        statsSection_ = STATS_VIDEO.equals(saved) || STATS_HONDA.equals(saved) || STATS_MIC.equals(saved)
-                ? saved : STATS_NONE;
+        statsSave_ = findViewById(R.id.statsSave);
+
+        final Settings.Video video = Settings.instance().video;
+        final String section = video.statsSection();
+        statsSection_ = STATS_HONDA.equals(section) || STATS_MIC.equals(section) ? section : STATS_VIDEO;
+        statsExpanded_ = video.statsExpanded();
+        statsCorner_ = Math.max(0, Math.min(STATS_GRAVITY.length - 1, video.statsCorner()));
+
+        statsPill_.setBackgroundDrawable(rounded(0xCC000000, 17));
+        statsCard_.setBackgroundDrawable(rounded(0xD9000000, 12));
+        statsPill_.setOnClickListener(v -> {
+            statsExpanded_ = !statsExpanded_;
+            Settings.instance().video.statsExpanded(statsExpanded_);
+            renderStats();
+        });
+        statsPill_.setOnLongClickListener(v -> {
+            statsCorner_ = (statsCorner_ + 1) % STATS_GRAVITY.length;
+            Settings.instance().video.statsCorner(statsCorner_);
+            placeStatsPanel();
+            return true;
+        });
         bindStatsTab(statsTabVideo_, STATS_VIDEO);
         bindStatsTab(statsTabHonda_, STATS_HONDA);
         bindStatsTab(statsTabMic_, STATS_MIC);
+        statsSave_.setOnClickListener(v -> saveStats());
+        placeStatsPanel();
         styleStatsTabs();
     }
 
-    // A tab opens its section and closes the others; tapped again, it closes
-    // its own. The tab takes the touch: it does not reach the projection.
+    /** A rounded background; the radius in dp. */
+    private GradientDrawable rounded(int color, float radiusDp) {
+        final GradientDrawable shape = new GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(radiusDp * getResources().getDisplayMetrics().density);
+        return shape;
+    }
+
+    // The panel in its corner; at the bottom the card opens upwards, above the pill.
+    private void placeStatsPanel() {
+        final FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) statsPanel_.getLayoutParams();
+        params.gravity = STATS_GRAVITY[statsCorner_];
+        statsPanel_.setLayoutParams(params);
+        final boolean right = statsCorner_ == 1 || statsCorner_ == 2;
+        final boolean bottom = statsCorner_ >= 2;
+        statsPanel_.setGravity(right ? Gravity.RIGHT : Gravity.LEFT);
+        statsPanel_.removeView(statsPill_);
+        statsPanel_.addView(statsPill_, bottom ? 1 : 0);
+        final LinearLayout.LayoutParams card = (LinearLayout.LayoutParams) statsCard_.getLayoutParams();
+        final int gap = Math.round(4 * getResources().getDisplayMetrics().density);
+        card.topMargin = bottom ? 0 : gap;
+        card.bottomMargin = bottom ? gap : 0;
+        statsCard_.setLayoutParams(card);
+    }
+
+    // A tab shows its section in the card. The tab takes the touch: it does
+    // not reach the projection.
     private void bindStatsTab(TextView tab, final String section) {
         tab.setOnClickListener(v -> {
-            statsSection_ = section.equals(statsSection_) ? STATS_NONE : section;
-            Settings.instance().video.statsSection(statsSection_);
+            statsSection_ = section;
+            Settings.instance().video.statsSection(section);
             styleStatsTabs();
             renderStats();
         });
@@ -153,10 +230,12 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
         styleStatsTab(statsTabVideo_, STATS_VIDEO.equals(statsSection_));
         styleStatsTab(statsTabHonda_, STATS_HONDA.equals(statsSection_));
         styleStatsTab(statsTabMic_, STATS_MIC.equals(statsSection_));
+        statsSave_.setBackgroundDrawable(rounded(0x3326C6DA, 10));
+        statsSave_.setTextColor(0xFF80DEEA);
     }
 
-    private static void styleStatsTab(TextView tab, boolean open) {
-        tab.setBackgroundColor(open ? 0xE6FFFFFF : 0xA0000000);
+    private void styleStatsTab(TextView tab, boolean open) {
+        tab.setBackgroundDrawable(rounded(open ? 0xFFFFFFFF : 0x33FFFFFF, 10));
         tab.setTextColor(open ? 0xFF000000 : 0xFFFFFFFF);
     }
 
@@ -164,42 +243,93 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
         final String report = VideoOutput.activeStatsReport();
         final HondaConnectManager honda = hondaManager();
         final String steering = honda != null ? honda.steeringStatus() : null;
-        statsSummary_.setText(StatsSummary.build(report, steering, Settings.instance().video.decoderSoftware(),
-                OMXVideoOutput.softwareFallbackActive(), MicStats.summary()));
+        final List<StatsSummary.Item> items = StatsSummary.items(report, steering,
+                Settings.instance().video.decoderSoftware(), OMXVideoOutput.softwareFallbackActive(),
+                MicStats.summary());
+        statsPill_.setText(pillText(items, statsExpanded_));
 
-        final String section;
-        switch (statsSection_) {
-            case STATS_VIDEO:
-                section = report != null ? report : getString(R.string.video_stats_waiting);
-                break;
-            case STATS_HONDA: {
-                final StringBuilder text = new StringBuilder();
-                final HondaConnectManager clock = clockHiddenBy_;
-                final String clockStatus = clock != null ? clock.fullScreenClockStatus() : null;
-                if (clockStatus != null) {
-                    text.append("hu-clock ").append(clockStatus);
-                }
-                if (steering != null) {
-                    if (text.length() > 0) {
-                        text.append('\n');
-                    }
-                    text.append(steering);
-                }
-                section = text.length() > 0 ? text.toString() : "hu -";
-                break;
-            }
-            case STATS_MIC:
-                section = MicStats.report() + (honda != null ? "\nhu-vr " + honda.micVrMode() : "");
-                break;
-            default:
-                section = null;
-                break;
+        lastSummary_ = StatsSummary.plain(items);
+        lastVideo_ = report != null ? report : getString(R.string.video_stats_waiting);
+        lastHonda_ = hondaSection(steering);
+        lastMic_ = MicStats.report() + (honda != null ? "\nhu-vr " + honda.micVrMode() : "");
+
+        if (!statsExpanded_) {
+            statsCard_.setVisibility(View.GONE);
+            return;
         }
-        if (section == null) {
-            statsView_.setVisibility(View.GONE);
-        } else {
-            statsView_.setText(section);
-            statsView_.setVisibility(View.VISIBLE);
+        statsView_.setText(STATS_HONDA.equals(statsSection_) ? lastHonda_
+                : STATS_MIC.equals(statsSection_) ? lastMic_ : lastVideo_);
+        statsCard_.setVisibility(View.VISIBLE);
+    }
+
+    // Collapsed: the dots and short words ("117 ms", "sw", "AA", "mic");
+    // open: the full texts ("19 fps · 117 ms", …, "mic open -18 dB").
+    private static CharSequence pillText(List<StatsSummary.Item> items, boolean full) {
+        final SpannableStringBuilder text = new SpannableStringBuilder();
+        for (StatsSummary.Item item : items) {
+            if (text.length() > 0) {
+                text.append("   ");
+            }
+            final int dot = text.length();
+            text.append("\u25CF ");
+            text.setSpan(new ForegroundColorSpan(statsColor(item.level)), dot, dot + 1,
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.append(full ? item.full : item.compact);
+        }
+        return text;
+    }
+
+    private static int statsColor(StatsSummary.Level level) {
+        switch (level) {
+            case GOOD:
+                return STATS_GOOD;
+            case WARN:
+                return STATS_WARN;
+            case BAD:
+                return STATS_BAD;
+            default:
+                return STATS_NONE;
+        }
+    }
+
+    private String hondaSection(String steering) {
+        final StringBuilder text = new StringBuilder();
+        final HondaConnectManager clock = clockHiddenBy_;
+        final String clockStatus = clock != null ? clock.fullScreenClockStatus() : null;
+        if (clockStatus != null) {
+            text.append("hu-clock ").append(clockStatus);
+        }
+        if (steering != null) {
+            if (text.length() > 0) {
+                text.append('\n');
+            }
+            text.append(steering);
+        }
+        return text.length() > 0 ? text.toString() : "hu -";
+    }
+
+    // Every section in one text file (StatsSnapshot), written off the main thread.
+    private void saveStats() {
+        renderStats();
+        final String content = "ODA Fork " + versionName() + " - "
+                + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()) + "\n"
+                + lastSummary_ + "\n\n== Video ==\n" + lastVideo_
+                + "\n\n== Honda ==\n" + lastHonda_
+                + "\n\n== Mic ==\n" + lastMic_ + "\n";
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            final File file = StatsSnapshot.save(app, content);
+            statsHandler_.post(() -> Toast.makeText(app, file != null
+                    ? app.getString(R.string.stats_saved, file.getAbsolutePath())
+                    : app.getString(R.string.stats_save_failed), Toast.LENGTH_LONG).show());
+        }, "ODA-stats-save").start();
+    }
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            return "?";
         }
     }
 
