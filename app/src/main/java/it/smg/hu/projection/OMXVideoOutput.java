@@ -151,6 +151,11 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
         return decoderOptions(settings_);
     }
 
+    /** The software decoder could not keep up in this run of the app: Nvidia since (overlay summary). */
+    public static boolean softwareFallbackActive() {
+        return softwareFallback_;
+    }
+
     /** The decoder options the settings ask for (also for the bench's test screen). */
     public static int decoderOptions(Settings settings) {
         int options = 0;

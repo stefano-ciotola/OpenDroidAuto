@@ -121,6 +121,10 @@
 	<string name="video_decoder_sps_low_latency">Show each frame as soon as it is decoded (SPS patch)</string>
 	<string name="video_decoder_legacy_drop">Drop late frames and wait for a key frame (previous behaviour)</string>
 	<string name="video_stats_waiting">Video statistics: waiting for the first report…</string>
+	<!-- Tabs of the statistics overlay. -->
+	<string name="stats_tab_video">Video</string>
+	<string name="stats_tab_honda">Honda</string>
+	<string name="stats_tab_mic">Mic</string>
 
 	<string name="enable_media_channel_settings">Enable Media Audio Channel</string>
 	<string name="enable_speech_channel_settings">Enable Speech Audio Channel</string>

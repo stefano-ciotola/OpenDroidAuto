@@ -1613,6 +1613,15 @@ public class HondaConnectManager {
      * the callback they came on and where they went), the last head unit
      * events.
      */
+    /**
+     * How the Honda's voice mode is used for the microphone: "off" (Android
+     * Auto records it directly, the default), "bt" or "ecnc" (Avanzate › Honda).
+     */
+    public String micVrMode() {
+        return !settings_.advanced.hondaMicVrEnabled() ? "off"
+                : settings_.advanced.useBtMicVr() ? "bt" : "ecnc";
+    }
+
     public String steeringStatus() {
         final StringBuilder text = new StringBuilder("hu ");
         final int reclaims;
@@ -1640,8 +1649,7 @@ public class HondaConnectManager {
         text.append(" | media ").append(mediaPlaying_ ? "on" : "off");
         text.append(" | keys ").append(modeMgrServiceSWKeyEventCallBack_ != null ? "on" : "off");
         text.append(" | return ").append(returnPolicy_.describe());
-        text.append(" | mic ").append(!settings_.advanced.hondaMicVrEnabled() ? "off"
-                : settings_.advanced.useBtMicVr() ? "bt" : "ecnc");
+        text.append(" | mic ").append(micVrMode());
         text.append(" | bt-guard ").append(voiceGuardStatus_);
         final String keys = keyEvents_.joined();
         text.append("\nhu-keys ").append(keys.isEmpty() ? "-" : keys);

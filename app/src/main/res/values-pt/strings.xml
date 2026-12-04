@@ -143,6 +143,10 @@
     <string name="video_decoder_sps_low_latency">Mostrar cada quadro assim que for decodificado (patch SPS)</string>
     <string name="video_decoder_legacy_drop">Descartar quadros atrasados e aguardar um quadro-chave (comportamento anterior)</string>
     <string name="video_stats_waiting">Estatísticas de vídeo: aguardando o primeiro relatório…</string>
+    <!-- Tabs of the statistics overlay. -->
+    <string name="stats_tab_video">Vídeo</string>
+    <string name="stats_tab_honda">Honda</string>
+    <string name="stats_tab_mic">Mic</string>
     <string name="enable_media_channel_settings">Ativar canal de áudio de mídia</string>
     <string name="enable_speech_channel_settings">Ativar canal de áudio de fala</string>
     <string name="enable_audioinput_channel_settings">Ativar canal de entrada de áudio</string>

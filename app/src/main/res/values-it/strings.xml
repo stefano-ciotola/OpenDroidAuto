@@ -120,6 +120,10 @@
 	<string name="video_decoder_sps_low_latency">Mostra ogni fotogramma appena decodificato (patch SPS)</string>
 	<string name="video_decoder_legacy_drop">Scarta i fotogrammi in ritardo e attendi un fotogramma chiave (comportamento precedente)</string>
 	<string name="video_stats_waiting">Statistiche video: in attesa del primo rapporto…</string>
+	<!-- Tabs of the statistics overlay. -->
+	<string name="stats_tab_video">Video</string>
+	<string name="stats_tab_honda">Honda</string>
+	<string name="stats_tab_mic">Mic</string>
 
 	<string name="enable_media_channel_settings">Attiva il canale audio multimediale</string>
 	<string name="enable_speech_channel_settings">Attiva il canale audio della voce</string>

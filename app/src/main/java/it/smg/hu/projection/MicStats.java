@@ -1,0 +1,310 @@
+package it.smg.hu.projection;
+
+import java.nio.ByteBuffer;
+import java.text.SimpleDateFormat;
+import java.util.ArrayDeque;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * What the microphone does for Android Auto, for the statistics overlay.
+ *
+ * The phone (here the Carlinkit box) opens the microphone for Siri and for
+ * calls, and closes it after. This keeps whether it is open and since when,
+ * the capture settings, the level of what it hears, the data handed over and
+ * the errors, plus the last few openings and closings. A level stuck near
+ * silence while open means something else holds the microphone (the Honda's
+ * voice mode, for one); a call with the microphone never opened means the box
+ * did not ask Android Auto for it.
+ *
+ * Called from the native microphone thread (onRead) and from the main thread
+ * (report, summary): everything under one lock.
+ */
+public final class MicStats {
+
+    /** Peak under this (16-bit) for a whole window = silence: about -60 dBFS. */
+    static final int SILENT_PEAK = 33;
+    /** The level shown is the one of the last complete window. */
+    static final long LEVEL_WINDOW_MS = 1000;
+    /** Silence for this long while open is flagged ("SILENT"). */
+    static final long SILENT_WARN_MS = 2000;
+    private static final int MAX_EVENTS = 4;
+
+    /** Time source, replaceable in tests. */
+    interface Clock {
+        long nowMs();
+    }
+
+    private static final Clock SYSTEM_CLOCK = new Clock() {
+        @Override
+        public long nowMs() {
+            return System.currentTimeMillis();
+        }
+    };
+
+    private static final Object lock_ = new Object();
+    private static Clock clock_ = SYSTEM_CLOCK;
+
+    private static String config_ = "";
+    private static boolean open_;
+    private static long openedAtMs_;
+    private static int sessions_;
+    private static int failures_;
+    private static long bytes_;
+    private static int readErrors_;
+
+    private static long windowStartMs_;
+    private static int windowPeak_;
+    private static double windowSumSquares_;
+    private static long windowSamples_;
+    private static int levelPeak_ = -1;
+    private static double levelRms_ = -1;
+    private static int sessionPeak_;
+    private static long silentSinceMs_ = -1;
+
+    private static final ArrayDeque<String> events_ = new ArrayDeque<>();
+
+    private MicStats() {
+    }
+
+    /** The capture settings, from the app's microphone settings. */
+    public static void configure(int source, int sampleRate, int channels, int bits) {
+        synchronized (lock_) {
+            config_ = sourceName(source) + " " + sampleRate + " Hz " + (channels == 2 ? "stereo" : "mono")
+                    + (bits == 8 ? " 8 bit" : "");
+        }
+    }
+
+    /** The phone asked for the microphone and the recording started. */
+    public static void onOpened() {
+        synchronized (lock_) {
+            final long now = clock_.nowMs();
+            open_ = true;
+            openedAtMs_ = now;
+            sessions_++;
+            bytes_ = 0;
+            readErrors_ = 0;
+            windowStartMs_ = 0;
+            windowPeak_ = 0;
+            windowSumSquares_ = 0;
+            windowSamples_ = 0;
+            levelPeak_ = -1;
+            levelRms_ = -1;
+            sessionPeak_ = 0;
+            silentSinceMs_ = -1;
+            addEvent("open " + time(now));
+        }
+    }
+
+    /** The phone asked for the microphone, but the recording did not start. */
+    public static void onOpenFailed(String why) {
+        synchronized (lock_) {
+            failures_++;
+            addEvent("open failed (" + why + ") " + time(clock_.nowMs()));
+        }
+    }
+
+    /**
+     * {@code length} bytes were read into {@code buffer}, from index 0 (the
+     * native side hands a fresh buffer each time); its byte order is the
+     * native one. The level is measured only on 16-bit samples.
+     */
+    public static void onRead(ByteBuffer buffer, int length, boolean pcm16) {
+        int peak = 0;
+        double sumSquares = 0;
+        int samples = 0;
+        if (pcm16 && buffer != null) {
+            final int end = Math.min(length, buffer.capacity()) & ~1;
+            for (int i = 0; i < end; i += 2) {
+                final int sample = buffer.getShort(i);
+                final int magnitude = sample < 0 ? -sample : sample;
+                if (magnitude > peak) {
+                    peak = magnitude;
+                }
+                sumSquares += (double) sample * sample;
+                samples++;
+            }
+        }
+        synchronized (lock_) {
+            if (!open_) {
+                return;
+            }
+            bytes_ += Math.max(0, length);
+            if (samples == 0) {
+                return;
+            }
+            final long now = clock_.nowMs();
+            if (windowStartMs_ == 0) {
+                windowStartMs_ = now;
+            }
+            if (peak > windowPeak_) {
+                windowPeak_ = peak;
+            }
+            if (peak > sessionPeak_) {
+                sessionPeak_ = peak;
+            }
+            windowSumSquares_ += sumSquares;
+            windowSamples_ += samples;
+            if (now - windowStartMs_ >= LEVEL_WINDOW_MS) {
+                levelPeak_ = windowPeak_;
+                levelRms_ = Math.sqrt(windowSumSquares_ / windowSamples_);
+                if (levelPeak_ < SILENT_PEAK) {
+                    if (silentSinceMs_ < 0) {
+                        silentSinceMs_ = windowStartMs_;
+                    }
+                } else {
+                    silentSinceMs_ = -1;
+                }
+                windowStartMs_ = now;
+                windowPeak_ = 0;
+                windowSumSquares_ = 0;
+                windowSamples_ = 0;
+            }
+        }
+    }
+
+    /** A read failed while the microphone was open. */
+    public static void onReadError() {
+        synchronized (lock_) {
+            if (open_) {
+                readErrors_++;
+            }
+        }
+    }
+
+    /** The phone closed the microphone (or the session ended). */
+    public static void onClosed() {
+        synchronized (lock_) {
+            if (!open_) {
+                return;
+            }
+            final long now = clock_.nowMs();
+            open_ = false;
+            addEvent("close " + time(now) + " (" + duration(now - openedAtMs_) + ", peak "
+                    + decibels(sessionPeak_) + ")");
+        }
+    }
+
+    /**
+     * Two lines for the overlay:
+     * "mic open 12 s | peak -18 dB rms -35 dB | 384 KB | err 0 | opened x3 | DEFAULT 16000 Hz mono"
+     * "mic-evt open 22:03:10 | close 22:02:40 (8 s, peak -21 dB)" (newest first).
+     */
+    public static String report() {
+        synchronized (lock_) {
+            final long now = clock_.nowMs();
+            final StringBuilder text = new StringBuilder("mic ");
+            if (open_) {
+                text.append("open ").append(duration(now - openedAtMs_));
+                text.append(" | peak ").append(levelPeak_ < 0 ? "?" : decibels(levelPeak_));
+                text.append(" rms ").append(levelRms_ < 0 ? "?" : decibels(levelRms_));
+                if (silentSinceMs_ >= 0 && now - silentSinceMs_ >= SILENT_WARN_MS) {
+                    text.append(" | SILENT ").append(duration(now - silentSinceMs_));
+                }
+                text.append(" | ").append(bytes_ / 1024).append(" KB");
+                text.append(" | err ").append(readErrors_);
+            } else {
+                text.append(sessions_ == 0 ? "never opened" : "closed");
+            }
+            text.append(" | opened x").append(sessions_);
+            if (failures_ > 0) {
+                text.append(" failed x").append(failures_);
+            }
+            text.append(" | ").append(config_);
+            text.append("\nmic-evt ");
+            if (events_.isEmpty()) {
+                text.append('-');
+            } else {
+                boolean first = true;
+                for (String event : events_) {
+                    if (!first) {
+                        text.append(" | ");
+                    }
+                    text.append(event);
+                    first = false;
+                }
+            }
+            return text.toString();
+        }
+    }
+
+    /** For the overlay's one-line summary: "mic open -18 dB", "mic SILENT", "mic closed", "mic -". */
+    public static String summary() {
+        synchronized (lock_) {
+            if (!open_) {
+                return sessions_ == 0 ? "mic -" : "mic closed";
+            }
+            final long now = clock_.nowMs();
+            if (silentSinceMs_ >= 0 && now - silentSinceMs_ >= SILENT_WARN_MS) {
+                return "mic SILENT";
+            }
+            return "mic open" + (levelPeak_ < 0 ? "" : " " + decibels(levelPeak_));
+        }
+    }
+
+    static void setClockForTest(Clock clock) {
+        synchronized (lock_) {
+            clock_ = clock != null ? clock : SYSTEM_CLOCK;
+        }
+    }
+
+    static void resetForTest() {
+        synchronized (lock_) {
+            config_ = "";
+            open_ = false;
+            openedAtMs_ = 0;
+            sessions_ = 0;
+            failures_ = 0;
+            bytes_ = 0;
+            readErrors_ = 0;
+            windowStartMs_ = 0;
+            windowPeak_ = 0;
+            windowSumSquares_ = 0;
+            windowSamples_ = 0;
+            levelPeak_ = -1;
+            levelRms_ = -1;
+            sessionPeak_ = 0;
+            silentSinceMs_ = -1;
+            events_.clear();
+        }
+    }
+
+    private static void addEvent(String event) {
+        events_.addFirst(event);
+        while (events_.size() > MAX_EVENTS) {
+            events_.removeLast();
+        }
+    }
+
+    /** 16-bit magnitude as dBFS, rounded: 32767 → "0 dB", 3277 → "-20 dB", 0 → "-inf dB". */
+    static String decibels(double magnitude) {
+        if (magnitude <= 0) {
+            return "-inf dB";
+        }
+        return Math.round(20.0 * Math.log10(magnitude / 32768.0)) + " dB";
+    }
+
+    private static String duration(long ms) {
+        final long seconds = Math.max(0, ms) / 1000;
+        return seconds < 120 ? seconds + " s" : (seconds / 60) + " min";
+    }
+
+    private static String time(long ms) {
+        return new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date(ms));
+    }
+
+    // MediaRecorder.AudioSource values, by name (the overlay is in English).
+    static String sourceName(int source) {
+        switch (source) {
+            case 0: return "DEFAULT";
+            case 1: return "MIC";
+            case 2: return "VOICE_UPLINK";
+            case 3: return "VOICE_DOWNLINK";
+            case 4: return "VOICE_CALL";
+            case 5: return "CAMCORDER";
+            case 6: return "VOICE_RECOGNITION";
+            case 7: return "VOICE_COMMUNICATION";
+            default: return "source " + source;
+        }
+    }
+}

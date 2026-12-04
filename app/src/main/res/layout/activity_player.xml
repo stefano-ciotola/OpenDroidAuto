@@ -13,20 +13,103 @@
         android:layout_height="match_parent"
         android:layout_gravity="center" />
 
-    <!-- Video statistics overlay (Settings > Video). Not clickable, so touches
-         still reach the projection underneath. -->
-    <TextView
-        android:id="@+id/videoStats"
+    <!-- Statistics overlay (Settings > Video): tabs for its sections, one open
+         at a time, and a one-line summary when all are closed. Only the tabs
+         take touches; everything else lets them through to the projection. -->
+    <LinearLayout
+        android:id="@+id/statsPanel"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|left"
-        android:background="#B0000000"
-        android:clickable="false"
-        android:focusable="false"
-        android:padding="4dp"
-        android:textColor="#FFFFFFFF"
-        android:textSize="11sp"
-        android:typeface="monospace"
-        android:visibility="gone" />
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/statsTabVideo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="#A0000000"
+                android:clickable="true"
+                android:gravity="center"
+                android:minHeight="36dp"
+                android:minWidth="56dp"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp"
+                android:text="@string/stats_tab_video"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/statsTabHonda"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="2dp"
+                android:background="#A0000000"
+                android:clickable="true"
+                android:gravity="center"
+                android:minHeight="36dp"
+                android:minWidth="56dp"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp"
+                android:text="@string/stats_tab_honda"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/statsTabMic"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="2dp"
+                android:background="#A0000000"
+                android:clickable="true"
+                android:gravity="center"
+                android:minHeight="36dp"
+                android:minWidth="56dp"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp"
+                android:text="@string/stats_tab_mic"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/statsSummary"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginLeft="2dp"
+                android:background="#A0000000"
+                android:clickable="false"
+                android:focusable="false"
+                android:gravity="center_vertical"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:singleLine="true"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12sp"
+                android:typeface="monospace" />
+        </LinearLayout>
+
+        <!-- The open section. Not clickable, so touches still reach the
+             projection underneath. -->
+        <TextView
+            android:id="@+id/videoStats"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="#B0000000"
+            android:clickable="false"
+            android:focusable="false"
+            android:padding="4dp"
+            android:textColor="#FFFFFFFF"
+            android:textSize="11sp"
+            android:typeface="monospace"
+            android:visibility="gone" />
+    </LinearLayout>
 
 </FrameLayout>

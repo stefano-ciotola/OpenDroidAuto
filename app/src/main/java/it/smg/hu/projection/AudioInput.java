@@ -29,6 +29,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         sourceType_ = settings_.audio.micSource();
         sampleRate_ = settings_.audio.micSampleRate();
         channelConfig_ = settings_.audio.micChannelCount();
+        MicStats.configure(sourceType_, sampleRate_, channelConfig_, sampleSize_);
     }
 
     private HondaConnectManager hondaManager() {
@@ -93,12 +94,17 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             try {
                 int read = record.read(buffer, bytesToRead);
                 if (read < 0 || !isActive_) {
+                    if (read < 0) {
+                        MicStats.onReadError();
+                    }
                     return -1;
                 }
+                MicStats.onRead(buffer, read, sampleSize_ == 16);
                 return read;
             } catch (IllegalStateException e) {
                 if (isActive_) {
                     Log.e(TAG, "AudioRecord read failed", e);
+                    MicStats.onReadError();
                 }
                 return -1;
             }
@@ -119,6 +125,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             record = new AudioRecord(sourceType_, sampleRate_, channels2num(channelConfig_), sampleSizeFromInt(sampleSize_), bufferSize_ * 4);
         } catch (IllegalArgumentException e) {
             Log.e(TAG, "Invalid AudioRecord configuration", e);
+            MicStats.onOpenFailed("config");
             return false;
         }
 
@@ -129,6 +136,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
 
         if (Log.isDebug()) Log.d(TAG, "State: " + record.getState() + ", recording state: " + record.getRecordingState());
         if (record.getState() != AudioRecord.STATE_INITIALIZED){
+            MicStats.onOpenFailed("init");
             try {
                 record.release();
             } catch (Throwable ignored) {}
@@ -143,6 +151,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             record.startRecording();
         } catch (IllegalStateException e) {
             Log.e(TAG, "Unable to start microphone recording", e);
+            MicStats.onOpenFailed("start");
             try {
                 record.release();
             } catch (Throwable ignored) {}
@@ -155,6 +164,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
 
         if (record.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING ){
             Log.e(TAG, "wrong recording state " + record.getRecordingState());
+            MicStats.onOpenFailed("state " + record.getRecordingState());
             try {
                 record.stop();
             } catch (IllegalStateException ignored) {}
@@ -175,6 +185,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         } finally {
             recordLock_.writeLock().unlock();
         }
+        MicStats.onOpened();
         return true;
     }
 
@@ -214,6 +225,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         }
 
         if (wasActive) {
+            MicStats.onClosed();
             HondaConnectManager hondaManager = hondaManager();
             if (hondaManager != null) {
                 hondaManager.stopMicSession();

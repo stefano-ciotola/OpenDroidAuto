@@ -27,6 +27,8 @@ import it.smg.hu.config.Settings;
 import it.smg.hu.manager.HondaConnectManager;
 import it.smg.hu.manager.ConnectionManager;
 import it.smg.hu.projection.InputDevice;
+import it.smg.hu.projection.MicStats;
+import it.smg.hu.projection.OMXVideoOutput;
 import it.smg.hu.projection.VideoOutput;
 import it.smg.hu.service.ODAService;
 import it.smg.hu.ui.notification.AppBadge;
@@ -44,25 +46,27 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
     private SurfaceView surfaceView_;
     private View.OnKeyListener keyListener_;
 
-    // Video statistics overlay, refreshed from the native report (every 2 s).
+    // Statistics overlay (Settings > Video): a tab per section, one open at a
+    // time and remembered in the settings, and a one-line summary. With all
+    // sections closed it is one thin row, so CarPlay stays usable underneath.
+    // Refreshed every second (the native report changes every 2 s).
     private static final long STATS_REFRESH_MS = 1000;
+    private static final String STATS_NONE = "none";
+    private static final String STATS_VIDEO = "video";
+    private static final String STATS_HONDA = "honda";
+    private static final String STATS_MIC = "mic";
+    private View statsPanel_;
     private TextView statsView_;
+    private TextView statsSummary_;
+    private TextView statsTabVideo_;
+    private TextView statsTabHonda_;
+    private TextView statsTabMic_;
+    private String statsSection_ = STATS_NONE;
     private final Handler statsHandler_ = new Handler(Looper.getMainLooper());
     private final Runnable statsTick_ = new Runnable() {
         @Override
         public void run() {
-            String report = VideoOutput.activeStatsReport();
-            String text = report != null ? report : getString(R.string.video_stats_waiting);
-            HondaConnectManager clock = clockHiddenBy_;
-            String clockStatus = clock != null ? clock.fullScreenClockStatus() : null;
-            if (clockStatus != null) {
-                text += "\nhu-clock " + clockStatus;
-            }
-            HondaConnectManager honda = hondaManager();
-            if (honda != null) {
-                text += "\n" + honda.steeringStatus();
-            }
-            statsView_.setText(text);
+            renderStats();
             statsHandler_.postDelayed(this, STATS_REFRESH_MS);
         }
     };
@@ -114,8 +118,89 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
         if (Settings.instance().video.surfaceRgbx()) {
             surfaceView_.getHolder().setFormat(android.graphics.PixelFormat.RGBX_8888);
         }
-        statsView_ = findViewById(R.id.videoStats);
+        initStatsPanel();
         surfaceView_.getHolder().addCallback(this);
+    }
+
+    private void initStatsPanel() {
+        statsPanel_ = findViewById(R.id.statsPanel);
+        statsView_ = findViewById(R.id.videoStats);
+        statsSummary_ = findViewById(R.id.statsSummary);
+        statsTabVideo_ = findViewById(R.id.statsTabVideo);
+        statsTabHonda_ = findViewById(R.id.statsTabHonda);
+        statsTabMic_ = findViewById(R.id.statsTabMic);
+        final String saved = Settings.instance().video.statsSection();
+        statsSection_ = STATS_VIDEO.equals(saved) || STATS_HONDA.equals(saved) || STATS_MIC.equals(saved)
+                ? saved : STATS_NONE;
+        bindStatsTab(statsTabVideo_, STATS_VIDEO);
+        bindStatsTab(statsTabHonda_, STATS_HONDA);
+        bindStatsTab(statsTabMic_, STATS_MIC);
+        styleStatsTabs();
+    }
+
+    // A tab opens its section and closes the others; tapped again, it closes
+    // its own. The tab takes the touch: it does not reach the projection.
+    private void bindStatsTab(TextView tab, final String section) {
+        tab.setOnClickListener(v -> {
+            statsSection_ = section.equals(statsSection_) ? STATS_NONE : section;
+            Settings.instance().video.statsSection(statsSection_);
+            styleStatsTabs();
+            renderStats();
+        });
+    }
+
+    private void styleStatsTabs() {
+        styleStatsTab(statsTabVideo_, STATS_VIDEO.equals(statsSection_));
+        styleStatsTab(statsTabHonda_, STATS_HONDA.equals(statsSection_));
+        styleStatsTab(statsTabMic_, STATS_MIC.equals(statsSection_));
+    }
+
+    private static void styleStatsTab(TextView tab, boolean open) {
+        tab.setBackgroundColor(open ? 0xE6FFFFFF : 0xA0000000);
+        tab.setTextColor(open ? 0xFF000000 : 0xFFFFFFFF);
+    }
+
+    private void renderStats() {
+        final String report = VideoOutput.activeStatsReport();
+        final HondaConnectManager honda = hondaManager();
+        final String steering = honda != null ? honda.steeringStatus() : null;
+        statsSummary_.setText(StatsSummary.build(report, steering, Settings.instance().video.decoderSoftware(),
+                OMXVideoOutput.softwareFallbackActive(), MicStats.summary()));
+
+        final String section;
+        switch (statsSection_) {
+            case STATS_VIDEO:
+                section = report != null ? report : getString(R.string.video_stats_waiting);
+                break;
+            case STATS_HONDA: {
+                final StringBuilder text = new StringBuilder();
+                final HondaConnectManager clock = clockHiddenBy_;
+                final String clockStatus = clock != null ? clock.fullScreenClockStatus() : null;
+                if (clockStatus != null) {
+                    text.append("hu-clock ").append(clockStatus);
+                }
+                if (steering != null) {
+                    if (text.length() > 0) {
+                        text.append('\n');
+                    }
+                    text.append(steering);
+                }
+                section = text.length() > 0 ? text.toString() : "hu -";
+                break;
+            }
+            case STATS_MIC:
+                section = MicStats.report() + (honda != null ? "\nhu-vr " + honda.micVrMode() : "");
+                break;
+            default:
+                section = null;
+                break;
+        }
+        if (section == null) {
+            statsView_.setVisibility(View.GONE);
+        } else {
+            statsView_.setText(section);
+            statsView_.setVisibility(View.VISIBLE);
+        }
     }
 
     @Override
@@ -202,10 +287,10 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
 
         statsHandler_.removeCallbacks(statsTick_);
         if (Settings.instance().video.statsOverlay()) {
-            statsView_.setVisibility(View.VISIBLE);
+            statsPanel_.setVisibility(View.VISIBLE);
             statsHandler_.post(statsTick_);
         } else {
-            statsView_.setVisibility(View.GONE);
+            statsPanel_.setVisibility(View.GONE);
         }
     }
 
