@@ -120,6 +120,7 @@ void OMXSource::queueBuffer(MediaBuffer* buffer){
         (pbuffers_.size() >= maxQueuedBuffers_ || durationExceeded)) {
         const std::size_t flushed = pbuffers_.size();
         droppedBuffers_ += flushed;
+        ++backlogFlushes_;
         clearQueuedBuffers();
         stats.onDropped(flushed);
         waitingForSync_ = true;
@@ -178,6 +179,16 @@ void OMXSource::queueBuffer(MediaBuffer* buffer){
 
 sp<MetaData>  OMXSource::getFormat(){
     return format_;
+}
+
+std::size_t OMXSource::queuedFrames() {
+    std::lock_guard<std::mutex> l(mutex_);
+    return pbuffers_.size();
+}
+
+uint64_t OMXSource::backlogFlushes() {
+    std::lock_guard<std::mutex> l(mutex_);
+    return backlogFlushes_;
 }
 
 // Blocks until a frame is available. OMXCodec calls read() from its OMX

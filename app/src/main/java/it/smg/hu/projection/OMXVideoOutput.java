@@ -1,7 +1,10 @@
 package it.smg.hu.projection;
 
+import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
 import android.view.SurfaceView;
 import android.widget.Toast;
 
@@ -34,7 +37,17 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
     // The software decoder could not keep up in this run of the app: the
     // Nvidia decoder from then on, until the app starts again.
     private static volatile boolean softwareFallback_;
+    // What the load monitor saw for that overload, for the overlay.
+    private static volatile String overloadReason_;
+    // Overloads reported while the projection was not in front all along: a
+    // head unit screen over it, or the display off. Not acted on.
+    private static volatile int ignoredOverloads_;
     private static final long OVERLOAD_POLL_MS = 1000;
+    // The monitor judges 10 s of frames: the projection must have been in
+    // front, with the screen on, for all of them and a little more.
+    private static final long OVERLOAD_IN_FRONT_MS = 12000;
+    // Main thread only (overloadPoll_).
+    private long inFrontSinceMs_ = -1;
     private final Handler pollHandler_ = new Handler(Looper.getMainLooper());
     private final Runnable overloadPoll_ = new Runnable() {
         @Override
@@ -42,9 +55,24 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
             if (!running_) {
                 return;
             }
+            final long now = SystemClock.uptimeMillis();
+            if (projectionInFront()) {
+                if (inFrontSinceMs_ < 0) {
+                    inFrontSinceMs_ = now;
+                }
+            } else {
+                inFrontSinceMs_ = -1;
+            }
             if (OMXVideoCodec.takeSoftwareOverload()) {
-                onSoftwareOverload();
-                return;
+                final String reason = OMXVideoCodec.softwareOverloadReason();
+                if (inFrontSinceMs_ >= 0 && now - inFrontSinceMs_ >= OVERLOAD_IN_FRONT_MS) {
+                    overloadReason_ = reason;
+                    onSoftwareOverload();
+                    return;
+                }
+                ignoredOverloads_++;
+                if (Log.isInfo()) Log.i(TAG, "software decoder behind (" + reason
+                        + ") with the projection not in front all along: kept");
             }
             pollHandler_.postDelayed(this, OVERLOAD_POLL_MS);
         }
@@ -194,7 +222,36 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
         }
         String report = OMXVideoCodec.statsReport();
         return report == null || report.isEmpty() ? report : report + "\n" + surfaceDescription_
-                + (softwareFallback_ ? " | software overloaded: Nvidia" : "");
+                + softwareLoadStatus();
+    }
+
+    // " | software overloaded: Nvidia (queue min 14, flushes 1)" after a
+    // fallback; " | sw behind x2 kept" when overloads came with the projection
+    // not in front; empty otherwise.
+    private static String softwareLoadStatus() {
+        if (softwareFallback_) {
+            final String reason = overloadReason_;
+            return " | software overloaded: Nvidia" + (reason != null ? " (" + reason + ")" : "");
+        }
+        final int ignored = ignoredOverloads_;
+        return ignored > 0 ? " | sw behind x" + ignored + " kept" : "";
+    }
+
+    /**
+     * The projection is what the driver sees: its view shown, its window with
+     * the focus (no head unit screen over it) and the display on. When this
+     * cannot be told, it counts as in front, so the safety net still works.
+     */
+    private boolean projectionInFront() {
+        try {
+            if (!surfaceView_.isShown() || !surfaceView_.hasWindowFocus()) {
+                return false;
+            }
+            final PowerManager power = (PowerManager) surfaceView_.getContext().getSystemService(Context.POWER_SERVICE);
+            return power == null || power.isScreenOn();
+        } catch (RuntimeException e) {
+            return true;
+        }
     }
 
     // Size of the projection's surface, the format asked for it, and the

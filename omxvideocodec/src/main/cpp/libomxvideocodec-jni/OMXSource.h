@@ -32,6 +32,11 @@ public:
     sp<MetaData> getFormat() override;
     void queueBuffer(MediaBuffer* buffer);
 
+    // For the software decoder's load monitor: the frames waiting to be
+    // decoded, and how many times the backlog limit flushed the queue.
+    std::size_t queuedFrames();
+    uint64_t backlogFlushes();
+
     // Early release (EarlyReleaseOMX.h). OMXCodec's own observer: parked
     // EMPTY_BUFFER_DONE messages go to it from the forwarder thread, which
     // this starts.
@@ -73,6 +78,7 @@ private:
     bool waitingForSync_;
     std::size_t droppedBuffers_;
     std::size_t syncWaitDroppedBuffers_;
+    uint64_t backlogFlushes_ = 0;
     std::chrono::steady_clock::time_point syncWaitStarted_;
 
     const bool idlePush_;

@@ -15,6 +15,7 @@
 #include <android/native_window_jni.h>
 #include <cinttypes>
 #include <chrono>
+#include <mutex>
 #include <sstream>
 #include <iomanip>
 
@@ -173,6 +174,21 @@ void OMXVideoCodec::signalInitialized(status_t status) {
 
 std::atomic<bool> OMXVideoCodec::sSoftwareOverload_{false};
 
+namespace {
+std::mutex gOverloadReasonMutex;
+std::string gOverloadReason;
+}
+
+std::string OMXVideoCodec::softwareOverloadReason() {
+    std::lock_guard<std::mutex> lock(gOverloadReasonMutex);
+    return gOverloadReason;
+}
+
+void OMXVideoCodec::setSoftwareOverloadReason(const std::string& reason) {
+    std::lock_guard<std::mutex> lock(gOverloadReasonMutex);
+    gOverloadReason = reason;
+}
+
 void OMXVideoCodec::runSoftwareDecoder() {
     SoftwareVideoDecoder decoder;
     GlesYuvRenderer renderer;
@@ -208,18 +224,11 @@ void OMXVideoCodec::runSoftwareDecoder() {
     SoftwareLoadMonitor load;
     while (!decoderThreadQuitFlag_) {
         MediaBuffer* buffer = nullptr;
-        const auto readStart = std::chrono::steady_clock::now();
         if (omxSource_->read(&buffer, nullptr) != OK || buffer == nullptr) {
             break; // end of stream: OMXSource was stopped
         }
-        const auto readEnd = std::chrono::steady_clock::now();
-        if (load.update(std::chrono::duration_cast<std::chrono::nanoseconds>(readEnd - readStart).count(),
-                        std::chrono::duration_cast<std::chrono::nanoseconds>(readEnd.time_since_epoch()).count())) {
-            Log_w("software video: the processor does not keep up (%.0f%% of the time waiting for frames, "
-                  "for %d s): asking for the Nvidia decoder", load.lastIdle() * 100.0,
-                  static_cast<int>(SoftwareLoadMonitor::kWindows * SoftwareLoadMonitor::kWindowNs / 1000000000LL));
-            sSoftwareOverload_.store(true);
-        }
+        // The backlog right after taking this frame: what the load monitor judges.
+        const std::size_t queued = omxSource_->queuedFrames();
         int64_t timestamp = 0;
         buffer->meta_data()->findInt64(kKeyTime, &timestamp);
         const auto* data = static_cast<const uint8_t*>(buffer->data()) + buffer->range_offset();
@@ -234,24 +243,35 @@ void OMXVideoCodec::runSoftwareDecoder() {
             VideoStats::instance().onDecodeTime(
                     std::chrono::duration_cast<std::chrono::nanoseconds>(decodeEnd - decodeStart).count());
         }
-        if (!decoded) {
-            continue;
+        int64_t drawNs = 0;
+        if (decoded) {
+            if (frame.width != describedWidth || frame.height != describedHeight) {
+                describedWidth = frame.width;
+                describedHeight = frame.height;
+                char text[96];
+                snprintf(text, sizeof(text), "out %dx%d stride %d/%d egl %s%s", frame.width, frame.height,
+                         frame.strideY, frame.strideC, renderer.depthName(), renderer.ditherName());
+                VideoStats::instance().setOutputSummary(text);
+            }
+            VideoStats::instance().onDecoded();
+            const bool drawn = renderer.draw(frame.planes[0], frame.planes[1], frame.planes[2], frame.width,
+                                             frame.height, frame.strideY, frame.strideC);
+            drawNs = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now() - decodeEnd).count();
+            if (drawn) {
+                VideoStats::instance().onRendered(timestamp);
+                StreamRecorder::instance().onShown(timestamp);
+                VideoStats::instance().onDrawTime(drawNs);
+            }
         }
-        if (frame.width != describedWidth || frame.height != describedHeight) {
-            describedWidth = frame.width;
-            describedHeight = frame.height;
-            char text[96];
-            snprintf(text, sizeof(text), "out %dx%d stride %d/%d egl %s%s", frame.width, frame.height,
-                     frame.strideY, frame.strideC, renderer.depthName(), renderer.ditherName());
-            VideoStats::instance().setOutputSummary(text);
-        }
-        VideoStats::instance().onDecoded();
-        if (renderer.draw(frame.planes[0], frame.planes[1], frame.planes[2], frame.width, frame.height,
-                          frame.strideY, frame.strideC)) {
-            VideoStats::instance().onRendered(timestamp);
-            StreamRecorder::instance().onShown(timestamp);
-            VideoStats::instance().onDrawTime(std::chrono::duration_cast<std::chrono::nanoseconds>(
-                    std::chrono::steady_clock::now() - decodeEnd).count());
+        const int64_t nowNs = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count();
+        if (load.update(queued, omxSource_->backlogFlushes(), drawNs, nowNs)) {
+            Log_w("software video: the processor does not keep up (%s, for %d s): asking for the Nvidia decoder",
+                  load.report().c_str(),
+                  static_cast<int>(SoftwareLoadMonitor::kWindows * SoftwareLoadMonitor::kWindowNs / 1000000000LL));
+            setSoftwareOverloadReason(load.report());
+            sSoftwareOverload_.store(true);
         }
         if (decoder.errors() != lastErrors && Log::isInfo()) {
             lastErrors = decoder.errors();

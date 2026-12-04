@@ -21,9 +21,13 @@ struct ScreenSize {
 class OMXVideoCodec {
 public:
     // Set when the software decoder could not keep up (SoftwareLoadMonitor):
-    // the app then restarts the video with the Nvidia decoder. Read and clear.
+    // the app then restarts the video with the Nvidia decoder, if the
+    // projection was in front all along. Read and clear.
     static bool takeSoftwareOverload() { return sSoftwareOverload_.exchange(false); }
+    // What the monitor saw for the last overload ("queue min 14, flushes 1").
+    static std::string softwareOverloadReason();
 private:
+    static void setSoftwareOverloadReason(const std::string& reason);
     static std::atomic<bool> sSoftwareOverload_;
 public:
     typedef OMXVideoCodec* Pointer;

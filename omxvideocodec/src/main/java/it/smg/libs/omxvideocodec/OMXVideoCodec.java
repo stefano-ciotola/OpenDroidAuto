@@ -51,10 +51,16 @@ public class OMXVideoCodec {
     private static native void nativeSetRecordDirectory(String directory);
     private static native void nativeBenchReset();
     private static native boolean nativeTakeSoftwareOverload();
+    private static native String nativeSoftwareOverloadReason();
 
     /** True once after the software decoder could not keep up with the stream (read and clear). */
     public static boolean takeSoftwareOverload() {
         return nativeTakeSoftwareOverload();
+    }
+
+    /** What the load monitor saw for the last overload ("queue min 14, flushes 1"), or null. */
+    public static String softwareOverloadReason() {
+        return nativeSoftwareOverloadReason();
     }
     private static native String nativeBenchResult();
 

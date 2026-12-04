@@ -58,7 +58,10 @@ public class Settings {
         public final static String CAR_SETTINGS_PLAY_MEDIA_DURING_VR = "play_media_during_vr";
         public final static String CAR_SETTINGS_HIDE_CLOCK = "hide_clock";
         public final static String CAR_SETTINGS_HIDE_HU_CLOCK = "hide_hu_clock";
-        public final static String CAR_SETTINGS_LEFT_HAND_DRIVE = "left_drive";
+        // Was "left_drive", whose value reached the phone inverted (see
+        // AndroidAutoEntity.cpp): a new key, so whoever turned it off to get
+        // the layout right starts again from the default, on = driver on the left.
+        public final static String CAR_SETTINGS_LEFT_HAND_DRIVE = "driver_left";
 
         public final static String CAR_SETTINGS_HU_NAME_DEFAULT_VALUE = "Google";
         public final static String CAR_SETTINGS_MODEL_DEFAULT_VALUE = "Desktop Head Unit";

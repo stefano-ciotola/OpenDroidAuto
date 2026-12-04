@@ -156,3 +156,14 @@ JNIEXPORT jboolean JNICALL
 Java_it_smg_libs_omxvideocodec_OMXVideoCodec_nativeTakeSoftwareOverload(JNIEnv *env, jclass clazz) {
     return OMXVideoCodec::takeSoftwareOverload() ? JNI_TRUE : JNI_FALSE;
 }
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_it_smg_libs_omxvideocodec_OMXVideoCodec_nativeSoftwareOverloadReason(JNIEnv *env, jclass clazz) {
+    // Plain ASCII ("queue min 14, flushes 1"), as NewStringUTF requires.
+    const std::string reason = OMXVideoCodec::softwareOverloadReason();
+    if (reason.empty()) {
+        return nullptr;
+    }
+    return env->NewStringUTF(reason.c_str());
+}
