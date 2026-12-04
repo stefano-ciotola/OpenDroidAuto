@@ -127,6 +127,13 @@
     <string name="bench_saved">Salvo em %1$s</string>
     <string name="video_bench_clips_start">Banco de teste com os clipes de referência incluídos (sem box nem telefone)</string>
     <string name="video_bench_compare_start">Tela de teste: vídeo decodificado ao lado da mesma imagem desenhada</string>
+    <string name="system_export_start">Exportar os arquivos de sistema da Honda para o pendrive (para análise, só leitura)</string>
+    <string name="system_export_no_stick">Insira um pendrive FAT32 na outra porta USB e tente de novo</string>
+    <string name="system_export_progress">Copiando os arquivos de sistema (alguns minutos)… %1$d arquivos, %2$d MB</string>
+    <string name="system_export_done">Pronto: %1$d arquivos (%2$d MB) em %3$s. Ignorados: %4$d. Leve o pendrive ao computador.</string>
+    <string name="system_export_failed">Falha na exportação: %1$s</string>
+    <string name="system_export_stop">Parar</string>
+    <string name="system_export_stopped">Interrompida: %1$d arquivos (%2$d MB) em %3$s.</string>
     <string name="bench_clips_missing">Os clipes de referência faltam nesta versão.</string>
     <string name="bench_compare_hint">Esquerda: decodificado com as configurações atuais. Direita: a mesma imagem desenhada pelo app. Faixas, borrões ou pretos diferentes só à esquerda: a perda está no decodificador ou no caminho até a tela. Iguais: vem do fluxo do box. Voltar para sair.</string>
     <string name="video_record_stream">Gravar o fluxo de vídeo e as medidas por quadro (pasta rec do log)</string>

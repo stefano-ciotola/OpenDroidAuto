@@ -104,6 +104,13 @@
 	<string name="bench_saved">Salvato in %1$s</string>
 	<string name="video_bench_clips_start">Banco prova con le clip di riferimento incluse (senza box né telefono)</string>
 	<string name="video_bench_compare_start">Schermata di prova: video decodificato accanto alla stessa immagine disegnata</string>
+	<string name="system_export_start">Esporta i file di sistema della Honda sulla chiavetta (per l\'analisi, sola lettura)</string>
+	<string name="system_export_no_stick">Inserisci una chiavetta FAT32 nell\'altra porta USB e riprova</string>
+	<string name="system_export_progress">Copio i file di sistema (qualche minuto)… %1$d file, %2$d MB</string>
+	<string name="system_export_done">Fatto: %1$d file (%2$d MB) in %3$s. Saltati: %4$d. Porta la chiavetta al computer.</string>
+	<string name="system_export_failed">Esportazione non riuscita: %1$s</string>
+	<string name="system_export_stop">Ferma</string>
+	<string name="system_export_stopped">Interrotta: %1$d file (%2$d MB) in %3$s.</string>
 	<string name="bench_clips_missing">Le clip di riferimento mancano in questa build.</string>
 	<string name="bench_compare_hint">Sinistra: decodificato con le impostazioni attuali. Destra: la stessa immagine disegnata dall\'app. Bande, sfocature o neri diversi solo a sinistra: la perdita è nel decoder o nel percorso verso lo schermo. Uguali: viene dal flusso del box. Indietro per uscire.</string>
 	<string name="video_record_stream">Registra il flusso video e le misure per fotogramma (cartella rec del log)</string>

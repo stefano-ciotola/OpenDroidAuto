@@ -105,6 +105,13 @@
 	<string name="bench_saved">Saved in %1$s</string>
 	<string name="video_bench_clips_start">Bench with the reference clips in the app (no box or phone needed)</string>
 	<string name="video_bench_compare_start">Test screen: decoded video next to the same picture drawn by the app</string>
+	<string name="system_export_start">Export the Honda system files to the USB stick (for analysis, read only)</string>
+	<string name="system_export_no_stick">Insert a FAT32 USB stick in the other USB port and try again</string>
+	<string name="system_export_progress">Copying the system files (a few minutes)… %1$d files, %2$d MB</string>
+	<string name="system_export_done">Done: %1$d files (%2$d MB) in %3$s. Skipped: %4$d. Bring the stick to the computer.</string>
+	<string name="system_export_failed">Export failed: %1$s</string>
+	<string name="system_export_stop">Stop</string>
+	<string name="system_export_stopped">Stopped: %1$d files (%2$d MB) in %3$s.</string>
 	<string name="bench_clips_missing">The reference clips are missing from this build.</string>
 	<string name="bench_compare_hint">Left: decoded with the current settings. Right: the same picture drawn by the app. Bands, blur or different blacks only on the left: the loss is in the decoder or the screen path. Both the same: it comes from the box\'s stream. Back to leave.</string>
 	<string name="video_record_stream">Record the video stream and per-frame measurements (rec folder of the log)</string>
