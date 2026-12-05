@@ -46,6 +46,7 @@ public final class MicStats {
     private static Clock clock_ = SYSTEM_CLOCK;
 
     private static String config_ = "";
+    private static String voiceMode_ = "";
     private static boolean open_;
     private static long openedAtMs_;
     private static int sessions_;
@@ -73,6 +74,19 @@ public final class MicStats {
         synchronized (lock_) {
             config_ = sourceName(source) + " " + sampleRate + " Hz " + (channels == 2 ? "stereo" : "mono")
                     + (bits == 8 ? " 8 bit" : "");
+        }
+    }
+
+    /**
+     * What the Honda's voice mode did at this opening ("off", "ecnc ok",
+     * "ecnc failed ret -1", "bt timeout"...); a failure is also an event.
+     */
+    public static void onVoiceMode(String result) {
+        synchronized (lock_) {
+            voiceMode_ = result != null ? result : "";
+            if (!voiceMode_.equals("off") && !voiceMode_.endsWith(" ok")) {
+                addEvent("vr " + voiceMode_ + " " + time(clock_.nowMs()));
+            }
         }
     }
 
@@ -214,6 +228,9 @@ public final class MicStats {
                 text.append(" failed x").append(failures_);
             }
             text.append(" | ").append(config_);
+            if (!voiceMode_.isEmpty()) {
+                text.append(" | vr ").append(voiceMode_);
+            }
             text.append("\nmic-evt ");
             if (events_.isEmpty()) {
                 text.append('-');
@@ -260,6 +277,7 @@ public final class MicStats {
     static void resetForTest() {
         synchronized (lock_) {
             config_ = "";
+            voiceMode_ = "";
             open_ = false;
             openedAtMs_ = 0;
             sessions_ = 0;

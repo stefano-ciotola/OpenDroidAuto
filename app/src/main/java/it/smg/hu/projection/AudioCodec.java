@@ -40,6 +40,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
         running_ = new AtomicBoolean(false);
 
         queue_ = new ArrayBlockingQueue<>(32);
+        AudioStats.configure(name, sampleRate, channelConfig, sampleSize, streamType);
     }
 
     private static int channels2num(int channels){
@@ -81,10 +82,12 @@ public class AudioCodec implements IAudioCodec, Runnable {
         final byte[] data = new byte[size];
         source.get(data);
 
-        if (!queue_.offer(data)) {
+        final boolean dropped = !queue_.offer(data);
+        if (dropped) {
             queue_.poll();
             queue_.offer(data);
         }
+        AudioStats.onPacket(name_, data, dropped);
     }
 
     @Override
@@ -94,6 +97,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
         if (running_.getAndSet(true)) {
             return;
         }
+        AudioStats.onStart(name_);
         Thread codecThread = new Thread(this);
         codecThread.setName(name_);
         // Published before start() so the new thread's own identity check passes.
@@ -105,6 +109,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
     public synchronized void stop() {
         if (Log.isInfo()) Log.i(TAG, "Stop");
         running_.set(false);
+        AudioStats.onStop(name_);
 
         Thread codecThread = codecThread_;
         // Cleared before joining, so a thread still blocked inside
@@ -147,6 +152,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
             int bufferSize = AudioTrack.getMinBufferSize(sampleRate_, channels2num(channelConfig_), sampleSizeFromInt(sampleSize_));
             if (bufferSize <= 0) {
                 Log.e(TAG, "Invalid AudioTrack buffer size " + bufferSize);
+                AudioStats.onTrackFailed(name_, "buffer " + bufferSize);
                 if (codecThread_ == self) {
                     running_.set(false);
                 }
@@ -156,6 +162,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
             audioTrack = new AudioTrack(streamType_, sampleRate_, channels2num(channelConfig_), sampleSizeFromInt(sampleSize_), bufferSize * 3, AudioTrack.MODE_STREAM);
             if (audioTrack.getState() != AudioTrack.STATE_INITIALIZED) {
                 Log.e(TAG, "AudioTrack not initialized (state=" + audioTrack.getState() + ")");
+                AudioStats.onTrackFailed(name_, "state " + audioTrack.getState());
                 audioTrack.release();
                 if (codecThread_ == self) {
                     running_.set(false);
@@ -164,6 +171,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
             }
         } catch (Exception e) {
             Log.e(TAG, "error in audiotrack creation", e);
+            AudioStats.onTrackFailed(name_, "create " + e.getClass().getSimpleName());
             if (codecThread_ == self) {
                 running_.set(false);
             }
@@ -191,6 +199,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
                     int written = audioTrack.write(data, 0, data.length);
                     if (written < 0) {
                         Log.e(TAG, "AudioTrack.write failed: " + written);
+                        AudioStats.onWriteError(name_, written);
                         if (codecThread_ == self) {
                             running_.set(false);
                         }
@@ -200,6 +209,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
             }
         } catch (RuntimeException e) {
             Log.e(TAG, "error in audiotrack playback", e);
+            AudioStats.onTrackFailed(name_, "play " + e.getClass().getSimpleName());
             if (codecThread_ == self) {
                 running_.set(false);
             }

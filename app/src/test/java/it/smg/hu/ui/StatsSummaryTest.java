@@ -35,37 +35,55 @@ public class StatsSummaryTest {
 
     @Test
     public void carPhoto() {
-        final List<StatsSummary.Item> items = StatsSummary.items(VIDEO, HONDA, true, false, "mic closed");
-        assertEquals("19 fps · 117 ms · sw · src AA · mic closed", StatsSummary.plain(items));
-        assertEquals("117 ms sw AA mic", compact(items));
-        assertEquals("WGGN", levels(items));
+        final List<StatsSummary.Item> items = StatsSummary.items(VIDEO, HONDA, true, false, "mic closed", "audio -");
+        assertEquals("19 fps · 117 ms · sw · src AA · audio - · mic closed", StatsSummary.plain(items));
+        assertEquals("117 ms sw AA audio mic", compact(items));
+        assertEquals("WGGNN", levels(items));
     }
 
     @Test
     public void latencyColours() {
-        assertEquals('G', levels(StatsSummary.items("LAT avg 99 max 120 ms", null, true, false, null)).charAt(0));
-        assertEquals('W', levels(StatsSummary.items("LAT avg 100 max 120 ms", null, true, false, null)).charAt(0));
-        assertEquals('B', levels(StatsSummary.items("LAT avg 300 max 900 ms", null, true, false, null)).charAt(0));
+        assertEquals('G', levels(StatsSummary.items("LAT avg 99 max 120 ms", null, true, false, null, null)).charAt(0));
+        assertEquals('W', levels(StatsSummary.items("LAT avg 100 max 120 ms", null, true, false, null, null)).charAt(0));
+        assertEquals('B', levels(StatsSummary.items("LAT avg 300 max 900 ms", null, true, false, null, null)).charAt(0));
     }
 
     @Test
     public void decoderSourceAndMic() {
-        List<StatsSummary.Item> items = StatsSummary.items(VIDEO, "hu a96 v133 | src - | media off", true, true, "mic SILENT");
-        assertEquals("19 fps · 117 ms · nvidia (overload) · src - · mic SILENT", StatsSummary.plain(items));
-        assertEquals("WWBB", levels(items));
-        items = StatsSummary.items(VIDEO, HONDA, false, false, "mic open -18 dB");
+        List<StatsSummary.Item> items = StatsSummary.items(VIDEO, "hu a96 v133 | src - | media off", true, true,
+                "mic SILENT", null);
+        assertEquals("19 fps · 117 ms · nvidia (overload) · src - · audio - · mic SILENT", StatsSummary.plain(items));
+        assertEquals("WWBNB", levels(items));
+        items = StatsSummary.items(VIDEO, HONDA, false, false, "mic open -18 dB", "audio -");
         assertEquals("nvidia", items.get(1).full);
-        assertEquals("WWGG", levels(items));
-        items = StatsSummary.items(VIDEO, HONDA, true, false, "mic failed");
-        assertEquals('W', levels(items).charAt(3));
+        assertEquals("WWGNG", levels(items));
+        items = StatsSummary.items(VIDEO, HONDA, true, false, "mic failed", "audio -");
+        assertEquals('W', levels(items).charAt(4));
+    }
+
+    @Test
+    public void sound() {
+        assertEquals('G', levels(StatsSummary.items(VIDEO, HONDA, true, false, null, "audio media -12 dB")).charAt(3));
+        assertEquals('W', levels(StatsSummary.items(VIDEO, HONDA, true, false, null, "audio silent")).charAt(3));
+        assertEquals('B', levels(StatsSummary.items(VIDEO, HONDA, true, false, null, "audio err")).charAt(3));
+        assertEquals('N', levels(StatsSummary.items(VIDEO, HONDA, true, false, null, "audio waiting")).charAt(3));
+        // The Honda's audio power off wins over whatever arrives: the no-sound evening of 5 December.
+        final List<StatsSummary.Item> items = StatsSummary.items(VIDEO,
+                "hu a197 v197 | src AA | pwr OFF | media on | keys on", true, false, "mic failed", "audio media -12 dB");
+        assertEquals('B', levels(items).charAt(3));
+        assertEquals("audio OFF", items.get(3).compact);
+        assertEquals("Honda audio OFF · audio media -12 dB", items.get(3).full);
+        assertEquals('G', levels(StatsSummary.items(VIDEO, "hu a197 v197 | src AA | pwr on | media on", true, false,
+                null, "audio media -12 dB")).charAt(3));
     }
 
     @Test
     public void beforeTheFirstReportAndWithoutHonda() {
-        final List<StatsSummary.Item> items = StatsSummary.items(null, null, true, false, null);
-        assertEquals("video · sw · mic -", StatsSummary.plain(items));
-        assertEquals("video sw mic", compact(items));
-        assertEquals("NGN", levels(items));
-        assertEquals("30 fps · sw · mic -", StatsSummary.plain(StatsSummary.items("RX 29.6 fps 900 kb/s", null, true, false, "")));
+        final List<StatsSummary.Item> items = StatsSummary.items(null, null, true, false, null, null);
+        assertEquals("video · sw · audio - · mic -", StatsSummary.plain(items));
+        assertEquals("video sw audio mic", compact(items));
+        assertEquals("NGNN", levels(items));
+        assertEquals("30 fps · sw · audio - · mic -",
+                StatsSummary.plain(StatsSummary.items("RX 29.6 fps 900 kb/s", null, true, false, "", "")));
     }
 }

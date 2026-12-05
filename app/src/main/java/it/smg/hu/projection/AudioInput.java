@@ -15,6 +15,8 @@ import it.smg.libs.common.Log;
 public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
 
     private static final String TAG = "AudioInput";
+    /** How long the microphone's opening waits for the Honda's voice mode. */
+    private static final long VOICE_MODE_WAIT_MS = 600;
 
     private final Settings settings_;
     private final ReentrantReadWriteLock recordLock_ = new ReentrantReadWriteLock();
@@ -125,18 +127,23 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         sourceType_ = settings_.audio.micSource();
         MicStats.configure(sourceType_, sampleRate_, channelConfig_, sampleSize_);
 
+        // The Honda's voice mode (Avanzate > Honda, off by default) before the
+        // recording, waited for: its echo canceller has to be on first.
+        HondaConnectManager hondaManager = hondaManager();
+        if (hondaManager != null) {
+            MicStats.onVoiceMode(hondaManager.startMicSessionAndWait(VOICE_MODE_WAIT_MS));
+        }
+
         final AudioRecord record;
         try {
             record = new AudioRecord(sourceType_, sampleRate_, channels2num(channelConfig_), sampleSizeFromInt(sampleSize_), bufferSize_ * 4);
         } catch (IllegalArgumentException e) {
             Log.e(TAG, "Invalid AudioRecord configuration", e);
             MicStats.onOpenFailed("config");
+            if (hondaManager != null) {
+                hondaManager.stopMicSession();
+            }
             return false;
-        }
-
-        HondaConnectManager hondaManager = hondaManager();
-        if (hondaManager != null) {
-            hondaManager.startMicSession();
         }
 
         if (Log.isDebug()) Log.d(TAG, "State: " + record.getState() + ", recording state: " + record.getRecordingState());

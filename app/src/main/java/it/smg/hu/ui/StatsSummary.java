@@ -6,7 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The statistics overlay's status pill: four items, each with a colour for a
+ * The statistics overlay's status pill: five items, each with a colour for a
  * glance while driving and a short and a full text.
  *
  * - video: the latency (green under 100 ms, amber under 300, red above), and
@@ -15,6 +15,9 @@ import java.util.regex.Pattern;
  *   safety net switched to it);
  * - source: whether Android Auto holds the Honda's audio source (green) or not
  *   (red); left out without the Honda integration;
+ * - sound: what arrives from the phone (AudioStats): sound (green), silence
+ *   (amber), the AudioTrack failing (red), nothing (grey); red "audio OFF"
+ *   when the Honda's audio power is off, whatever arrives;
  * - microphone: open and hearing (green), open but silent (red), last opening
  *   failed (amber), closed (grey).
  *
@@ -42,13 +45,14 @@ final class StatsSummary {
     private static final Pattern RX_FPS = Pattern.compile("RX ([0-9]+(?:\\.[0-9]+)?) fps");
     private static final Pattern LATENCY = Pattern.compile("LAT avg ([0-9]+)");
     private static final Pattern SOURCE = Pattern.compile("\\| src (\\S+)");
+    private static final Pattern POWER = Pattern.compile("\\| pwr (\\S+)");
 
     private StatsSummary() {
     }
 
     static List<Item> items(String videoReport, String hondaStatus, boolean software, boolean overloaded,
-                            String micSummary) {
-        final List<Item> items = new ArrayList<>(4);
+                            String micSummary, String audioSummary) {
+        final List<Item> items = new ArrayList<>(5);
 
         String fps = null;
         int latency = -1;
@@ -82,6 +86,21 @@ final class StatsSummary {
                 final String source = matcher.group(1);
                 items.add(new Item("AA".equals(source) ? Level.GOOD : Level.BAD, source, "src " + source));
             }
+        }
+
+        boolean powerOff = false;
+        if (hondaStatus != null) {
+            final Matcher matcher = POWER.matcher(hondaStatus);
+            powerOff = matcher.find() && "OFF".equals(matcher.group(1));
+        }
+        final String audio = audioSummary != null && !audioSummary.isEmpty() ? audioSummary : "audio -";
+        if (powerOff) {
+            items.add(new Item(Level.BAD, "audio OFF", "Honda audio OFF · " + audio));
+        } else {
+            final Level audioLevel = audio.startsWith("audio err") ? Level.BAD
+                    : audio.startsWith("audio silent") ? Level.WARN
+                    : audio.equals("audio -") || audio.startsWith("audio waiting") ? Level.NONE : Level.GOOD;
+            items.add(new Item(audioLevel, "audio", audio));
         }
 
         final String mic = micSummary != null && !micSummary.isEmpty() ? micSummary : "mic -";

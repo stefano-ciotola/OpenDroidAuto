@@ -154,7 +154,8 @@
     <!-- Tabs of the statistics overlay. -->
     <string name="stats_tab_video">Vídeo</string>
     <string name="stats_tab_honda">Honda</string>
-    <string name="stats_tab_mic">Mic</string>
+    <string name="stats_tab_mic">Áudio</string>
+    <string name="honda_audio_off_toast">Áudio do Honda desligado: aperte o botão de ligar do rádio</string>
     <string name="stats_tab_save">Salvar</string>
     <string name="stats_saved">Estatísticas salvas: %1$s</string>
     <string name="stats_save_failed">Não foi possível salvar as estatísticas</string>

@@ -36,6 +36,7 @@ import it.smg.hu.config.Settings;
 import it.smg.hu.manager.HondaConnectManager;
 import it.smg.hu.manager.ConnectionManager;
 import it.smg.hu.projection.InputDevice;
+import it.smg.hu.projection.AudioStats;
 import it.smg.hu.projection.MicStats;
 import it.smg.hu.projection.OMXVideoOutput;
 import it.smg.hu.projection.VideoOutput;
@@ -245,13 +246,15 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
         final String steering = honda != null ? honda.steeringStatus() : null;
         final List<StatsSummary.Item> items = StatsSummary.items(report, steering,
                 Settings.instance().video.decoderSoftware(), OMXVideoOutput.softwareFallbackActive(),
-                MicStats.summary());
+                MicStats.summary(), AudioStats.summary());
         statsPill_.setText(pillText(items, statsExpanded_));
 
         lastSummary_ = StatsSummary.plain(items);
         lastVideo_ = report != null ? report : getString(R.string.video_stats_waiting);
         lastHonda_ = hondaSection(steering);
-        lastMic_ = MicStats.report() + (honda != null ? "\nhu-vr " + honda.micVrMode() : "");
+        lastMic_ = (honda != null ? "honda audio pwr " + honda.audioPowerStatus() + "\n" : "")
+                + AudioStats.report() + "\n" + MicStats.report()
+                + (honda != null ? "\nhu-vr " + honda.micVrMode() : "");
 
         if (!statsExpanded_) {
             statsCard_.setVisibility(View.GONE);
@@ -315,7 +318,7 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
                 + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()) + "\n"
                 + lastSummary_ + "\n\n== Video ==\n" + lastVideo_
                 + "\n\n== Honda ==\n" + lastHonda_
-                + "\n\n== Mic ==\n" + lastMic_ + "\n";
+                + "\n\n== Audio ==\n" + lastMic_ + "\n";
         final Context app = getApplicationContext();
         new Thread(() -> {
             final File file = StatsSnapshot.save(app, content);

@@ -47,6 +47,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
+import it.smg.hu.R;
 import it.smg.hu.config.Settings;
 import it.smg.hu.manager.steering.HondaEventLog;
 import it.smg.hu.manager.steering.HondaKeys;
@@ -142,6 +143,8 @@ public class HondaConnectManager {
     private final Object focusLock_ = new Object();
     private final Object callbackLock_ = new Object();
     private final Object micLock_ = new Object();
+    // What the last voice mode start returned (Integer.MIN_VALUE: an exception), for the Mic statistics.
+    private int micVrRet_ = Integer.MIN_VALUE;
     private final Object heartbeatLock_ = new Object();
     private volatile boolean inForeground_;
     private volatile CountDownLatch waitCondOn_;
@@ -172,6 +175,11 @@ public class HondaConnectManager {
     private int audioAddress_ = -1;
     private int rdsInterrupt_ = -1;
     private int rdsAlarmInterrupt_ = -1;
+    // The head unit's audio power (its power key): the mode manager sends
+    // rcvAudioPwrOFFCmd / rcvAudioPwrONCmd to the audio source. Off, every
+    // source is silent while the source stays ours, "a197" in the statistics
+    // with no sound at all. null until the first command of the session.
+    private Boolean audioPower_ = null;
     private boolean audioInterrupted_;
     private int reclaimAttempts_;
     private int reclaims_;
@@ -937,6 +945,47 @@ public class HondaConnectManager {
         runOnModeMgrExecutor(this::startMicSessionInternal);
     }
 
+    /**
+     * startMicSession, waited for up to timeoutMs: the Honda's voice mode has
+     * to be on before the microphone starts recording. Its microphone goes
+     * through the head unit's echo canceller (an AK7736 DSP, EcNcService),
+     * which the Honda's own voice commands switch on (startVR) before they
+     * listen; started after the recording, as before, it came too late for it.
+     * Returns what happened, for the Mic statistics: "off", "ecnc ok",
+     * "bt failed ret 3", "timeout", ...
+     */
+    public String startMicSessionAndWait(long timeoutMs) {
+        if (!settings_.advanced.hondaMicVrEnabled()) {
+            return "off";
+        }
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        synchronized (micLock_) {
+            micVrRet_ = Integer.MIN_VALUE + 1;
+        }
+        runOnModeMgrExecutor(() -> {
+            try {
+                startMicSessionInternal();
+            } finally {
+                done.countDown();
+            }
+        });
+        try {
+            if (!done.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                return micVrMode() + " timeout";
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return micVrMode() + " interrupted";
+        }
+        synchronized (micLock_) {
+            if (micVrStarted_) {
+                return micVrMode() + " ok";
+            }
+            return micVrMode() + " failed" + (micVrRet_ == Integer.MIN_VALUE ? " (exception)"
+                    : micVrRet_ == Integer.MIN_VALUE + 1 ? "" : " ret " + micVrRet_);
+        }
+    }
+
     private void startMicSessionInternal() {
         synchronized (micLock_) {
             if (Log.isDebug()) Log.d(TAG, "starting MicSession -> hasAudioFocus= " + hasAudioFocus_);
@@ -964,6 +1013,7 @@ public class HondaConnectManager {
 
                     if (Log.isDebug()) Log.d(TAG, "bluetoothVR -> getVoiceControlRights");
                     ret = bluetoothVR_.getVoiceControlRights(bluetoothVrListener_);
+                    micVrRet_ = ret;
                     if (Log.isDebug()) Log.d(TAG, "bluetoothVR -> getVoiceControlRights ret = " + ret);
                     if (ret == 0){
                         btVoiceControlRights_ = true;
@@ -979,6 +1029,7 @@ public class HondaConnectManager {
 
                     if (Log.isDebug()) Log.d(TAG, "requestVoiceRecognitionActivation START");
                     ret = bluetoothVR_.requestVoiceRecognitionActivation(BluetoothVrListener.REQUEST_VBRA_START); // invia AT+BVRA=1
+                    micVrRet_ = ret;
                     if (Log.isDebug()) Log.d(TAG, "requestVoiceRecognitionActivation START ret=" + ret);
                     if (ret == 0){
                         micVrStarted_ = true;
@@ -1007,6 +1058,7 @@ public class HondaConnectManager {
                     }
 
                     ret = EcNcServiceNative.startVR(true, true);
+                    micVrRet_ = ret;
                     if (Log.isDebug()) {
                         Log.d(TAG, "ecNcServiceIface_ startVR ret= " + ret);
                         printToast("ecNcServiceIface_ startVR ret= " + ret);
@@ -1017,6 +1069,7 @@ public class HondaConnectManager {
                     }
                 } catch (Exception e) {
                     Log.e(TAG, "startVR exception", e);
+                    micVrRet_ = Integer.MIN_VALUE;
                     micVrStarted_ = false;
                 }
             }
@@ -1409,6 +1462,23 @@ public class HondaConnectManager {
         dayNightListener_ = dayNightListener;
     }
 
+    // The audio power key went off (or on): noted for the statistics, and
+    // said on screen when it goes off during a session, since the projection
+    // covers the Honda's own "audio off" screen and nothing else tells why
+    // there is no sound.
+    private void onAudioPower(boolean on, int address) {
+        final boolean wasOn;
+        synchronized (headUnitLock_) {
+            wasOn = audioPower_ == null || audioPower_;
+            audioPower_ = on;
+        }
+        headUnitEvents_.add(on ? "pwr on " + address : "pwr off");
+        if (!on && wasOn && isRunning_) {
+            mainHandler_.post(() -> Toast.makeText(context_, R.string.honda_audio_off_toast,
+                    Toast.LENGTH_LONG).show());
+        }
+    }
+
     private void printToast(String message){
         mainHandler_.post(() -> {
             Toast.makeText(context_, message, Toast.LENGTH_SHORT).show();
@@ -1617,6 +1687,13 @@ public class HondaConnectManager {
      * How the Honda's voice mode is used for the microphone: "off" (Android
      * Auto records it directly, the default), "bt" or "ecnc" (Avanzate › Honda).
      */
+    /** The audio power key: "on", "OFF", or "?" before the first command of the session. */
+    public String audioPowerStatus() {
+        synchronized (headUnitLock_) {
+            return audioPower_ == null ? "?" : audioPower_ ? "on" : "OFF";
+        }
+    }
+
     public String micVrMode() {
         return !settings_.advanced.hondaMicVrEnabled() ? "off"
                 : settings_.advanced.useBtMicVr() ? "bt" : "ecnc";
@@ -1626,7 +1703,9 @@ public class HondaConnectManager {
         final StringBuilder text = new StringBuilder("hu ");
         final int reclaims;
         final int voiceTagReleases;
+        final Boolean power;
         synchronized (headUnitLock_) {
+            power = audioPower_;
             text.append('a').append(audioAddress_).append(" v").append(videoAddress_);
             if (siriState_ == StateMgrServiceConst.STATE_SIRI_ON) text.append(" siri");
             if (voiceTagState_ == StateMgrServiceConst.STATE_VOICETAG_ON) text.append(" voice");
@@ -1637,6 +1716,7 @@ public class HondaConnectManager {
             voiceTagReleases = voiceTagReleases_;
         }
         text.append(" | src ").append(hasAudioFocus_ ? "AA" : "-");
+        text.append(" | pwr ").append(power == null ? "?" : power ? "on" : "OFF");
         if (reclaims > 0) {
             text.append(" back x").append(reclaims);
         }
@@ -1981,10 +2061,12 @@ public class HondaConnectManager {
 
         public void rcvAudioPwrONCmd(int addr) throws RemoteException {
             if (Log.isDebug()) Log.d(TAG, "rcvAudioPwrONCmd  addr = " + addr);
+            onAudioPower(true, addr);
         }
 
         public void rcvAudioPwrOFFCmd() throws RemoteException {
             if (Log.isDebug()) Log.d(TAG, "rcvAudioPwrOFFCmd -S");
+            onAudioPower(false, -1);
         }
 
         public void insDispApl(int disp, int extInfo1, int extInfo2) throws RemoteException {
@@ -2091,10 +2173,12 @@ public class HondaConnectManager {
 
         public void rcvAudioPwrONCmd(int addr) {
             if (Log.isDebug()) Log.d(TAG, "rcvAudioPwrONCmd  addr = " + addr);
+            onAudioPower(true, addr);
         }
 
         public void rcvAudioPwrOFFCmd() {
             if (Log.isDebug()) Log.d(TAG, "rcvAudioPwrOFFCmd -S");
+            onAudioPower(false, -1);
         }
 
         public void insDispApl(int disp, int extInfo1, int extInfo2) {
