@@ -248,9 +248,17 @@ public class Settings {
         public final static String VIDEO_DPI = "video_dpi";
         public final static String VIDEO_MARGIN = "video_margin";
         public final static String VIDEO_NIGHT_MODE = "video_night_mode";
-        public final static String VIDEO_SHOW_MEDIA_NOTIFICATION = "video_show_media_notification";
-        public final static String VIDEO_SHOW_NAVIGATION_NOTIFICATION = "video_show_navigation_notification";
-        public final static String VIDEO_SHOW_APP_BADGE = "video_show_app_badge";
+        // The pop-ups drawn over the Honda screen while the projection is in
+        // the background: the media card, the navigation card and the app
+        // badge. Off by default in this fork: too invasive on the Jazz, and the
+        // app icon or the automatic return bring the projection back anyway.
+        // New keys (were video_show_media_notification,
+        // video_show_navigation_notification and video_show_app_badge), so a
+        // value saved under the old ones does not turn them back on; the
+        // switches under Video > In background still do.
+        public final static String VIDEO_SHOW_MEDIA_NOTIFICATION = "video_show_media_popup";
+        public final static String VIDEO_SHOW_NAVIGATION_NOTIFICATION = "video_show_navigation_popup";
+        public final static String VIDEO_SHOW_APP_BADGE = "video_show_badge";
         public final static String VIDEO_STATS_OVERLAY = "video_stats_overlay";
         // Statistics overlay: the section its card shows (video, honda or mic),
         // whether the card is open or only the status pill shows, and the
@@ -279,9 +287,9 @@ public class Settings {
         public final static int VIDEO_DPI_DEFAULT_VALUE = 140;
         public final static String VIDEO_MARGIN_DEFAULT_VALUE = "0,0";
         public final static String VIDEO_NIGHT_MODE_DEFAULT_VALUE = "DEVICE";
-        public final static boolean VIDEO_SHOW_MEDIA_NOTIFICATION_DEFAULT_VALUE = true;
-        public final static boolean VIDEO_SHOW_NAVIGATION_NOTIFICATION_DEFAULT_VALUE = true;
-        public final static boolean VIDEO_SHOW_APP_BADGE_DEFAULT_VALUE = true;
+        public final static boolean VIDEO_SHOW_MEDIA_NOTIFICATION_DEFAULT_VALUE = false;
+        public final static boolean VIDEO_SHOW_NAVIGATION_NOTIFICATION_DEFAULT_VALUE = false;
+        public final static boolean VIDEO_SHOW_APP_BADGE_DEFAULT_VALUE = false;
         // Diagnostics and experimental decoder switches (OMX decoder, Android 4.0.x).
         // The two low-latency switches are harmless where unsupported: the
         // Nvidia parameters are only set when the decoder knows them.
