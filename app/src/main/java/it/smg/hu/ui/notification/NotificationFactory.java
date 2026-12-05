@@ -8,6 +8,7 @@ import android.content.Intent;
 import androidx.core.app.NotificationCompat;
 
 import it.smg.hu.R;
+import it.smg.hu.config.Settings;
 import it.smg.hu.ui.PlayerActivity;
 import it.smg.libs.aasdk.projection.IMediaStatusEvent.*;
 import it.smg.libs.aasdk.projection.INavigationStatusEvent.*;
@@ -64,7 +65,9 @@ public class NotificationFactory {
     }
 
     public void notifyStartRequest(){
-        startNotification_.show();
+        if (Settings.instance().video.showStartPopup()) {
+            startNotification_.show();
+        }
     }
 
     public void notifyNavigationEvent(TurnEvent turnEvent, DistanceEvent distanceEvent){

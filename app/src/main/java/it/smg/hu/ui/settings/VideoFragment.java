@@ -101,6 +101,9 @@ public class VideoFragment extends BaseSettingsFragment {
         CheckBox showAppBadge = view.findViewById(R.id.showAppBadge);
         initCheckBox(showAppBadge, settings.video, Settings.Video.VIDEO_SHOW_APP_BADGE, Settings.Video.VIDEO_SHOW_APP_BADGE_DEFAULT_VALUE);
 
+        CheckBox showStartPopup = view.findViewById(R.id.showStartPopup);
+        initCheckBox(showStartPopup, settings.video, Settings.Video.VIDEO_SHOW_START_POPUP, Settings.Video.VIDEO_SHOW_START_POPUP_DEFAULT_VALUE);
+
         // Diagnostics and experimental decoder options, read when a session starts.
         CheckBox statsOverlay = view.findViewById(R.id.videoStatsOverlay);
         initCheckBox(statsOverlay, settings.video, Settings.Video.VIDEO_STATS_OVERLAY, Settings.Video.VIDEO_STATS_OVERLAY_DEFAULT_VALUE);

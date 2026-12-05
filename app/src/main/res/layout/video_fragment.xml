@@ -44,6 +44,8 @@
         <CheckBox android:id="@+id/showNavigationNotification" style="@style/SettingsSwitch" android:text="@string/video_show_navigation_notification" />
         <View style="@style/SettingsDivider" android:tag="divider" />
         <CheckBox android:id="@+id/showAppBadge" style="@style/SettingsSwitch" android:text="@string/video_show_app_badge" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <CheckBox android:id="@+id/showStartPopup" style="@style/SettingsSwitch" android:text="@string/video_show_start_popup" />
     </LinearLayout>
 
     <TextView style="@style/SettingsSection" android:tag="section" android:text="@string/settings_section_diagnostics" />

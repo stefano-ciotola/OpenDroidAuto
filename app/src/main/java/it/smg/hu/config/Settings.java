@@ -259,6 +259,10 @@ public class Settings {
         public final static String VIDEO_SHOW_MEDIA_NOTIFICATION = "video_show_media_popup";
         public final static String VIDEO_SHOW_NAVIGATION_NOTIFICATION = "video_show_navigation_popup";
         public final static String VIDEO_SHOW_APP_BADGE = "video_show_badge";
+        // The "Android Auto available, tap to connect" banner at the top when a
+        // phone or box comes up in accessory mode with the app not in front.
+        // Off by default too: the session starts from the app's home screen.
+        public final static String VIDEO_SHOW_START_POPUP = "video_show_start_popup";
         public final static String VIDEO_STATS_OVERLAY = "video_stats_overlay";
         // Statistics overlay: the section its card shows (video, honda or mic),
         // whether the card is open or only the status pill shows, and the
@@ -290,6 +294,7 @@ public class Settings {
         public final static boolean VIDEO_SHOW_MEDIA_NOTIFICATION_DEFAULT_VALUE = false;
         public final static boolean VIDEO_SHOW_NAVIGATION_NOTIFICATION_DEFAULT_VALUE = false;
         public final static boolean VIDEO_SHOW_APP_BADGE_DEFAULT_VALUE = false;
+        public final static boolean VIDEO_SHOW_START_POPUP_DEFAULT_VALUE = false;
         // Diagnostics and experimental decoder switches (OMX decoder, Android 4.0.x).
         // The two low-latency switches are harmless where unsupported: the
         // Nvidia parameters are only set when the decoder knows them.
@@ -371,6 +376,10 @@ public class Settings {
         }
         public void showAppBadge(boolean value){
             set(VIDEO_SHOW_APP_BADGE, value);
+        }
+
+        public boolean showStartPopup() {
+            return get(VIDEO_SHOW_START_POPUP, VIDEO_SHOW_START_POPUP_DEFAULT_VALUE);
         }
 
         public boolean statsOverlay() {

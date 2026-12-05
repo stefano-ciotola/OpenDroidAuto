@@ -94,6 +94,7 @@
 	<string name="video_show_media_notification">Mostra la notifica multimediale quando l\'app è in background</string>
 	<string name="video_show_navigation_notification">Mostra la notifica di navigazione quando l\'app è in background</string>
 	<string name="video_show_app_badge">Mostra l\'icona dell\'app quando è in background</string>
+	<string name="video_show_start_popup">Mostra «Android Auto disponibile» in alto quando si collega il telefono o il box</string>
 	<string name="video_settings_experimental">Diagnostica e opzioni sperimentali del decoder</string>
 	<string name="video_settings_experimental_hint">Valgono dal prossimo avvio di Android Auto. Le usa solo il decoder per Android 4.0.</string>
 	<string name="video_stats_overlay">Mostra le statistiche video sopra la proiezione</string>
