@@ -1,7 +1,6 @@
 package it.smg.hu.ui;
 
 import android.os.Build;
-import android.os.Environment;
 import android.os.StatFs;
 
 import java.io.BufferedReader;
@@ -9,7 +8,6 @@ import java.io.Closeable;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -102,21 +100,8 @@ public final class SystemExport {
      * for it.
      */
     public static File stickFolder() {
-        final File base = ODALog.resolveWritableLogBaseDir(new File(Settings.instance().advanced.logDir().trim()));
-        if (base == null) {
-            return null;
-        }
-        final List<String> mounts = mountPoints();
-        if (mounts.isEmpty()) {
-            return base; // cannot tell; the space check still guards
-        }
-        final String where = mountPointOf(canonicalPath(base), mounts);
-        final File internal = Environment.getExternalStorageDirectory();
-        final String internalWhere = internal != null ? mountPointOf(canonicalPath(internal), mounts) : null;
-        if (where == null || "/".equals(where) || where.equals(internalWhere)) {
-            return null;
-        }
-        return base;
+        final File wanted = new File(Settings.instance().advanced.logDir().trim());
+        return ODALog.onRemovableVolume(wanted) ? ODALog.resolveWritableLogBaseDir(wanted) : null;
     }
 
     /** Runs the whole export on the calling thread (not the main one); stop ends it early. */
@@ -266,44 +251,15 @@ public final class SystemExport {
         return Collections.unmodifiableList(skipped_);
     }
 
-    /** The mount point holding path: the longest one that is path or one of its parents; null when none. */
+    /** The mount point holding path (ODALog.mountPointOf). */
     static String mountPointOf(String path, List<String> mountPoints) {
-        String best = null;
-        for (String point : mountPoints) {
-            final boolean holds = path.equals(point)
-                    || path.startsWith(point.endsWith("/") ? point : point + "/");
-            if (holds && (best == null || point.length() > best.length())) {
-                best = point;
-            }
-        }
-        return best;
+        return ODALog.mountPointOf(path, mountPoints);
     }
 
     private void checkStop() throws IOException {
         if (stop_.get()) {
             throw new IOException(STOPPED);
         }
-    }
-
-    /** The mount points in /proc/mounts; empty when it cannot be read. */
-    private static List<String> mountPoints() {
-        final List<String> points = new ArrayList<>();
-        BufferedReader reader = null;
-        try {
-            reader = new BufferedReader(new FileReader("/proc/mounts"));
-            String line;
-            while ((line = reader.readLine()) != null) {
-                final String[] fields = line.split(" ");
-                if (fields.length > 1) {
-                    points.add(fields[1].replace("\\040", " "));
-                }
-            }
-        } catch (IOException e) {
-            points.clear();
-        } finally {
-            closeQuietly(reader);
-        }
-        return points;
     }
 
     private static long sizeOf(String[] roots) {
@@ -343,14 +299,6 @@ public final class SystemExport {
         }
         final File listed = new File(parent.getCanonicalFile(), file.getName());
         return !listed.getCanonicalPath().equals(listed.getAbsolutePath());
-    }
-
-    private static String canonicalPath(File file) {
-        try {
-            return file.getCanonicalPath();
-        } catch (IOException e) {
-            return file.getAbsolutePath();
-        }
     }
 
     private static long freeBytes(File folder) {

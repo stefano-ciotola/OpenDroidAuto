@@ -72,7 +72,8 @@ public class Settings {
         public final static String CAR_SETTINGS_SW_BUILD_DEFAULT_VALUE = "1";
         public final static boolean CAR_SETTINGS_PLAY_MEDIA_DURING_VR_DEFAULT_VALUE = false;
         public final static boolean CAR_SETTINGS_HIDE_CLOCK_DEFAULT_VALUE = false;
-        public final static boolean CAR_SETTINGS_HIDE_HU_CLOCK_DEFAULT_VALUE = false;
+        // On in this fork: the Honda clock over the projection covered CarPlay (set up on 3 December).
+        public final static boolean CAR_SETTINGS_HIDE_HU_CLOCK_DEFAULT_VALUE = true;
         public final static boolean CAR_SETTINGS_LEFT_HAND_DRIVE_DEFAULT_VALUE = true;
 
         @Keep
@@ -298,7 +299,8 @@ public class Settings {
         // Diagnostics and experimental decoder switches (OMX decoder, Android 4.0.x).
         // The two low-latency switches are harmless where unsupported: the
         // Nvidia parameters are only set when the decoder knows them.
-        public final static boolean VIDEO_STATS_OVERLAY_DEFAULT_VALUE = false;
+        // On while the fork is being tuned in the car: the small status pill, opened by a tap.
+        public final static boolean VIDEO_STATS_OVERLAY_DEFAULT_VALUE = true;
         public final static boolean VIDEO_RECORD_STREAM_DEFAULT_VALUE = false;
         public final static boolean VIDEO_DECODER_ONE_INPUT_DEFAULT_VALUE = true;
         // All three together doubled the frames held in the decoder in the car.
@@ -674,7 +676,9 @@ public class Settings {
         public final static String ADVANCED_HONDA_RETURN_TO_PROJECTION = "hondareturntoprojection";
         public final static String ADVANCED_HONDA_BLOCK_BT_VOICE = "hondablockbtvoice";
 
-        public final static boolean ADVANCED_ENABLED_DEBUG_DEFAULT_VALUE = false;
+        // On while the fork is being tuned: each drive leaves its log on the USB stick (ODALog keeps the
+        // last few, and logs only to a USB stick, never to the head unit's own storage).
+        public final static boolean ADVANCED_ENABLED_DEBUG_DEFAULT_VALUE = true;
         public final static String ADVANCED_LOG_DIR_DEFAULT_VALUE = "/mnt/sdcard/usbdrive2/ODA-fork/";
         public final static boolean ADVANCED_ENABLE_WIFI_DEFAULT_VALUE = false;
         public final static int ADVANCED_LOG_LEVEL_DEFAULT_VALUE = ILog.DEFAULT_LOG_LEVEL;

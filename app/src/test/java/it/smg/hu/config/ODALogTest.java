@@ -68,6 +68,56 @@ public class ODALogTest {
         assertNull(ODALog.resolveWritableLogBaseDir(new File("")));
     }
 
+    @Test
+    public void pruneOldLogsKeepsTheLastDrivesWithTheirParts() throws Exception {
+        File root = createTempDir("oda_log_prune");
+        try {
+            for (int drive = 1; drive <= 14; drive++) {
+                assertTrue(new File(root, "logcat_" + (1000 + drive) + ".txt").createNewFile());
+            }
+            assertTrue(new File(root, "logcat_1001.txt.1").createNewFile());
+            assertTrue(new File(root, "logcat_1014.txt.2").createNewFile());
+            assertTrue(new File(root, "logcat.pid").createNewFile());
+            assertTrue(new File(root, "notes.txt").createNewFile());
+
+            ODALog.pruneOldLogs(root);
+
+            // 11 drives stay (the new one makes 12): 1004..1014, parts included.
+            assertFalse(new File(root, "logcat_1001.txt").exists());
+            assertFalse(new File(root, "logcat_1001.txt.1").exists());
+            assertFalse(new File(root, "logcat_1003.txt").exists());
+            assertTrue(new File(root, "logcat_1004.txt").exists());
+            assertTrue(new File(root, "logcat_1014.txt.2").exists());
+            assertTrue(new File(root, "logcat.pid").exists());
+            assertTrue(new File(root, "notes.txt").exists());
+            assertEquals(14, root.list().length);
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    @Test
+    public void pruneOldLogsLeavesFewDrivesAlone() throws Exception {
+        File root = createTempDir("oda_log_few");
+        try {
+            for (int drive = 1; drive <= 5; drive++) {
+                assertTrue(new File(root, "logcat_" + drive + ".txt").createNewFile());
+            }
+            ODALog.pruneOldLogs(root);
+            assertEquals(5, root.list().length);
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    @Test
+    public void mountPointIsTheLongestParent() {
+        final java.util.List<String> mounts = java.util.Arrays.asList("/", "/mnt/sdcard", "/mnt/sdcard/usbdrive2");
+        assertEquals("/mnt/sdcard/usbdrive2", ODALog.mountPointOf("/mnt/sdcard/usbdrive2/ODA-fork", mounts));
+        assertEquals("/mnt/sdcard", ODALog.mountPointOf("/mnt/sdcard/usbdrive20", mounts));
+        assertEquals("/", ODALog.mountPointOf("/data", mounts));
+    }
+
     private static File createTempDir(String prefix) throws Exception {
         File dir = File.createTempFile(prefix, "");
         if (!dir.delete() || !dir.mkdirs()) {

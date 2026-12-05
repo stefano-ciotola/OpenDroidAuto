@@ -252,7 +252,7 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
         lastSummary_ = StatsSummary.plain(items);
         lastVideo_ = report != null ? report : getString(R.string.video_stats_waiting);
         lastHonda_ = hondaSection(steering);
-        lastMic_ = (honda != null ? "honda audio pwr " + honda.audioPowerStatus() + "\n" : "")
+        lastMic_ = (honda != null ? "honda audio pwr " + honda.audioPowerStatus() + " | " + honda.volumeStatus() + "\n" : "")
                 + AudioStats.report() + "\n" + MicStats.report()
                 + (honda != null ? "\nhu-vr " + honda.micVrMode() : "");
 

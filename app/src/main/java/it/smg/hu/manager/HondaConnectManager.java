@@ -134,6 +134,8 @@ public class HondaConnectManager {
     private volatile boolean btVoiceControlRights_;
 
     private final Context context_;
+    // The Honda's volumes and mute, for the statistics' Audio tab (read while it is shown).
+    private final HondaVolume volume_;
     private final Settings settings_;
 
     private volatile boolean isRunning_;
@@ -209,6 +211,7 @@ public class HondaConnectManager {
     private HondaConnectManager(Context context){
         if (Log.isDebug()) Log.d(TAG, "init");
         context_ = context;
+        volume_ = new HondaVolume(context);
         clockLocation_ = new HondaClockLocation(new HondaSettingsClockStore(context, () -> {
             final StatusBarExManager statusBar = statusBarExManager_;
             if (statusBar != null) {
@@ -779,6 +782,7 @@ public class HondaConnectManager {
 
     public void endAudioBinding(){
         if (Log.isDebug()) Log.d(TAG, "endAudioBinding -> app with auth " + authType());
+        volume_.stop();
 
         inForeground_ = false;
         isRunning_ = false;
@@ -1687,6 +1691,15 @@ public class HondaConnectManager {
      * How the Honda's voice mode is used for the microphone: "off" (Android
      * Auto records it directly, the default), "bt" or "ecnc" (Avanzate › Honda).
      */
+    /**
+     * The Honda's volumes and mute ("vol 12 mute 0 mode 197 | siri 10 call 12
+     * ..."), read from its volume service; the first call starts the reading.
+     */
+    public String volumeStatus() {
+        volume_.start();
+        return volume_.status();
+    }
+
     /** The audio power key: "on", "OFF", or "?" before the first command of the session. */
     public String audioPowerStatus() {
         synchronized (headUnitLock_) {
