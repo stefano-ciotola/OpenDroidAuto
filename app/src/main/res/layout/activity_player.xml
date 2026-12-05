@@ -13,4 +13,123 @@
         android:layout_height="match_parent"
         android:layout_gravity="center" />
 
+    <!-- Statistics overlay (Settings > Video). Collapsed, a small status pill:
+         a coloured dot each for latency, decoder, Honda source and microphone.
+         Tapped, it opens a card with the sections (Video, Honda, Mic) and Save;
+         long-pressed, it moves to the next corner. Backgrounds are set in code
+         (rounded). Only the pill and the tabs take touches: the card and its
+         text let them through to the projection. -->
+    <LinearLayout
+        android:id="@+id/statsPanel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|left"
+        android:layout_margin="6dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/statsPill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:gravity="center_vertical"
+            android:longClickable="true"
+            android:minHeight="34dp"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:singleLine="true"
+            android:textColor="#FFFFFFFF"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:id="@+id/statsCard"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="vertical"
+            android:padding="6dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/statsTabVideo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:gravity="center"
+                    android:minHeight="34dp"
+                    android:minWidth="58dp"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
+                    android:text="@string/stats_tab_video"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/statsTabHonda"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="4dp"
+                    android:clickable="true"
+                    android:gravity="center"
+                    android:minHeight="34dp"
+                    android:minWidth="58dp"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
+                    android:text="@string/stats_tab_honda"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/statsTabMic"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="4dp"
+                    android:clickable="true"
+                    android:gravity="center"
+                    android:minHeight="34dp"
+                    android:minWidth="58dp"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
+                    android:text="@string/stats_tab_mic"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/statsSave"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="4dp"
+                    android:clickable="true"
+                    android:gravity="center"
+                    android:minHeight="34dp"
+                    android:minWidth="58dp"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
+                    android:text="@string/stats_tab_save"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- The open section. Not clickable: touches reach the projection. -->
+            <TextView
+                android:id="@+id/videoStats"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:clickable="false"
+                android:focusable="false"
+                android:lineSpacingExtra="1dp"
+                android:textColor="#FFFFFFFF"
+                android:textSize="11sp"
+                android:typeface="monospace" />
+        </LinearLayout>
+    </LinearLayout>
+
 </FrameLayout>

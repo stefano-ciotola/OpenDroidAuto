@@ -57,7 +57,11 @@ public class Settings {
         public final static String CAR_SETTINGS_SW_BUILD = "sw_build";
         public final static String CAR_SETTINGS_PLAY_MEDIA_DURING_VR = "play_media_during_vr";
         public final static String CAR_SETTINGS_HIDE_CLOCK = "hide_clock";
-        public final static String CAR_SETTINGS_LEFT_HAND_DRIVE = "left_drive";
+        public final static String CAR_SETTINGS_HIDE_HU_CLOCK = "hide_hu_clock";
+        // Was "left_drive", whose value reached the phone inverted (see
+        // AndroidAutoEntity.cpp): a new key, so whoever turned it off to get
+        // the layout right starts again from the default, on = driver on the left.
+        public final static String CAR_SETTINGS_LEFT_HAND_DRIVE = "driver_left";
 
         public final static String CAR_SETTINGS_HU_NAME_DEFAULT_VALUE = "Google";
         public final static String CAR_SETTINGS_MODEL_DEFAULT_VALUE = "Desktop Head Unit";
@@ -68,6 +72,8 @@ public class Settings {
         public final static String CAR_SETTINGS_SW_BUILD_DEFAULT_VALUE = "1";
         public final static boolean CAR_SETTINGS_PLAY_MEDIA_DURING_VR_DEFAULT_VALUE = false;
         public final static boolean CAR_SETTINGS_HIDE_CLOCK_DEFAULT_VALUE = false;
+        // On in this fork: the Honda clock over the projection covered CarPlay (set up on 3 December).
+        public final static boolean CAR_SETTINGS_HIDE_HU_CLOCK_DEFAULT_VALUE = true;
         public final static boolean CAR_SETTINGS_LEFT_HAND_DRIVE_DEFAULT_VALUE = true;
 
         @Keep
@@ -149,6 +155,15 @@ public class Settings {
 
         public void hideClock(boolean value){
             set(CAR_SETTINGS_HIDE_CLOCK, value);
+        }
+
+        /** Hide the clock the head unit draws over full-screen apps while projecting. */
+        public boolean hideHeadUnitClock() {
+            return get(CAR_SETTINGS_HIDE_HU_CLOCK, CAR_SETTINGS_HIDE_HU_CLOCK_DEFAULT_VALUE);
+        }
+
+        public void hideHeadUnitClock(boolean value){
+            set(CAR_SETTINGS_HIDE_HU_CLOCK, value);
         }
 
         @Keep
@@ -234,18 +249,80 @@ public class Settings {
         public final static String VIDEO_DPI = "video_dpi";
         public final static String VIDEO_MARGIN = "video_margin";
         public final static String VIDEO_NIGHT_MODE = "video_night_mode";
-        public final static String VIDEO_SHOW_MEDIA_NOTIFICATION = "video_show_media_notification";
-        public final static String VIDEO_SHOW_NAVIGATION_NOTIFICATION = "video_show_navigation_notification";
-        public final static String VIDEO_SHOW_APP_BADGE = "video_show_app_badge";
+        // The pop-ups drawn over the Honda screen while the projection is in
+        // the background: the media card, the navigation card and the app
+        // badge. Off by default in this fork: too invasive on the Jazz, and the
+        // app icon or the automatic return bring the projection back anyway.
+        // New keys (were video_show_media_notification,
+        // video_show_navigation_notification and video_show_app_badge), so a
+        // value saved under the old ones does not turn them back on; the
+        // switches under Video > In background still do.
+        public final static String VIDEO_SHOW_MEDIA_NOTIFICATION = "video_show_media_popup";
+        public final static String VIDEO_SHOW_NAVIGATION_NOTIFICATION = "video_show_navigation_popup";
+        public final static String VIDEO_SHOW_APP_BADGE = "video_show_badge";
+        // The "Android Auto available, tap to connect" banner at the top when a
+        // phone or box comes up in accessory mode with the app not in front.
+        // Off by default too: the session starts from the app's home screen.
+        public final static String VIDEO_SHOW_START_POPUP = "video_show_start_popup";
+        public final static String VIDEO_STATS_OVERLAY = "video_stats_overlay";
+        // Statistics overlay: the section its card shows (video, honda or mic),
+        // whether the card is open or only the status pill shows, and the
+        // corner it sits in (0 top left, 1 top right, 2 bottom right, 3 bottom left).
+        public final static String VIDEO_STATS_SECTION = "video_stats_section";
+        public final static String VIDEO_STATS_SECTION_DEFAULT_VALUE = "video";
+        public final static String VIDEO_STATS_EXPANDED = "video_stats_expanded";
+        public final static boolean VIDEO_STATS_EXPANDED_DEFAULT_VALUE = false;
+        public final static String VIDEO_STATS_CORNER = "video_stats_corner";
+        public final static int VIDEO_STATS_CORNER_DEFAULT_VALUE = 0;
+        public final static String VIDEO_RECORD_STREAM = "video_record_stream";
+        public final static String VIDEO_DECODER_ONE_INPUT = "video_decoder_one_input";
+        public final static String VIDEO_DECODER_NVIDIA_LOW_BUFFER = "video_decoder_nvidia_low_buffer";
+        public final static String VIDEO_DECODER_NVIDIA_NO_DPB = "video_decoder_nvidia_no_dpb";
+        public final static String VIDEO_DECODER_NVIDIA_FULL_FRAME = "video_decoder_nvidia_full_frame";
+        public final static String VIDEO_DECODER_SPS_LEVEL_31 = "video_decoder_sps_level_31";
+        public final static String VIDEO_DECODER_IDLE_PUSH = "video_decoder_idle_push";
+        public final static String VIDEO_DECODER_EARLY_RELEASE = "video_decoder_early_release";
+        public final static String VIDEO_DECODER_SOFTWARE = "video_decoder_software";
+        public final static String VIDEO_SURFACE_RGBX = "video_surface_rgbx";
+        public final static String VIDEO_DECODER_LEGACY_DROP = "video_decoder_legacy_drop";
+        public final static String VIDEO_DECODER_SPS_LOW_LATENCY = "video_decoder_sps_low_latency";
 
         public final static int VIDEO_RESOLUTION_DEFAULT_VALUE = 1; // 480p
         public final static int VIDEO_FPS_DEFAULT_VALUE = 1; // 30 fps
         public final static int VIDEO_DPI_DEFAULT_VALUE = 140;
         public final static String VIDEO_MARGIN_DEFAULT_VALUE = "0,0";
         public final static String VIDEO_NIGHT_MODE_DEFAULT_VALUE = "DEVICE";
-        public final static boolean VIDEO_SHOW_MEDIA_NOTIFICATION_DEFAULT_VALUE = true;
-        public final static boolean VIDEO_SHOW_NAVIGATION_NOTIFICATION_DEFAULT_VALUE = true;
-        public final static boolean VIDEO_SHOW_APP_BADGE_DEFAULT_VALUE = true;
+        public final static boolean VIDEO_SHOW_MEDIA_NOTIFICATION_DEFAULT_VALUE = false;
+        public final static boolean VIDEO_SHOW_NAVIGATION_NOTIFICATION_DEFAULT_VALUE = false;
+        public final static boolean VIDEO_SHOW_APP_BADGE_DEFAULT_VALUE = false;
+        public final static boolean VIDEO_SHOW_START_POPUP_DEFAULT_VALUE = false;
+        // Diagnostics and experimental decoder switches (OMX decoder, Android 4.0.x).
+        // The two low-latency switches are harmless where unsupported: the
+        // Nvidia parameters are only set when the decoder knows them.
+        // On while the fork is being tuned in the car: the small status pill, opened by a tap.
+        public final static boolean VIDEO_STATS_OVERLAY_DEFAULT_VALUE = true;
+        public final static boolean VIDEO_RECORD_STREAM_DEFAULT_VALUE = false;
+        public final static boolean VIDEO_DECODER_ONE_INPUT_DEFAULT_VALUE = true;
+        // All three together doubled the frames held in the decoder in the car.
+        public final static boolean VIDEO_DECODER_NVIDIA_LOW_BUFFER_DEFAULT_VALUE = false;
+        public final static boolean VIDEO_DECODER_NVIDIA_NO_DPB_DEFAULT_VALUE = false;
+        public final static boolean VIDEO_DECODER_NVIDIA_FULL_FRAME_DEFAULT_VALUE = false;
+        public final static boolean VIDEO_DECODER_SPS_LEVEL_31_DEFAULT_VALUE = false;
+        public final static boolean VIDEO_DECODER_IDLE_PUSH_DEFAULT_VALUE = false;
+        // From the hirneagabriel fork, where it is off by default too: on
+        // after a successful test in the car.
+        public final static boolean VIDEO_DECODER_EARLY_RELEASE_DEFAULT_VALUE = false;
+        // On since the bench of 3 December: 28 ms instead of up to 1.2 s on a
+        // still screen. Falls back to the Nvidia decoder when the processor
+        // cannot keep up (OMXVideoOutput).
+        public final static boolean VIDEO_DECODER_SOFTWARE_DEFAULT_VALUE = true;
+        // A SurfaceView's buffers are RGB 565 by default on this Android:
+        // gradients in bands. Test switch, read when the player opens.
+        public final static boolean VIDEO_SURFACE_RGBX_DEFAULT_VALUE = false;
+        public final static boolean VIDEO_DECODER_LEGACY_DROP_DEFAULT_VALUE = false;
+        // Declares "no frame reordering" in the SPS so the Tegra decoder stops
+        // holding 4-5 decoded frames back before showing them.
+        public final static boolean VIDEO_DECODER_SPS_LOW_LATENCY_DEFAULT_VALUE = true;
 
         public int resolution(){
             return SP.getInt(VIDEO_RESOLUTION,VIDEO_RESOLUTION_DEFAULT_VALUE);
@@ -301,6 +378,95 @@ public class Settings {
         }
         public void showAppBadge(boolean value){
             set(VIDEO_SHOW_APP_BADGE, value);
+        }
+
+        public boolean showStartPopup() {
+            return get(VIDEO_SHOW_START_POPUP, VIDEO_SHOW_START_POPUP_DEFAULT_VALUE);
+        }
+
+        public boolean statsOverlay() {
+            return get(VIDEO_STATS_OVERLAY, VIDEO_STATS_OVERLAY_DEFAULT_VALUE);
+        }
+        public void statsOverlay(boolean value){
+            set(VIDEO_STATS_OVERLAY, value);
+        }
+
+        public String statsSection() {
+            return get(VIDEO_STATS_SECTION, VIDEO_STATS_SECTION_DEFAULT_VALUE);
+        }
+        public void statsSection(String value){
+            set(VIDEO_STATS_SECTION, value);
+        }
+
+        public boolean statsExpanded() {
+            return get(VIDEO_STATS_EXPANDED, VIDEO_STATS_EXPANDED_DEFAULT_VALUE);
+        }
+        public void statsExpanded(boolean value){
+            set(VIDEO_STATS_EXPANDED, value);
+        }
+
+        public int statsCorner() {
+            return get(VIDEO_STATS_CORNER, VIDEO_STATS_CORNER_DEFAULT_VALUE);
+        }
+        public void statsCorner(int value){
+            set(VIDEO_STATS_CORNER, value);
+        }
+
+        public boolean recordStream() {
+            return get(VIDEO_RECORD_STREAM, VIDEO_RECORD_STREAM_DEFAULT_VALUE);
+        }
+
+        public boolean decoderOneInput() {
+            return get(VIDEO_DECODER_ONE_INPUT, VIDEO_DECODER_ONE_INPUT_DEFAULT_VALUE);
+        }
+        public void decoderOneInput(boolean value){
+            set(VIDEO_DECODER_ONE_INPUT, value);
+        }
+
+        public boolean decoderNvidiaLowBuffer() {
+            return get(VIDEO_DECODER_NVIDIA_LOW_BUFFER, VIDEO_DECODER_NVIDIA_LOW_BUFFER_DEFAULT_VALUE);
+        }
+
+        public boolean decoderNvidiaNoDpb() {
+            return get(VIDEO_DECODER_NVIDIA_NO_DPB, VIDEO_DECODER_NVIDIA_NO_DPB_DEFAULT_VALUE);
+        }
+
+        public boolean decoderNvidiaFullFrame() {
+            return get(VIDEO_DECODER_NVIDIA_FULL_FRAME, VIDEO_DECODER_NVIDIA_FULL_FRAME_DEFAULT_VALUE);
+        }
+
+        public boolean decoderSpsLevel31() {
+            return get(VIDEO_DECODER_SPS_LEVEL_31, VIDEO_DECODER_SPS_LEVEL_31_DEFAULT_VALUE);
+        }
+
+        public boolean decoderIdlePush() {
+            return get(VIDEO_DECODER_IDLE_PUSH, VIDEO_DECODER_IDLE_PUSH_DEFAULT_VALUE);
+        }
+
+        public boolean decoderEarlyRelease() {
+            return get(VIDEO_DECODER_EARLY_RELEASE, VIDEO_DECODER_EARLY_RELEASE_DEFAULT_VALUE);
+        }
+
+        public boolean decoderSoftware() {
+            return get(VIDEO_DECODER_SOFTWARE, VIDEO_DECODER_SOFTWARE_DEFAULT_VALUE);
+        }
+
+        public boolean surfaceRgbx() {
+            return get(VIDEO_SURFACE_RGBX, VIDEO_SURFACE_RGBX_DEFAULT_VALUE);
+        }
+
+        public boolean decoderLegacyDrop() {
+            return get(VIDEO_DECODER_LEGACY_DROP, VIDEO_DECODER_LEGACY_DROP_DEFAULT_VALUE);
+        }
+        public void decoderLegacyDrop(boolean value){
+            set(VIDEO_DECODER_LEGACY_DROP, value);
+        }
+
+        public boolean decoderSpsLowLatency() {
+            return get(VIDEO_DECODER_SPS_LOW_LATENCY, VIDEO_DECODER_SPS_LOW_LATENCY_DEFAULT_VALUE);
+        }
+        public void decoderSpsLowLatency(boolean value){
+            set(VIDEO_DECODER_SPS_LOW_LATENCY, value);
         }
     }
 
@@ -497,24 +663,38 @@ public class Settings {
         public final static String ADVANCED_LOG_PROTOCOL = "logProtocol";
         public final static String ADVANCED_THREADS_NUM = "threads";
         public final static String ADVANCED_ENABLE_HONDA_INTEGRATION = "enablehondaintegration";
-        public final static String ADVANCED_ENABLE_HONDA_MIC_VR = "enablehondamicvr";
+        // Was "enablehondamicvr", on by default: renamed so that every install
+        // starts with it off (hirneagabriel fork, 2.6.9).
+        public final static String ADVANCED_ENABLE_HONDA_MIC_VR = "carvoicemode";
         public final static String ADVANCED_USE_BT_MIC_VR = "usebtmicvr";
         public final static String ADVANCED_ENABLE_HONDA_IMID = "enablehondaimid";
         public final static String ADVANCED_SW_MODE = "swmode";
         public final static String ADVANCED_MODEMGRAUDIOVIDEO_IDX = "modemgraudiovideoidx";
         public final static String ADVANCED_MODEMGRVIDEO_IDX = "modemgrvideoidx";
         public final static String ADVANCED_SW_IDX = "steeringwheelidx";
+        public final static String ADVANCED_HONDA_KEEP_SOURCE = "hondakeepsourceonscreen";
+        public final static String ADVANCED_HONDA_RETURN_TO_PROJECTION = "hondareturntoprojection";
+        public final static String ADVANCED_HONDA_BLOCK_BT_VOICE = "hondablockbtvoice";
 
-        public final static boolean ADVANCED_ENABLED_DEBUG_DEFAULT_VALUE = false;
-        public final static String ADVANCED_LOG_DIR_DEFAULT_VALUE = "/mnt/sdcard/usbdrive2/ODA/";
+        // On while the fork is being tuned: each drive leaves its log on the USB stick (ODALog keeps the
+        // last few, and logs only to a USB stick, never to the head unit's own storage).
+        public final static boolean ADVANCED_ENABLED_DEBUG_DEFAULT_VALUE = true;
+        public final static String ADVANCED_LOG_DIR_DEFAULT_VALUE = "/mnt/sdcard/usbdrive2/ODA-fork/";
         public final static boolean ADVANCED_ENABLE_WIFI_DEFAULT_VALUE = false;
         public final static int ADVANCED_LOG_LEVEL_DEFAULT_VALUE = ILog.DEFAULT_LOG_LEVEL;
         public final static boolean ADVANCED_LOG_PROTOCOL_DEFAULT_VALUE = false;
         public final static int ADVANCED_THREADS_NUM_DEFAULT_VALUE = 4;
         public final static boolean ADVANCED_ENABLE_HONDA_INTEGRATION_DEFAULT_VALUE = true;
-        public final static boolean ADVANCED_ENABLE_HONDA_MIC_VR_DEFAULT_VALUE = true;
+        // Off: the head unit's voice mode takes the microphone and Android Auto
+        // hears silence (measured on a Civic with the same unit by the
+        // hirneagabriel fork); it also requests channel 133 (VoiceTag), which
+        // the vieiraEverton fork found to block the microphone driver.
+        public final static boolean ADVANCED_ENABLE_HONDA_MIC_VR_DEFAULT_VALUE = false;
         public final static boolean ADVANCED_USE_BT_MIC_VR_DEFAULT_VALUE = false;
         public final static boolean ADVANCED_ENABLE_HONDA_IMID_DEFAULT_VALUE = false;
+        public final static boolean ADVANCED_HONDA_KEEP_SOURCE_DEFAULT_VALUE = true;
+        public final static boolean ADVANCED_HONDA_RETURN_TO_PROJECTION_DEFAULT_VALUE = true;
+        public final static boolean ADVANCED_HONDA_BLOCK_BT_VOICE_DEFAULT_VALUE = false;
         public final static String ADVANCED_SW_MODE_DEFAULT_VALUE = "SW SERVICE";
         public final static int ADVANCED_MODEMGRAUDIOVIDEO_IDX_DEFAULT_VALUE = 197; // 223 appmode, 220 appmodepic, 213 3rd party, 214 3rd party pic, 197 bt, 92 cam, 98 cd, 196 dab, 216 hdmi, 201 ipod, 222 mirrolink, 221 mirrorlink pic, 255 off, 87 phone, 198 tel rcv, 199 usb audio, 133 voicetag, 136 siri, 96 radio
         public final static int ADVANCED_MODEMGRVIDEO_IDX_DEFAULT_VALUE = 133; // 223 appmode, 220 appmodepic, 213 3rd party, 214 3rd party pic, 197 bt, 92 cam, 98 cd, 196 dab, 216 hdmi, 201 ipod, 222 mirrolink, 221 mirrorlink pic, 255 off, 87 phone, 198 tel rcv, 199 usb audio, 133 voicetag, 136 siri, 96 radio
@@ -590,6 +770,27 @@ public class Settings {
             return SP.getBoolean(ADVANCED_USE_BT_MIC_VR, ADVANCED_USE_BT_MIC_VR_DEFAULT_VALUE);
         }
 
+        /**
+         * While the projection is on screen it is the head unit's audio
+         * source, even with the media paused or the radio on before, so the
+         * steering wheel keys reach it: the head unit delivers them to the
+         * current source. Off: the projection takes the source only while its
+         * media plays.
+         */
+        public boolean keepSourceOnScreen() {
+            return SP.getBoolean(ADVANCED_HONDA_KEEP_SOURCE, ADVANCED_HONDA_KEEP_SOURCE_DEFAULT_VALUE);
+        }
+
+        /** Bring the projection back after a call, the reverse camera, Siri or the Honda voice commands. */
+        public boolean returnToProjection() {
+            return SP.getBoolean(ADVANCED_HONDA_RETURN_TO_PROJECTION, ADVANCED_HONDA_RETURN_TO_PROJECTION_DEFAULT_VALUE);
+        }
+
+        /** Experimental: hold the Bluetooth voice control rights while the projection is on screen. */
+        public boolean blockHondaBtVoice() {
+            return SP.getBoolean(ADVANCED_HONDA_BLOCK_BT_VOICE, ADVANCED_HONDA_BLOCK_BT_VOICE_DEFAULT_VALUE);
+        }
+
         public void useBtMicVr(boolean enabled) {
             SP.edit().putBoolean(ADVANCED_USE_BT_MIC_VR, enabled).apply();
         }
@@ -638,7 +839,18 @@ public class Settings {
 
     public class Appearance extends Base {
         public static final String DARK_THEME = "darkTheme";
-        public static final boolean DARK_THEME_DEFAULT_VALUE = false;
+        public static final boolean DARK_THEME_DEFAULT_VALUE = true;
+        /** App language: "it", "en", "pt" or AppLocale.SYSTEM. */
+        public static final String LANGUAGE = "language";
+        public static final String LANGUAGE_DEFAULT_VALUE = "it";
+
+        public String language() {
+            return get(LANGUAGE, LANGUAGE_DEFAULT_VALUE);
+        }
+
+        public void language(String value) {
+            set(LANGUAGE, value);
+        }
 
         public boolean darkTheme() {
             return get(DARK_THEME, DARK_THEME_DEFAULT_VALUE);

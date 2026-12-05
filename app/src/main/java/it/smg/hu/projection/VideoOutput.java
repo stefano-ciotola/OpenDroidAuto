@@ -11,6 +11,54 @@ public abstract class VideoOutput extends it.smg.libs.aasdk.projection.VideoOutp
 
     protected SurfaceView surfaceView_;
 
+    /** The output of the running session, for the statistics overlay. */
+    private static volatile VideoOutput active_;
+    private static volatile Runnable restartRequester_;
+
+    /**
+     * Set by the service: restarts the video, focus released and gained
+     * again, as when the projection comes back to the front. The phone or
+     * box then sends the stream again from a keyframe.
+     */
+    public static void setRestartRequester(Runnable requester) {
+        restartRequester_ = requester;
+    }
+
+    protected static void requestRestart() {
+        final Runnable requester = restartRequester_;
+        if (requester != null) {
+            requester.run();
+        }
+    }
+
+    /**
+     * Statistics of the running video output, or null when there is none or it
+     * does not collect any. Cheap and non-blocking, safe on the UI thread.
+     */
+    public static String activeStatsReport() {
+        VideoOutput output = active_;
+        return output == null ? null : output.statsReport();
+    }
+
+    /** True while a projection session has a video output running. */
+    public static boolean sessionActive() {
+        return active_ != null;
+    }
+
+    protected static void setActive(VideoOutput output) {
+        active_ = output;
+    }
+
+    protected static void clearActive(VideoOutput output) {
+        if (active_ == output) {
+            active_ = null;
+        }
+    }
+
+    protected String statsReport() {
+        return null;
+    }
+
     public VideoOutput(SurfaceView surfaceView){
         surfaceView_ = surfaceView;
 

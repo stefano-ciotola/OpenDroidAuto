@@ -8,6 +8,11 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import it.smg.libs.common.ILog;
 
@@ -15,6 +20,19 @@ public class ODALog implements ILog {
 
     private static final String PACKAGE_NAME = "it.smg.hu";
     private static final String TAG = "ODALog";
+    /**
+     * The log goes only to a USB stick, never to the head unit's own storage
+     * (where the stick's mount point is an empty folder when the stick is
+     * out); each drive is one file, cut at 4 MB with 4 older parts kept (at
+     * most 20 MB a drive), and the last KEEP_LOGS drives are kept.
+     */
+    private static final int KEEP_LOGS = 12;
+    private static final String ROTATION = " -r 4096 -n 4";
+    private static final Pattern LOG_FILE = Pattern.compile("logcat_(\\d+)\\.txt(\\.\\d+)?");
+    /** The stick can mount after the app starts (at the car's start): looked for again for three minutes. */
+    private static final long STICK_RETRY_MS = 10000;
+    private static final int STICK_RETRIES = 18;
+    private Thread stickWaiter_;
 
     private final Settings settings_;
     private Process logProcess_;
@@ -70,9 +88,13 @@ public class ODALog implements ILog {
                 v_(TAG, "external storage writable");
                 String extStoragePath = settings_.advanced.logDir();
 
-                if (!extStoragePath.trim().isEmpty()) {
-                    File extStorageDir = new File(extStoragePath);
-                    if (extStorageDir.exists()){
+                if (extStoragePath != null && !extStoragePath.trim().isEmpty()) {
+                    final File wanted = new File(extStoragePath.trim());
+                    File extStorageDir = onRemovableVolume(wanted) ? resolveWritableLogBaseDir(wanted) : null;
+                    if (extStorageDir == null) {
+                        waitForStick();
+                    }
+                    if (extStorageDir != null) {
                         File logDirectory = new File(extStorageDir, "logs");
                         File logFile = new File(logDirectory, "logcat_" + System.currentTimeMillis() + ".txt");
 
@@ -93,6 +115,7 @@ public class ODALog implements ILog {
                         // video and stutter audio. Reap the previous one first.
                         File pidFile = new File(logDirectory, "logcat.pid");
                         killLeakedLogProcess(pidFile);
+                        pruneOldLogs(logDirectory);
 
                         // clear the previous logcat and then write the new one to the file
                         try {
@@ -106,7 +129,7 @@ public class ODALog implements ILog {
                             // would empty the file, and it would also drop the
                             // DEBUG/ActivityManager/AudioFlinger lines that make
                             // native crashes and ANRs diagnosable in the first place.
-                            String cmd = "logcat -v threadtime -f " + logFile + " " + PACKAGE_NAME + ":V";
+                            String cmd = "logcat -v threadtime -f " + logFile + ROTATION + " " + PACKAGE_NAME + ":V";
                             // Record the child's pid so the next launch can reap it:
                             // "exec" makes logcat inherit the shell's pid, so the value
                             // written by "$$" stays valid for the logcat itself.
@@ -127,6 +150,8 @@ public class ODALog implements ILog {
                         } catch (InterruptedException ignored) {
                             _deInit();
                         }
+                    } else {
+                        w_(TAG, "log base directory unavailable: " + extStoragePath);
                     }
                 }
             } else if (isExternalStorageReadable()) {
@@ -135,6 +160,154 @@ public class ODALog implements ILog {
                 w_(TAG, "log storage not accessible");
             }
         }
+    }
+
+    /**
+     * Looks for the stick again every STICK_RETRY_MS, STICK_RETRIES times,
+     * and starts the log when it is there (and the log is still wanted).
+     */
+    private synchronized void waitForStick() {
+        if (stickWaiter_ != null && stickWaiter_.isAlive()) {
+            return;
+        }
+        stickWaiter_ = new Thread(() -> {
+            for (int i = 0; i < STICK_RETRIES; i++) {
+                try {
+                    Thread.sleep(STICK_RETRY_MS);
+                } catch (InterruptedException e) {
+                    return;
+                }
+                if (logProcess_ != null || !settings_.advanced.enabledDebug()) {
+                    return;
+                }
+                final String path = settings_.advanced.logDir();
+                if (path != null && !path.trim().isEmpty() && onRemovableVolume(new File(path.trim()))) {
+                    initProcessLog();
+                    return;
+                }
+            }
+        }, "ODA-log-stick");
+        stickWaiter_.setDaemon(true);
+        stickWaiter_.start();
+    }
+
+    /** Deletes the oldest drives' logs, keeping the last KEEP_LOGS - 1 (the new one makes KEEP_LOGS). */
+    static void pruneOldLogs(File logDirectory) {
+        final String[] names = logDirectory.list();
+        if (names == null) {
+            return;
+        }
+        final List<Long> drives = new ArrayList<>();
+        for (String name : names) {
+            final Matcher matcher = LOG_FILE.matcher(name);
+            if (matcher.matches()) {
+                final Long drive = Long.valueOf(matcher.group(1));
+                if (!drives.contains(drive)) {
+                    drives.add(drive);
+                }
+            }
+        }
+        if (drives.size() < KEEP_LOGS) {
+            return;
+        }
+        Collections.sort(drives, Collections.reverseOrder());
+        final List<Long> old = drives.subList(KEEP_LOGS - 1, drives.size());
+        for (String name : names) {
+            final Matcher matcher = LOG_FILE.matcher(name);
+            if (matcher.matches() && old.contains(Long.valueOf(matcher.group(1)))) {
+                new File(logDirectory, name).delete();
+            }
+        }
+    }
+
+    /**
+     * Whether path (or the nearest folder above it that exists) is on a
+     * volume of its own, a USB stick, rather than on the head unit's own
+     * storage: its mount point in /proc/mounts is neither "/" nor the one of
+     * Environment.getExternalStorageDirectory(). True when that cannot be
+     * read, as before.
+     */
+    public static boolean onRemovableVolume(File path) {
+        final List<String> mounts = mountPoints();
+        if (mounts.isEmpty()) {
+            return true;
+        }
+        File existing = path;
+        while (existing != null && !existing.exists()) {
+            existing = existing.getParentFile();
+        }
+        if (existing == null) {
+            return false;
+        }
+        final String where = mountPointOf(canonicalPath(existing), mounts);
+        final File internal = Environment.getExternalStorageDirectory();
+        final String internalWhere = internal != null ? mountPointOf(canonicalPath(internal), mounts) : null;
+        return where != null && !"/".equals(where) && !where.equals(internalWhere);
+    }
+
+    /** The mount point holding path: the longest one that is path or one of its parents; null when none. */
+    public static String mountPointOf(String path, List<String> mountPoints) {
+        String best = null;
+        for (String point : mountPoints) {
+            final boolean holds = path.equals(point)
+                    || path.startsWith(point.endsWith("/") ? point : point + "/");
+            if (holds && (best == null || point.length() > best.length())) {
+                best = point;
+            }
+        }
+        return best;
+    }
+
+    /** The mount points in /proc/mounts; empty when it cannot be read. */
+    private static List<String> mountPoints() {
+        final List<String> points = new ArrayList<>();
+        BufferedReader reader = null;
+        try {
+            reader = new BufferedReader(new FileReader("/proc/mounts"));
+            String line;
+            while ((line = reader.readLine()) != null) {
+                final String[] fields = line.split(" ");
+                if (fields.length > 1) {
+                    points.add(fields[1].replace("\\040", " "));
+                }
+            }
+        } catch (IOException e) {
+            points.clear();
+        } finally {
+            if (reader != null) {
+                try {
+                    reader.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+        return points;
+    }
+
+    private static String canonicalPath(File file) {
+        try {
+            return file.getCanonicalPath();
+        } catch (IOException e) {
+            return file.getAbsolutePath();
+        }
+    }
+
+    public static File resolveWritableLogBaseDir(File extStorageDir) {
+        if (extStorageDir == null) {
+            return null;
+        }
+        if (extStorageDir.isDirectory()) {
+            return extStorageDir;
+        }
+        if (extStorageDir.exists()) {
+            return null;
+        }
+        // Create only a missing leaf folder (e.g. ODA/ on a mounted USB drive) without fabricating an unmounted mountpoint.
+        File parent = extStorageDir.getParentFile();
+        if (parent != null && parent.isDirectory() && extStorageDir.mkdir()) {
+            return extStorageDir;
+        }
+        return null;
     }
 
     /**

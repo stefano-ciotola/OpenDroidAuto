@@ -3,6 +3,7 @@ package it.smg.hu.projection;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
+import android.os.Process;
 
 import java.nio.ByteBuffer;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -39,6 +40,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
         running_ = new AtomicBoolean(false);
 
         queue_ = new ArrayBlockingQueue<>(32);
+        AudioStats.configure(name, sampleRate, channelConfig, sampleSize, streamType);
     }
 
     private static int channels2num(int channels){
@@ -80,19 +82,22 @@ public class AudioCodec implements IAudioCodec, Runnable {
         final byte[] data = new byte[size];
         source.get(data);
 
-        if (!queue_.offer(data)) {
+        final boolean dropped = !queue_.offer(data);
+        if (dropped) {
             queue_.poll();
             queue_.offer(data);
         }
+        AudioStats.onPacket(name_, data, dropped);
     }
 
     @Override
-    public void start() {
+    public synchronized void start() {
         if (Log.isInfo()) Log.i(TAG, "Start");
 
         if (running_.getAndSet(true)) {
             return;
         }
+        AudioStats.onStart(name_);
         Thread codecThread = new Thread(this);
         codecThread.setName(name_);
         // Published before start() so the new thread's own identity check passes.
@@ -101,28 +106,28 @@ public class AudioCodec implements IAudioCodec, Runnable {
     }
 
     @Override
-    public void stop() {
+    public synchronized void stop() {
         if (Log.isInfo()) Log.i(TAG, "Stop");
-        if (running_.get()) {
-            running_.set(false);
+        running_.set(false);
+        AudioStats.onStop(name_);
 
-            Thread codecThread = codecThread_;
-            // Cleared before joining, so a thread still blocked inside
-            // AudioTrack.write() sees it has been superseded and bails out on its
-            // own once the write returns, even if the join below times out.
-            codecThread_ = null;
-            if (codecThread != null){
-                try {
-                    codecThread.join(1000);
-                    if (Log.isDebug()) Log.d(TAG + "_" + name_, "thread joined");
-                } catch (InterruptedException ignored) {
-                    Thread.currentThread().interrupt();
-                }
+        Thread codecThread = codecThread_;
+        // Cleared before joining, so a thread still blocked inside
+        // AudioTrack.write() sees it has been superseded and bails out on its
+        // own once the write returns, even if the join below times out.
+        codecThread_ = null;
+        if (codecThread != null){
+            codecThread.interrupt();
+            try {
+                codecThread.join(1000);
+                if (Log.isDebug()) Log.d(TAG + "_" + name_, "thread joined");
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
             }
-
-            queue_.clear();
-            if (Log.isDebug()) Log.d(TAG, "queue empty");
         }
+
+        queue_.clear();
+        if (Log.isDebug()) Log.d(TAG, "queue empty");
     }
 
     @Override
@@ -135,19 +140,41 @@ public class AudioCodec implements IAudioCodec, Runnable {
         // a playback thread that outlived its stop() (the join below is bounded)
         // could release the track a freshly started thread was already writing to.
         final Thread self = Thread.currentThread();
+        // Feeding the AudioTrack late is an audible gap; run like the
+        // framework's own audio threads (from josepabulo/OpenDroidAuto).
+        try {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
+        } catch (RuntimeException e) {
+            if (Log.isWarn()) Log.w(TAG, "audio thread priority not changed", e);
+        }
         AudioTrack audioTrack;
         try {
             int bufferSize = AudioTrack.getMinBufferSize(sampleRate_, channels2num(channelConfig_), sampleSizeFromInt(sampleSize_));
             if (bufferSize <= 0) {
                 Log.e(TAG, "Invalid AudioTrack buffer size " + bufferSize);
-                running_.set(false);
+                AudioStats.onTrackFailed(name_, "buffer " + bufferSize);
+                if (codecThread_ == self) {
+                    running_.set(false);
+                }
                 return;
             }
             if (Log.isInfo()) Log.i(TAG, "Buffer size " + bufferSize + "*3");
             audioTrack = new AudioTrack(streamType_, sampleRate_, channels2num(channelConfig_), sampleSizeFromInt(sampleSize_), bufferSize * 3, AudioTrack.MODE_STREAM);
+            if (audioTrack.getState() != AudioTrack.STATE_INITIALIZED) {
+                Log.e(TAG, "AudioTrack not initialized (state=" + audioTrack.getState() + ")");
+                AudioStats.onTrackFailed(name_, "state " + audioTrack.getState());
+                audioTrack.release();
+                if (codecThread_ == self) {
+                    running_.set(false);
+                }
+                return;
+            }
         } catch (Exception e) {
             Log.e(TAG, "error in audiotrack creation", e);
-            running_.set(false);
+            AudioStats.onTrackFailed(name_, "create " + e.getClass().getSimpleName());
+            if (codecThread_ == self) {
+                running_.set(false);
+            }
             return;
         }
 
@@ -169,13 +196,29 @@ public class AudioCodec implements IAudioCodec, Runnable {
                     break;
                 }
                 if (data != null){
-                    audioTrack.write(data, 0, data.length);
+                    int written = audioTrack.write(data, 0, data.length);
+                    if (written < 0) {
+                        Log.e(TAG, "AudioTrack.write failed: " + written);
+                        AudioStats.onWriteError(name_, written);
+                        if (codecThread_ == self) {
+                            running_.set(false);
+                        }
+                        break;
+                    }
                 }
+            }
+        } catch (RuntimeException e) {
+            Log.e(TAG, "error in audiotrack playback", e);
+            AudioStats.onTrackFailed(name_, "play " + e.getClass().getSimpleName());
+            if (codecThread_ == self) {
+                running_.set(false);
             }
         } finally {
             if (Log.isInfo()) Log.i(TAG, "stop audiotrack");
             try {
                 if (audioTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) {
+                    // flush() is a no-op while playing; pause before flushing pending PCM frames.
+                    audioTrack.pause();
                     audioTrack.flush();
                     audioTrack.stop();
                 }
