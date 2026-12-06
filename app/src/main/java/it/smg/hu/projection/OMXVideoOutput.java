@@ -148,7 +148,16 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
     }
 
     private int decoderOptions() {
+        activePreset_ = it.smg.hu.config.VideoPresets.currentId(settings_);
         return decoderOptions(settings_);
+    }
+
+    // The video preset the running decoder was started with, for the statistics.
+    private static volatile String activePreset_ = "-";
+
+    /** The letter of the video preset the decoder started with ("-": none matched). */
+    public static String activePreset() {
+        return activePreset_;
     }
 
     /** The software decoder could not keep up in this run of the app: Nvidia since (overlay summary). */

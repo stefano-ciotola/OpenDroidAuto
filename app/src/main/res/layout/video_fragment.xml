@@ -36,6 +36,13 @@
         </LinearLayout>
     </LinearLayout>
 
+    <TextView style="@style/SettingsSection" android:tag="section" android:text="@string/settings_section_video_presets" />
+
+    <!-- The preset rows are added by VideoFragment, one per VideoPresets.ALL. -->
+    <LinearLayout android:id="@+id/videoPresets" style="@style/SettingsGroup" android:tag="group">
+        <TextView style="@style/SettingsHint" android:tag="hint" android:text="@string/video_presets_hint" />
+    </LinearLayout>
+
     <TextView style="@style/SettingsSection" android:tag="section" android:text="@string/settings_section_background" />
 
     <LinearLayout style="@style/SettingsGroup" android:tag="group">

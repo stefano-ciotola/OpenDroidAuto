@@ -250,7 +250,8 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
         statsPill_.setText(pillText(items, statsExpanded_));
 
         lastSummary_ = StatsSummary.plain(items);
-        lastVideo_ = report != null ? report : getString(R.string.video_stats_waiting);
+        lastVideo_ = "preset " + OMXVideoOutput.activePreset() + "\n"
+                + (report != null ? report : getString(R.string.video_stats_waiting));
         lastHonda_ = hondaSection(steering);
         lastMic_ = (honda != null ? "honda audio pwr " + honda.audioPowerStatus() + " | " + honda.volumeStatus() + "\n" : "")
                 + AudioStats.report() + "\n" + MicStats.report()
@@ -314,7 +315,7 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
     // Every section in one text file (StatsSnapshot), written off the main thread.
     private void saveStats() {
         renderStats();
-        final String content = "ODA Fork " + versionName() + " - "
+        final String content = "JazzPlay " + versionName() + " - "
                 + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()) + "\n"
                 + lastSummary_ + "\n\n== Video ==\n" + lastVideo_
                 + "\n\n== Honda ==\n" + lastHonda_

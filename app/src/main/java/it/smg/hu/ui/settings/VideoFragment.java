@@ -24,6 +24,24 @@ public class VideoFragment extends BaseSettingsFragment {
 
     private static final String TAG = "VideoFragment";
 
+    // id, key, default of every switch a video preset sets (VideoPresets.KEYS).
+    private static final Object[][] DECODER_SWITCHES = {
+            {R.id.videoDecoderSoftware, Settings.Video.VIDEO_DECODER_SOFTWARE, Settings.Video.VIDEO_DECODER_SOFTWARE_DEFAULT_VALUE},
+            {R.id.videoDecoderOneInput, Settings.Video.VIDEO_DECODER_ONE_INPUT, Settings.Video.VIDEO_DECODER_ONE_INPUT_DEFAULT_VALUE},
+            {R.id.videoDecoderSpsLowLatency, Settings.Video.VIDEO_DECODER_SPS_LOW_LATENCY, Settings.Video.VIDEO_DECODER_SPS_LOW_LATENCY_DEFAULT_VALUE},
+            {R.id.videoDecoderSpsLevel31, Settings.Video.VIDEO_DECODER_SPS_LEVEL_31, Settings.Video.VIDEO_DECODER_SPS_LEVEL_31_DEFAULT_VALUE},
+            {R.id.videoSurfaceRgbx, Settings.Video.VIDEO_SURFACE_RGBX, Settings.Video.VIDEO_SURFACE_RGBX_DEFAULT_VALUE},
+            {R.id.videoDecoderEarlyRelease, Settings.Video.VIDEO_DECODER_EARLY_RELEASE, Settings.Video.VIDEO_DECODER_EARLY_RELEASE_DEFAULT_VALUE},
+            {R.id.videoDecoderIdlePush, Settings.Video.VIDEO_DECODER_IDLE_PUSH, Settings.Video.VIDEO_DECODER_IDLE_PUSH_DEFAULT_VALUE},
+            {R.id.videoDecoderNvidiaLowBuffer, Settings.Video.VIDEO_DECODER_NVIDIA_LOW_BUFFER, Settings.Video.VIDEO_DECODER_NVIDIA_LOW_BUFFER_DEFAULT_VALUE},
+            {R.id.videoDecoderNvidiaNoDpb, Settings.Video.VIDEO_DECODER_NVIDIA_NO_DPB, Settings.Video.VIDEO_DECODER_NVIDIA_NO_DPB_DEFAULT_VALUE},
+            {R.id.videoDecoderNvidiaFullFrame, Settings.Video.VIDEO_DECODER_NVIDIA_FULL_FRAME, Settings.Video.VIDEO_DECODER_NVIDIA_FULL_FRAME_DEFAULT_VALUE},
+            {R.id.videoDecoderLegacyDrop, Settings.Video.VIDEO_DECODER_LEGACY_DROP, Settings.Video.VIDEO_DECODER_LEGACY_DROP_DEFAULT_VALUE},
+    };
+
+    private View root_;
+    private final java.util.List<CheckBox> presetRows_ = new java.util.ArrayList<>();
+
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.video_fragment, container, false);
@@ -34,7 +52,8 @@ public class VideoFragment extends BaseSettingsFragment {
         initSpinner(resolution, R.array.video_resolution_labels, R.array.video_resolution_values, settings.video, Settings.Video.VIDEO_RESOLUTION, Settings.Video.VIDEO_RESOLUTION_DEFAULT_VALUE);
 
         Spinner fps = view.findViewById(R.id.video_fps);
-        initSpinner(fps, R.array.video_fps_labels, R.array.video_fps_values, settings.video, Settings.Video.VIDEO_FPS, Settings.Video.VIDEO_FPS_DEFAULT_VALUE);
+        initSpinner(fps, R.array.video_fps_labels, R.array.video_fps_values, settings.video, Settings.Video.VIDEO_FPS,
+                Settings.Video.VIDEO_FPS_DEFAULT_VALUE, this::refreshPresets);
 
         EditText dpi = view.findViewById(R.id.video_dpi);
         initEditText(dpi, settings.video, Settings.Video.VIDEO_DPI, Settings.Video.VIDEO_DPI_DEFAULT_VALUE);
@@ -114,35 +133,14 @@ public class VideoFragment extends BaseSettingsFragment {
         view.findViewById(R.id.videoBenchCompare).setOnClickListener(v -> startBench(it.smg.hu.ui.BenchActivity.SOURCE_COMPARE));
         view.findViewById(R.id.systemExport).setOnClickListener(v -> startSystemExport());
 
-        CheckBox decoderOneInput = view.findViewById(R.id.videoDecoderOneInput);
-        initCheckBox(decoderOneInput, settings.video, Settings.Video.VIDEO_DECODER_ONE_INPUT, Settings.Video.VIDEO_DECODER_ONE_INPUT_DEFAULT_VALUE);
+        // The decoder switches: a change by hand also updates which preset is lit.
+        for (Object[] row : DECODER_SWITCHES) {
+            CheckBox box = view.findViewById((Integer) row[0]);
+            initCheckBox(box, settings.video, (String) row[1], (Boolean) row[2], this::refreshPresets);
+        }
 
-        CheckBox decoderSpsLowLatency = view.findViewById(R.id.videoDecoderSpsLowLatency);
-        initCheckBox(decoderSpsLowLatency, settings.video, Settings.Video.VIDEO_DECODER_SPS_LOW_LATENCY, Settings.Video.VIDEO_DECODER_SPS_LOW_LATENCY_DEFAULT_VALUE);
-
-        CheckBox decoderSpsLevel = view.findViewById(R.id.videoDecoderSpsLevel31);
-        initCheckBox(decoderSpsLevel, settings.video, Settings.Video.VIDEO_DECODER_SPS_LEVEL_31, Settings.Video.VIDEO_DECODER_SPS_LEVEL_31_DEFAULT_VALUE);
-
-        CheckBox decoderIdlePush = view.findViewById(R.id.videoDecoderIdlePush);
-        initCheckBox(decoderIdlePush, settings.video, Settings.Video.VIDEO_DECODER_IDLE_PUSH, Settings.Video.VIDEO_DECODER_IDLE_PUSH_DEFAULT_VALUE);
-        CheckBox decoderSoftware = view.findViewById(R.id.videoDecoderSoftware);
-        initCheckBox(decoderSoftware, settings.video, Settings.Video.VIDEO_DECODER_SOFTWARE, Settings.Video.VIDEO_DECODER_SOFTWARE_DEFAULT_VALUE);
-        CheckBox surfaceRgbx = view.findViewById(R.id.videoSurfaceRgbx);
-        initCheckBox(surfaceRgbx, settings.video, Settings.Video.VIDEO_SURFACE_RGBX, Settings.Video.VIDEO_SURFACE_RGBX_DEFAULT_VALUE);
-        CheckBox decoderEarlyRelease = view.findViewById(R.id.videoDecoderEarlyRelease);
-        initCheckBox(decoderEarlyRelease, settings.video, Settings.Video.VIDEO_DECODER_EARLY_RELEASE, Settings.Video.VIDEO_DECODER_EARLY_RELEASE_DEFAULT_VALUE);
-
-        CheckBox nvidiaLowBuffer = view.findViewById(R.id.videoDecoderNvidiaLowBuffer);
-        initCheckBox(nvidiaLowBuffer, settings.video, Settings.Video.VIDEO_DECODER_NVIDIA_LOW_BUFFER, Settings.Video.VIDEO_DECODER_NVIDIA_LOW_BUFFER_DEFAULT_VALUE);
-
-        CheckBox nvidiaNoDpb = view.findViewById(R.id.videoDecoderNvidiaNoDpb);
-        initCheckBox(nvidiaNoDpb, settings.video, Settings.Video.VIDEO_DECODER_NVIDIA_NO_DPB, Settings.Video.VIDEO_DECODER_NVIDIA_NO_DPB_DEFAULT_VALUE);
-
-        CheckBox nvidiaFullFrame = view.findViewById(R.id.videoDecoderNvidiaFullFrame);
-        initCheckBox(nvidiaFullFrame, settings.video, Settings.Video.VIDEO_DECODER_NVIDIA_FULL_FRAME, Settings.Video.VIDEO_DECODER_NVIDIA_FULL_FRAME_DEFAULT_VALUE);
-
-        CheckBox decoderLegacyDrop = view.findViewById(R.id.videoDecoderLegacyDrop);
-        initCheckBox(decoderLegacyDrop, settings.video, Settings.Video.VIDEO_DECODER_LEGACY_DROP, Settings.Video.VIDEO_DECODER_LEGACY_DROP_DEFAULT_VALUE);
+        root_ = view;
+        initPresets(view);
 
         return view;
 
@@ -151,6 +149,64 @@ public class VideoFragment extends BaseSettingsFragment {
     @Override
     protected String tag() {
         return TAG;
+    }
+
+    // One row per video preset, under the hint: a tap sets the decoder and
+    // all its options (VideoPresets), the lit row is the preset in use.
+    private void initPresets(View view) {
+        final android.widget.LinearLayout group = view.findViewById(R.id.videoPresets);
+        final String[] names = getResources().getStringArray(R.array.video_preset_names);
+        final String[] descriptions = getResources().getStringArray(R.array.video_preset_descriptions);
+        presetRows_.clear();
+        for (int i = 0; i < it.smg.hu.config.VideoPresets.ALL.size(); i++) {
+            final it.smg.hu.config.VideoPresets.Preset preset = it.smg.hu.config.VideoPresets.ALL.get(i);
+            final View divider = new View(getActivity());
+            divider.setTag("divider");
+            group.addView(divider, new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
+            final CheckBox row = new CheckBox(getActivity());
+            final android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder(names[i]);
+            final int descriptionStart = text.length() + 1;
+            text.append('\n').append(descriptions[i]);
+            text.setSpan(new android.text.style.RelativeSizeSpan(0.8f), descriptionStart, text.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            row.setText(text);
+            row.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17);
+            row.setMinHeight(dp(56));
+            row.setOnClickListener(v -> applyPreset(preset));
+            group.addView(row, new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            presetRows_.add(row);
+        }
+        refreshPresets();
+    }
+
+    private void applyPreset(it.smg.hu.config.VideoPresets.Preset preset) {
+        it.smg.hu.config.VideoPresets.apply(it.smg.hu.config.VideoPresets.store(settings), preset);
+        if (root_ != null) {
+            for (Object[] row : DECODER_SWITCHES) {
+                CheckBox box = root_.findViewById((Integer) row[0]);
+                box.setChecked(settings.video.get((String) row[1], (Boolean) row[2]));
+            }
+            Spinner fps = root_.findViewById(R.id.video_fps);
+            int[] values = getResources().getIntArray(R.array.video_fps_values);
+            for (int i = 0; i < values.length; i++) {
+                if (values[i] == settings.video.fps()) {
+                    fps.setSelection(i);
+                }
+            }
+        }
+        refreshPresets();
+        Toast.makeText(getActivity(), getString(R.string.video_preset_applied, preset.id), Toast.LENGTH_LONG).show();
+    }
+
+    private Void refreshPresets() {
+        final it.smg.hu.config.VideoPresets.Preset current = it.smg.hu.config.VideoPresets.current(
+                it.smg.hu.config.VideoPresets.store(settings), it.smg.hu.config.VideoPresets.defaults());
+        for (int i = 0; i < presetRows_.size(); i++) {
+            presetRows_.get(i).setChecked(it.smg.hu.config.VideoPresets.ALL.get(i) == current);
+        }
+        return null;
     }
 
     // Copies the head unit's readable system files to the USB stick

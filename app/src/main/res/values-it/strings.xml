@@ -1,5 +1,5 @@
 <resources>
-	<string name="app_name">OpenDroidAuto</string>
+	<string name="app_name">JazzPlay</string>
 	<string name="home_subtitle">Android Auto per autoradio meno recenti</string>
 	<string name="home_connection_status">Stato della connessione</string>
 	<string name="home_status_waiting">IN ATTESA</string>
@@ -253,6 +253,37 @@
 	<string name="settings_section_vehicle">VEICOLO</string>
 	<string name="settings_section_projection">PROIEZIONE</string>
 	<string name="settings_section_background">IN BACKGROUND</string>
+	<string name="settings_section_video_presets">Preset video (prove)</string>
+	<string name="video_presets_hint">Un tocco imposta il decoder e tutte le sue opzioni qui sotto. Vale dal prossimo avvio di Android Auto: esci, riavvia la proiezione, guarda RX e LAT nella scheda Video delle statistiche e premi Salva.</string>
+	<string name="video_preset_applied">Preset %1$s attivo: vale dal prossimo avvio di Android Auto</string>
+	<string-array name="video_preset_names">
+		<item>A · Software (predefinito)</item>
+		<item>B · Software + colori</item>
+		<item>C · Nvidia base</item>
+		<item>D · Nvidia + spinta</item>
+		<item>E · Nvidia + uscita rapida</item>
+		<item>F · Nvidia + spinta + uscita rapida</item>
+		<item>G · Nvidia senza buffer immagini</item>
+		<item>H · Nvidia fotogrammi interi</item>
+		<item>I · Nvidia buffer ridotto</item>
+		<item>J · Nvidia, le tre opzioni insieme</item>
+		<item>K · Nvidia a 60 fps</item>
+		<item>L · App originale (MaKi)</item>
+	</string-array>
+	<string-array name="video_preset_descriptions">
+		<item>OpenH264: il più reattivo; passa a Nvidia se il processore non regge</item>
+		<item>Come A, con la superficie RGBX contro le bande di colore</item>
+		<item>Decoder hardware con le due patch di latenza</item>
+		<item>Come C, e spinge il decoder quando lo schermo è fermo</item>
+		<item>Come C, e fa uscire subito i fotogrammi decodificati</item>
+		<item>D ed E insieme</item>
+		<item>Come C, con l\'opzione Nvidia «niente buffer delle immagini»</item>
+		<item>Come C, con l\'opzione Nvidia «fotogrammi interi»</item>
+		<item>Come C, con l\'opzione Nvidia «buffer ridotto»</item>
+		<item>Come C, con le tre opzioni Nvidia: in una prova tenevano il doppio dei fotogrammi</item>
+		<item>F a 60 fotogrammi al secondo</item>
+		<item>Senza patch, scarta i fotogrammi in ritardo: per confronto</item>
+	</string-array>
 	<string name="settings_section_diagnostics">DIAGNOSTICA E DECODER</string>
 	<string name="settings_section_wireless">WIRELESS</string>
 	<string name="theme_title">Tema</string>
