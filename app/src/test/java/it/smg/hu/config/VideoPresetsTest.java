@@ -71,21 +71,33 @@ public class VideoPresetsTest {
             }
             assertTrue("duplicate " + preset.id, seen.add(key.toString()));
         }
-        assertEquals(12, VideoPresets.ALL.size());
+        assertEquals(13, VideoPresets.ALL.size());
     }
 
     @Test
     public void whatEachGroupMeans() {
         for (VideoPresets.Preset preset : VideoPresets.ALL) {
             final boolean software = preset.value(Settings.Video.VIDEO_DECODER_SOFTWARE);
-            final boolean original = preset.id.equals("L");
-            // A-B software, C-K Nvidia with both latency patches, L the original app.
+            final boolean original = preset.id.equals("M");
+            final boolean level = preset.id.compareTo("C") >= 0 && preset.id.compareTo("K") <= 0;
+            // A-B software, C-K Nvidia with both latency patches and level 3.1, L Nvidia without
+            // the level, M the original app.
             assertEquals(preset.id, preset.id.compareTo("C") < 0, software);
             assertEquals(preset.id, !original, preset.value(Settings.Video.VIDEO_DECODER_ONE_INPUT));
             assertEquals(preset.id, !original, preset.value(Settings.Video.VIDEO_DECODER_SPS_LOW_LATENCY));
+            assertEquals(preset.id, level, preset.value(Settings.Video.VIDEO_DECODER_SPS_LEVEL_31));
             assertEquals(preset.id, original, preset.value(Settings.Video.VIDEO_DECODER_LEGACY_DROP));
             assertEquals(preset.id, preset.id.equals("K") ? VideoPresets.FPS_60 : VideoPresets.FPS_30, preset.fps);
         }
+    }
+
+    @Test
+    public void cIsTheSetupOfSixDecember() {
+        // From the defaults: software decoder off, level 3.1 on (the first three switches on screen on).
+        final MapStore store = new MapStore();
+        store.set(Settings.Video.VIDEO_DECODER_SOFTWARE, false);
+        store.set(Settings.Video.VIDEO_DECODER_SPS_LEVEL_31, true);
+        assertEquals("C", VideoPresets.current(store, VideoPresets.defaults()).id);
     }
 
     @Test

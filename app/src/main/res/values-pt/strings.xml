@@ -244,7 +244,7 @@
     <string-array name="video_preset_names">
         <item>A · Software (padrão)</item>
         <item>B · Software + cores</item>
-        <item>C · Nvidia básico</item>
+        <item>C · Nvidia + nível 3.1</item>
         <item>D · Nvidia + empurrão</item>
         <item>E · Nvidia + saída rápida</item>
         <item>F · Nvidia + empurrão + saída rápida</item>
@@ -253,12 +253,13 @@
         <item>I · Nvidia buffer reduzido</item>
         <item>J · Nvidia, as três opções juntas</item>
         <item>K · Nvidia a 60 fps</item>
-        <item>L · App original (MaKi)</item>
+        <item>L · Nvidia sem nível 3.1</item>
+        <item>M · App original (MaKi)</item>
     </string-array>
     <string-array name="video_preset_descriptions">
         <item>OpenH264: o mais responsivo; passa para Nvidia se o processador não aguentar</item>
         <item>Como A, com a superfície RGBX contra as faixas de cor</item>
-        <item>Decodificador de hardware com os dois patches de latência</item>
+        <item>A configuração de 6 de dezembro: um quadro por vez, patch SPS e nível 3.1 (o box declara 1.0)</item>
         <item>Como C, e empurra o decodificador quando a tela está parada</item>
         <item>Como C, e libera logo os quadros decodificados</item>
         <item>D e E juntos</item>
@@ -266,7 +267,8 @@
         <item>Como C, com a opção Nvidia “quadros inteiros”</item>
         <item>Como C, com a opção Nvidia “buffer reduzido”</item>
         <item>Como C, com as três opções Nvidia: num teste seguravam o dobro dos quadros</item>
-        <item>F a 60 quadros por segundo</item>
+        <item>C a 60 quadros por segundo</item>
+        <item>Como C sem o nível 3.1: para ver quanto importa</item>
         <item>Sem patches, descarta os quadros atrasados: para comparação</item>
     </string-array>
     <string name="settings_section_diagnostics">DIAGNÓSTICO E DECODIFICADOR</string>

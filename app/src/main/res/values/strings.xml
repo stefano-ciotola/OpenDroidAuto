@@ -268,7 +268,7 @@
 	<string-array name="video_preset_names">
 		<item>A · Software (default)</item>
 		<item>B · Software + colours</item>
-		<item>C · Nvidia, basic</item>
+		<item>C · Nvidia + level 3.1</item>
 		<item>D · Nvidia + push</item>
 		<item>E · Nvidia + early release</item>
 		<item>F · Nvidia + push + early release</item>
@@ -277,12 +277,13 @@
 		<item>I · Nvidia, low buffer</item>
 		<item>J · Nvidia, the three options together</item>
 		<item>K · Nvidia at 60 fps</item>
-		<item>L · Original app (MaKi)</item>
+		<item>L · Nvidia without level 3.1</item>
+		<item>M · Original app (MaKi)</item>
 	</string-array>
 	<string-array name="video_preset_descriptions">
 		<item>OpenH264: the most responsive; switches to Nvidia if the processor cannot keep up</item>
 		<item>Like A, with the RGBX surface against colour banding</item>
-		<item>Hardware decoder with the two latency patches</item>
+		<item>The setup of 6 December: one frame at a time, SPS patch and level 3.1 (the box declares 1.0)</item>
 		<item>Like C, and pushes the decoder while the screen is still</item>
 		<item>Like C, and lets decoded frames out at once</item>
 		<item>D and E together</item>
@@ -290,7 +291,8 @@
 		<item>Like C, with the Nvidia “full frames” option</item>
 		<item>Like C, with the Nvidia “low buffer” option</item>
 		<item>Like C, with the three Nvidia options: in one test they held twice the frames</item>
-		<item>F at 60 frames per second</item>
+		<item>C at 60 frames per second</item>
+		<item>Like C without level 3.1: to see how much it matters</item>
 		<item>No patches, late frames dropped: for comparison</item>
 	</string-array>
 	<string name="settings_section_diagnostics">DIAGNOSTICS AND DECODER</string>

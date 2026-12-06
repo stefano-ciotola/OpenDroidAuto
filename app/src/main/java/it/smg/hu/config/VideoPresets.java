@@ -10,10 +10,14 @@ import java.util.List;
  * tap and named in a report ("K was the best"). The order and the letters
  * match the string arrays video_preset_names and video_preset_descriptions.
  *
- * A-B use the software decoder (OpenH264), C-K the Tegra's hardware decoder
- * (Nvidia OMX) with the two latency patches (one frame at a time, SPS with
- * no reordering) plus one option or combination each, L is the original app
- * (no patches, late frames dropped) for comparison.
+ * A-B use the software decoder (OpenH264). C-K use the Tegra's hardware
+ * decoder (Nvidia OMX) with the two latency patches (one frame at a time, SPS
+ * with no reordering) and the declared H.264 level raised to 3.1, plus one
+ * option or combination each: the box declares level 1.0, the level of
+ * 176x144 video, while 800x480 at 30 fps needs 3.1. C alone is the setup that
+ * held 30 fps in the car on 6 December (the defaults with the software decoder
+ * off and level 3.1 on). L is C without the level, to measure what it does;
+ * M the original app (no patches, late frames dropped) for comparison.
  */
 public final class VideoPresets {
 
@@ -75,16 +79,17 @@ public final class VideoPresets {
     public static final List<Preset> ALL = Collections.unmodifiableList(Arrays.asList(
             new Preset("A", FPS_30, "11100000000"),   // software, the default
             new Preset("B", FPS_30, "11101000000"),   // software, RGBX surface
-            new Preset("C", FPS_30, "01100000000"),   // Nvidia with the two patches
-            new Preset("D", FPS_30, "01100010000"),   // C + idle push
-            new Preset("E", FPS_30, "01100100000"),   // C + early release
-            new Preset("F", FPS_30, "01100110000"),   // C + both
-            new Preset("G", FPS_30, "01100000100"),   // C + no DPB
-            new Preset("H", FPS_30, "01100000010"),   // C + full frame
-            new Preset("I", FPS_30, "01100001000"),   // C + low buffer
-            new Preset("J", FPS_30, "01100001110"),   // C + the three Nvidia options
-            new Preset("K", FPS_60, "01100110000"),   // F at 60 fps
-            new Preset("L", FPS_30, "00000000001")    // the original app
+            new Preset("C", FPS_30, "01110000000"),   // Nvidia, the two patches and level 3.1
+            new Preset("D", FPS_30, "01110010000"),   // C + idle push
+            new Preset("E", FPS_30, "01110100000"),   // C + early release
+            new Preset("F", FPS_30, "01110110000"),   // C + both
+            new Preset("G", FPS_30, "01110000100"),   // C + no DPB
+            new Preset("H", FPS_30, "01110000010"),   // C + full frame
+            new Preset("I", FPS_30, "01110001000"),   // C + low buffer
+            new Preset("J", FPS_30, "01110001110"),   // C + the three Nvidia options
+            new Preset("K", FPS_60, "01110000000"),   // C at 60 fps
+            new Preset("L", FPS_30, "01100000000"),   // C without the level
+            new Preset("M", FPS_30, "00000000001")    // the original app
     ));
 
     private VideoPresets() {
