@@ -24,22 +24,6 @@ public class VideoFragment extends BaseSettingsFragment {
 
     private static final String TAG = "VideoFragment";
 
-    // id, key, default of every switch a video preset sets (VideoPresets.KEYS).
-    private static final Object[][] DECODER_SWITCHES = {
-            {R.id.videoDecoderSoftware, Settings.Video.VIDEO_DECODER_SOFTWARE, Settings.Video.VIDEO_DECODER_SOFTWARE_DEFAULT_VALUE},
-            {R.id.videoDecoderOneInput, Settings.Video.VIDEO_DECODER_ONE_INPUT, Settings.Video.VIDEO_DECODER_ONE_INPUT_DEFAULT_VALUE},
-            {R.id.videoDecoderSpsLowLatency, Settings.Video.VIDEO_DECODER_SPS_LOW_LATENCY, Settings.Video.VIDEO_DECODER_SPS_LOW_LATENCY_DEFAULT_VALUE},
-            {R.id.videoDecoderSpsLevel31, Settings.Video.VIDEO_DECODER_SPS_LEVEL_31, Settings.Video.VIDEO_DECODER_SPS_LEVEL_31_DEFAULT_VALUE},
-            {R.id.videoSurfaceRgbx, Settings.Video.VIDEO_SURFACE_RGBX, Settings.Video.VIDEO_SURFACE_RGBX_DEFAULT_VALUE},
-            {R.id.videoDecoderEarlyRelease, Settings.Video.VIDEO_DECODER_EARLY_RELEASE, Settings.Video.VIDEO_DECODER_EARLY_RELEASE_DEFAULT_VALUE},
-            {R.id.videoDecoderIdlePush, Settings.Video.VIDEO_DECODER_IDLE_PUSH, Settings.Video.VIDEO_DECODER_IDLE_PUSH_DEFAULT_VALUE},
-            {R.id.videoDecoderNvidiaLowBuffer, Settings.Video.VIDEO_DECODER_NVIDIA_LOW_BUFFER, Settings.Video.VIDEO_DECODER_NVIDIA_LOW_BUFFER_DEFAULT_VALUE},
-            {R.id.videoDecoderNvidiaNoDpb, Settings.Video.VIDEO_DECODER_NVIDIA_NO_DPB, Settings.Video.VIDEO_DECODER_NVIDIA_NO_DPB_DEFAULT_VALUE},
-            {R.id.videoDecoderNvidiaFullFrame, Settings.Video.VIDEO_DECODER_NVIDIA_FULL_FRAME, Settings.Video.VIDEO_DECODER_NVIDIA_FULL_FRAME_DEFAULT_VALUE},
-            {R.id.videoDecoderLegacyDrop, Settings.Video.VIDEO_DECODER_LEGACY_DROP, Settings.Video.VIDEO_DECODER_LEGACY_DROP_DEFAULT_VALUE},
-    };
-
-    private View root_;
     private final java.util.List<CheckBox> presetRows_ = new java.util.ArrayList<>();
 
     @Override
@@ -50,10 +34,6 @@ public class VideoFragment extends BaseSettingsFragment {
 
         Spinner resolution = view.findViewById(R.id.video_resolution);
         initSpinner(resolution, R.array.video_resolution_labels, R.array.video_resolution_values, settings.video, Settings.Video.VIDEO_RESOLUTION, Settings.Video.VIDEO_RESOLUTION_DEFAULT_VALUE);
-
-        Spinner fps = view.findViewById(R.id.video_fps);
-        initSpinner(fps, R.array.video_fps_labels, R.array.video_fps_values, settings.video, Settings.Video.VIDEO_FPS,
-                Settings.Video.VIDEO_FPS_DEFAULT_VALUE, this::refreshPresets);
 
         EditText dpi = view.findViewById(R.id.video_dpi);
         initEditText(dpi, settings.video, Settings.Video.VIDEO_DPI, Settings.Video.VIDEO_DPI_DEFAULT_VALUE);
@@ -123,23 +103,12 @@ public class VideoFragment extends BaseSettingsFragment {
         CheckBox showStartPopup = view.findViewById(R.id.showStartPopup);
         initCheckBox(showStartPopup, settings.video, Settings.Video.VIDEO_SHOW_START_POPUP, Settings.Video.VIDEO_SHOW_START_POPUP_DEFAULT_VALUE);
 
-        // Diagnostics and experimental decoder options, read when a session starts.
+        // Diagnostics: the statistics, read when a session starts, and the
+        // export of the Honda's files. The decoder setup is fixed (Settings.Video).
         CheckBox statsOverlay = view.findViewById(R.id.videoStatsOverlay);
         initCheckBox(statsOverlay, settings.video, Settings.Video.VIDEO_STATS_OVERLAY, Settings.Video.VIDEO_STATS_OVERLAY_DEFAULT_VALUE);
-        CheckBox recordStream = view.findViewById(R.id.videoRecordStream);
-        initCheckBox(recordStream, settings.video, Settings.Video.VIDEO_RECORD_STREAM, Settings.Video.VIDEO_RECORD_STREAM_DEFAULT_VALUE);
-        view.findViewById(R.id.videoBenchStart).setOnClickListener(v -> startBench(it.smg.hu.ui.BenchActivity.SOURCE_RECORDING));
-        view.findViewById(R.id.videoBenchClips).setOnClickListener(v -> startBench(it.smg.hu.ui.BenchActivity.SOURCE_CLIPS));
-        view.findViewById(R.id.videoBenchCompare).setOnClickListener(v -> startBench(it.smg.hu.ui.BenchActivity.SOURCE_COMPARE));
         view.findViewById(R.id.systemExport).setOnClickListener(v -> startSystemExport());
 
-        // The decoder switches: a change by hand also updates which preset is lit.
-        for (Object[] row : DECODER_SWITCHES) {
-            CheckBox box = view.findViewById((Integer) row[0]);
-            initCheckBox(box, settings.video, (String) row[1], (Boolean) row[2], this::refreshPresets);
-        }
-
-        root_ = view;
         initPresets(view);
 
         return view;
@@ -151,8 +120,8 @@ public class VideoFragment extends BaseSettingsFragment {
         return TAG;
     }
 
-    // One row per video preset, under the hint: a tap sets the decoder and
-    // all its options (VideoPresets), the lit row is the preset in use.
+    // One row per video preset (F at 30 fps, F60 at 60), under the hint: a
+    // tap sets the frame rate, the lit row is the one in use.
     private void initPresets(View view) {
         final android.widget.LinearLayout group = view.findViewById(R.id.videoPresets);
         final String[] names = getResources().getStringArray(R.array.video_preset_names);
@@ -183,26 +152,13 @@ public class VideoFragment extends BaseSettingsFragment {
 
     private void applyPreset(it.smg.hu.config.VideoPresets.Preset preset) {
         it.smg.hu.config.VideoPresets.apply(it.smg.hu.config.VideoPresets.store(settings), preset);
-        if (root_ != null) {
-            for (Object[] row : DECODER_SWITCHES) {
-                CheckBox box = root_.findViewById((Integer) row[0]);
-                box.setChecked(settings.video.get((String) row[1], (Boolean) row[2]));
-            }
-            Spinner fps = root_.findViewById(R.id.video_fps);
-            int[] values = getResources().getIntArray(R.array.video_fps_values);
-            for (int i = 0; i < values.length; i++) {
-                if (values[i] == settings.video.fps()) {
-                    fps.setSelection(i);
-                }
-            }
-        }
         refreshPresets();
         Toast.makeText(getActivity(), getString(R.string.video_preset_applied, preset.id), Toast.LENGTH_LONG).show();
     }
 
     private Void refreshPresets() {
         final it.smg.hu.config.VideoPresets.Preset current = it.smg.hu.config.VideoPresets.current(
-                it.smg.hu.config.VideoPresets.store(settings), it.smg.hu.config.VideoPresets.defaults());
+                it.smg.hu.config.VideoPresets.store(settings));
         for (int i = 0; i < presetRows_.size(); i++) {
             presetRows_.get(i).setChecked(it.smg.hu.config.VideoPresets.ALL.get(i) == current);
         }
@@ -264,10 +220,5 @@ public class VideoFragment extends BaseSettingsFragment {
                 });
             }
         }, stop), "ODA-system-export").start();
-    }
-
-    private void startBench(String source) {
-        startActivity(new android.content.Intent(getActivity(), it.smg.hu.ui.BenchActivity.class)
-                .putExtra(it.smg.hu.ui.BenchActivity.EXTRA_SOURCE, source));
     }
 }

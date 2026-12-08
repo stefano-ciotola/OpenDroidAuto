@@ -14,6 +14,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.Spinner;
 import android.widget.Toast;
 
@@ -21,6 +22,7 @@ import it.smg.hu.R;
 import it.smg.hu.config.Settings;
 import it.smg.hu.manager.HondaConnectManager;
 import it.smg.hu.projection.InputDevice;
+import it.smg.hu.ui.Ui;
 import it.smg.libs.common.Log;
 
 public class KeymapFragment extends BaseSettingsFragment implements View.OnClickListener, View.OnLongClickListener, View.OnKeyListener {
@@ -40,6 +42,12 @@ public class KeymapFragment extends BaseSettingsFragment implements View.OnClick
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         if (Log.isVerbose()) Log.v(TAG, "onCreateView");
         View view = inflater.inflate(R.layout.keymap_fragment, container, false);
+
+        // The drawing is dark lines on a transparent background: on the dark
+        // theme they vanished, so the dark theme gets a copy in light grey.
+        ImageView wheel = view.findViewById(R.id.steeringwheel);
+        wheel.setImageResource(Ui.palette(requireContext()).dark
+                ? R.drawable.steeringwheel_dark : R.drawable.steeringwheel);
 
         settings = Settings.instance();
         handler_ = new Handler();

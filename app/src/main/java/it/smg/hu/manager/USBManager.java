@@ -201,6 +201,12 @@ public class USBManager {
         if (device == null) {
             return;
         }
+        if (UsbAccessoryIds.isAoap(device.getVendorId(), device.getProductId())
+                || UsbAccessoryIds.maybeSupportsAoap(device)) {
+            // The box (or its accessory-mode self) went away: how long tells
+            // AutoStart whether its return is a new arrival.
+            AutoStart.app().onDetached(AutoStart.Now.system());
+        }
 
         boolean expectedAoapReenumeration = false;
         boolean activeDeviceDetached = false;

@@ -84,7 +84,6 @@
 	<string name="video_settings_sw_dec">Usa il decoder software (può essere lento)</string>
 	<string name="video_settings">Impostazioni video</string>
 	<string name="video_settings_resolution">Risoluzione</string>
-	<string name="video_settings_fps">FPS</string>
 	<string name="video_settings_dpi">DPI</string>
 	<string name="video_settings_margin">Margini</string>
 	<string name="video_settings_margin_error">Formato dei margini errato: usa x,y</string>
@@ -96,15 +95,12 @@
 	<string name="video_show_app_badge">Mostra l\'icona dell\'app quando è in background</string>
 	<string name="video_show_start_popup">Mostra «Android Auto disponibile» in alto quando si collega il telefono o il box</string>
 	<string name="video_settings_experimental">Diagnostica e opzioni sperimentali del decoder</string>
-	<string name="video_settings_experimental_hint">Valgono dal prossimo avvio di Android Auto. Le usa solo il decoder per Android 4.0.</string>
+	<string name="video_settings_experimental_hint">Le statistiche sullo schermo valgono dal prossimo avvio di Android Auto.</string>
 	<string name="video_stats_overlay">Mostra le statistiche video sopra la proiezione</string>
-	<string name="video_bench_start">Banco prova: confronta i decoder sull\'ultima registrazione</string>
 	<string name="bench_starting">Banco prova: preparo la riproduzione…</string>
 	<string name="bench_session_active">Chiudi prima Android Auto (Esci dalla proiezione): il banco prova usa lo stesso decoder.</string>
 	<string name="bench_no_recording">Nessuna registrazione trovata. Accendi Video → “Registra il flusso video e le misure per fotogramma”, usa Android Auto per almeno 30 secondi, poi riprova.</string>
 	<string name="bench_saved">Salvato in %1$s</string>
-	<string name="video_bench_clips_start">Banco prova con le clip di riferimento incluse (senza box né telefono)</string>
-	<string name="video_bench_compare_start">Schermata di prova: video decodificato accanto alla stessa immagine disegnata</string>
 	<string name="system_export_start">Esporta i file di sistema della Honda sulla chiavetta (per l\'analisi, sola lettura)</string>
 	<string name="system_export_no_stick">Inserisci una chiavetta FAT32 nell\'altra porta USB e riprova</string>
 	<string name="system_export_progress">Copio i file di sistema (qualche minuto)… %1$d file, %2$d MB</string>
@@ -114,19 +110,7 @@
 	<string name="system_export_stopped">Interrotta: %1$d file (%2$d MB) in %3$s.</string>
 	<string name="bench_clips_missing">Le clip di riferimento mancano in questa build.</string>
 	<string name="bench_compare_hint">Sinistra: decodificato con le impostazioni attuali. Destra: la stessa immagine disegnata dall\'app. Bande, sfocature o neri diversi solo a sinistra: la perdita è nel decoder o nel percorso verso lo schermo. Uguali: viene dal flusso del box. Indietro per uscire.</string>
-	<string name="video_record_stream">Registra il flusso video e le misure per fotogramma (cartella rec del log)</string>
-	<string name="video_decoder_one_input">Passa al decoder un fotogramma alla volta (meno latenza)</string>
-	<string name="video_decoder_sps_level_31">Con la patch SPS: correggi un livello H.264 sotto 3.1 (prova)</string>
-	<string name="video_decoder_software">Decodifica software OpenH264 (consigliata): se il processore non regge, passa da sola al decoder Nvidia</string>
 	<string name="video_software_overload">Video: il processore non regge la decodifica software, passo al decoder Nvidia</string>
-	<string name="video_surface_rgbx">Superficie video RGBX 8888 invece del formato predefinito (prova, contro le bande di colore)</string>
-	<string name="video_decoder_early_release">Fai uscire subito i fotogrammi decodificati (prova)</string>
-	<string name="video_decoder_idle_push">Spingi il decoder quando non arrivano fotogrammi nuovi (prova)</string>
-	<string name="video_decoder_nvidia_low_buffer">Nvidia: buffer ridotto (prova)</string>
-	<string name="video_decoder_nvidia_no_dpb">Nvidia: niente buffer delle immagini (prova)</string>
-	<string name="video_decoder_nvidia_full_frame">Nvidia: fotogrammi interi (prova)</string>
-	<string name="video_decoder_sps_low_latency">Mostra ogni fotogramma appena decodificato (patch SPS)</string>
-	<string name="video_decoder_legacy_drop">Scarta i fotogrammi in ritardo e attendi un fotogramma chiave (comportamento precedente)</string>
 	<string name="video_stats_waiting">Statistiche video: in attesa del primo rapporto…</string>
 	<!-- Tabs of the statistics overlay. -->
 	<string name="stats_tab_video">Video</string>
@@ -253,43 +237,28 @@
 	<string name="settings_section_vehicle">VEICOLO</string>
 	<string name="settings_section_projection">PROIEZIONE</string>
 	<string name="settings_section_background">IN BACKGROUND</string>
-	<string name="settings_section_video_presets">Preset video (prove)</string>
-	<string name="video_presets_hint">Un tocco imposta il decoder e tutte le sue opzioni qui sotto. Vale dal prossimo avvio di Android Auto: esci, riavvia la proiezione, guarda RX e LAT nella scheda Video delle statistiche e premi Salva.</string>
+	<string name="settings_section_video_presets">PROVA VIDEO</string>
+	<string name="video_presets_hint">Il decoder è fisso sul preset F, il migliore delle prove. Resta da vedere se a 60 fotogrammi al secondo è più fluido: tocca una riga, esci e riavvia la proiezione, poi confronta RX e LAT nella scheda Video delle statistiche e premi Salva.</string>
 	<string name="video_preset_applied">Preset %1$s attivo: vale dal prossimo avvio di Android Auto</string>
 	<string-array name="video_preset_names">
-		<item>A · Software (predefinito)</item>
-		<item>B · Software + colori</item>
-		<item>C · Nvidia + livello 3.1</item>
-		<item>D · Nvidia + spinta</item>
-		<item>E · Nvidia + uscita rapida</item>
-		<item>F · Nvidia + spinta + uscita rapida</item>
-		<item>G · Nvidia senza buffer immagini</item>
-		<item>H · Nvidia fotogrammi interi</item>
-		<item>I · Nvidia buffer ridotto</item>
-		<item>J · Nvidia, le tre opzioni insieme</item>
-		<item>K · Nvidia a 60 fps</item>
-		<item>L · Nvidia senza livello 3.1</item>
-		<item>M · App originale (MaKi)</item>
+		<item>F · 30 fps (consigliato)</item>
+		<item>F60 · 60 fps (prova)</item>
 	</string-array>
 	<string-array name="video_preset_descriptions">
-		<item>OpenH264: il più reattivo; passa a Nvidia se il processore non regge</item>
-		<item>Come A, con la superficie RGBX contro le bande di colore</item>
-		<item>La tua del 6 dicembre: un fotogramma alla volta, patch SPS e livello 3.1 (il box dichiara 1.0)</item>
-		<item>Come C, e spinge il decoder quando lo schermo è fermo</item>
-		<item>Come C, e fa uscire subito i fotogrammi decodificati</item>
-		<item>D ed E insieme</item>
-		<item>Come C, con l\'opzione Nvidia «niente buffer delle immagini»</item>
-		<item>Come C, con l\'opzione Nvidia «fotogrammi interi»</item>
-		<item>Come C, con l\'opzione Nvidia «buffer ridotto»</item>
-		<item>Come C, con le tre opzioni Nvidia: in una prova tenevano il doppio dei fotogrammi</item>
-		<item>C a 60 fotogrammi al secondo</item>
-		<item>Come C senza il livello 3.1: per vedere quanto conta</item>
-		<item>Senza patch, scarta i fotogrammi in ritardo: per confronto</item>
+		<item>Nvidia, un fotogramma alla volta, patch SPS e livello 3.1, spinta e uscita rapida</item>
+		<item>Lo stesso a 60 fotogrammi al secondo: più fluido se il box li manda e il chip regge</item>
 	</string-array>
-	<string name="settings_section_diagnostics">DIAGNOSTICA E DECODER</string>
+	<string name="settings_section_diagnostics">DIAGNOSTICA</string>
 	<string name="settings_section_wireless">WIRELESS</string>
 	<string name="theme_title">Tema</string>
 	<string name="theme_option_dark">Scuro</string>
 	<string name="theme_option_light">Chiaro</string>
 
+	<string name="keymap_section_wheel">TASTI AL VOLANTE</string>
+	<string name="keymap_wheel_hint">Tocca un riquadro blu e poi premi il tasto sul volante: l\'app lo impara. Tieni premuto il riquadro per cancellarlo.</string>
+	<string name="keymap_section_actions">COSA FANNO IN ANDROID AUTO</string>
+	<string name="keymap_settings_btntalk">Comando vocale</string>
+	<string name="settings_section_start">AVVIO</string>
+	<string name="conn_settings_auto_start">Avvia Android Auto da solo quando il box è pronto</string>
+	<string name="conn_auto_start_hint">Una volta a ogni accensione dell\'auto o collegamento del box: se esci dalla proiezione non riparte finché non spegni l\'auto o ricolleghi il box.</string>
 </resources>

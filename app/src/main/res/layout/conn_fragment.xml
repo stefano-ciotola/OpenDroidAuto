@@ -6,6 +6,14 @@
     android:paddingBottom="8dp">
 
     <TextView style="@style/SettingsSection" android:tag="section" android:layout_marginTop="4dp"
+        android:text="@string/settings_section_start" />
+
+    <LinearLayout style="@style/SettingsGroup" android:tag="group">
+        <TextView style="@style/SettingsHint" android:tag="hint" android:text="@string/conn_auto_start_hint" />
+        <CheckBox android:id="@+id/autoStart" style="@style/SettingsSwitch" android:text="@string/conn_settings_auto_start" />
+    </LinearLayout>
+
+    <TextView style="@style/SettingsSection" android:tag="section"
         android:text="@string/settings_section_bluetooth" />
 
     <LinearLayout style="@style/SettingsGroup" android:tag="group">

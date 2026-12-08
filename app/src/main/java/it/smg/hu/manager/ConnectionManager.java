@@ -78,6 +78,8 @@ public final class ConnectionManager {
     }
 
     public synchronized void connecting(String mode, String message) {
+        // Whoever started it, this arrival of the box has had its session.
+        AutoStart.app().onSessionStarted(AutoStart.Now.system());
         policy_.connecting(mode);
         publish(message);
     }

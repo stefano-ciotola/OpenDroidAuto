@@ -274,18 +274,6 @@ public class Settings {
         public final static boolean VIDEO_STATS_EXPANDED_DEFAULT_VALUE = false;
         public final static String VIDEO_STATS_CORNER = "video_stats_corner";
         public final static int VIDEO_STATS_CORNER_DEFAULT_VALUE = 0;
-        public final static String VIDEO_RECORD_STREAM = "video_record_stream";
-        public final static String VIDEO_DECODER_ONE_INPUT = "video_decoder_one_input";
-        public final static String VIDEO_DECODER_NVIDIA_LOW_BUFFER = "video_decoder_nvidia_low_buffer";
-        public final static String VIDEO_DECODER_NVIDIA_NO_DPB = "video_decoder_nvidia_no_dpb";
-        public final static String VIDEO_DECODER_NVIDIA_FULL_FRAME = "video_decoder_nvidia_full_frame";
-        public final static String VIDEO_DECODER_SPS_LEVEL_31 = "video_decoder_sps_level_31";
-        public final static String VIDEO_DECODER_IDLE_PUSH = "video_decoder_idle_push";
-        public final static String VIDEO_DECODER_EARLY_RELEASE = "video_decoder_early_release";
-        public final static String VIDEO_DECODER_SOFTWARE = "video_decoder_software";
-        public final static String VIDEO_SURFACE_RGBX = "video_surface_rgbx";
-        public final static String VIDEO_DECODER_LEGACY_DROP = "video_decoder_legacy_drop";
-        public final static String VIDEO_DECODER_SPS_LOW_LATENCY = "video_decoder_sps_low_latency";
 
         public final static int VIDEO_RESOLUTION_DEFAULT_VALUE = 1; // 480p
         public final static int VIDEO_FPS_DEFAULT_VALUE = 1; // 30 fps
@@ -296,33 +284,8 @@ public class Settings {
         public final static boolean VIDEO_SHOW_NAVIGATION_NOTIFICATION_DEFAULT_VALUE = false;
         public final static boolean VIDEO_SHOW_APP_BADGE_DEFAULT_VALUE = false;
         public final static boolean VIDEO_SHOW_START_POPUP_DEFAULT_VALUE = false;
-        // Diagnostics and experimental decoder switches (OMX decoder, Android 4.0.x).
-        // The two low-latency switches are harmless where unsupported: the
-        // Nvidia parameters are only set when the decoder knows them.
         // On while the fork is being tuned in the car: the small status pill, opened by a tap.
         public final static boolean VIDEO_STATS_OVERLAY_DEFAULT_VALUE = true;
-        public final static boolean VIDEO_RECORD_STREAM_DEFAULT_VALUE = false;
-        public final static boolean VIDEO_DECODER_ONE_INPUT_DEFAULT_VALUE = true;
-        // All three together doubled the frames held in the decoder in the car.
-        public final static boolean VIDEO_DECODER_NVIDIA_LOW_BUFFER_DEFAULT_VALUE = false;
-        public final static boolean VIDEO_DECODER_NVIDIA_NO_DPB_DEFAULT_VALUE = false;
-        public final static boolean VIDEO_DECODER_NVIDIA_FULL_FRAME_DEFAULT_VALUE = false;
-        public final static boolean VIDEO_DECODER_SPS_LEVEL_31_DEFAULT_VALUE = false;
-        public final static boolean VIDEO_DECODER_IDLE_PUSH_DEFAULT_VALUE = false;
-        // From the hirneagabriel fork, where it is off by default too: on
-        // after a successful test in the car.
-        public final static boolean VIDEO_DECODER_EARLY_RELEASE_DEFAULT_VALUE = false;
-        // On since the bench of 3 December: 28 ms instead of up to 1.2 s on a
-        // still screen. Falls back to the Nvidia decoder when the processor
-        // cannot keep up (OMXVideoOutput).
-        public final static boolean VIDEO_DECODER_SOFTWARE_DEFAULT_VALUE = true;
-        // A SurfaceView's buffers are RGB 565 by default on this Android:
-        // gradients in bands. Test switch, read when the player opens.
-        public final static boolean VIDEO_SURFACE_RGBX_DEFAULT_VALUE = false;
-        public final static boolean VIDEO_DECODER_LEGACY_DROP_DEFAULT_VALUE = false;
-        // Declares "no frame reordering" in the SPS so the Tegra decoder stops
-        // holding 4-5 decoded frames back before showing them.
-        public final static boolean VIDEO_DECODER_SPS_LOW_LATENCY_DEFAULT_VALUE = true;
 
         public int resolution(){
             return SP.getInt(VIDEO_RESOLUTION,VIDEO_RESOLUTION_DEFAULT_VALUE);
@@ -412,61 +375,61 @@ public class Settings {
             set(VIDEO_STATS_CORNER, value);
         }
 
+        // The decoder setup is fixed since 8 December to preset F of the car
+        // tests, the one that went best: the Tegra's hardware decoder (Nvidia
+        // OMX) fed one frame at a time, the SPS patch with the declared level
+        // raised to 3.1 (the box declares 1.0), the push while the screen is
+        // still and the early release of decoded frames. Only the frame rate is
+        // left to choose (VideoPresets: F at 30 fps, F60 at 60). The software
+        // decoder, the RGBX surface, the other Nvidia options, the old dropping
+        // of late frames and the stream recording stay in the code but are no
+        // longer offered, and values saved by their old switches are ignored.
         public boolean recordStream() {
-            return get(VIDEO_RECORD_STREAM, VIDEO_RECORD_STREAM_DEFAULT_VALUE);
+            return false;
         }
 
         public boolean decoderOneInput() {
-            return get(VIDEO_DECODER_ONE_INPUT, VIDEO_DECODER_ONE_INPUT_DEFAULT_VALUE);
-        }
-        public void decoderOneInput(boolean value){
-            set(VIDEO_DECODER_ONE_INPUT, value);
+            return true;
         }
 
         public boolean decoderNvidiaLowBuffer() {
-            return get(VIDEO_DECODER_NVIDIA_LOW_BUFFER, VIDEO_DECODER_NVIDIA_LOW_BUFFER_DEFAULT_VALUE);
+            return false;
         }
 
         public boolean decoderNvidiaNoDpb() {
-            return get(VIDEO_DECODER_NVIDIA_NO_DPB, VIDEO_DECODER_NVIDIA_NO_DPB_DEFAULT_VALUE);
+            return false;
         }
 
         public boolean decoderNvidiaFullFrame() {
-            return get(VIDEO_DECODER_NVIDIA_FULL_FRAME, VIDEO_DECODER_NVIDIA_FULL_FRAME_DEFAULT_VALUE);
+            return false;
         }
 
         public boolean decoderSpsLevel31() {
-            return get(VIDEO_DECODER_SPS_LEVEL_31, VIDEO_DECODER_SPS_LEVEL_31_DEFAULT_VALUE);
+            return true;
         }
 
         public boolean decoderIdlePush() {
-            return get(VIDEO_DECODER_IDLE_PUSH, VIDEO_DECODER_IDLE_PUSH_DEFAULT_VALUE);
+            return true;
         }
 
         public boolean decoderEarlyRelease() {
-            return get(VIDEO_DECODER_EARLY_RELEASE, VIDEO_DECODER_EARLY_RELEASE_DEFAULT_VALUE);
+            return true;
         }
 
         public boolean decoderSoftware() {
-            return get(VIDEO_DECODER_SOFTWARE, VIDEO_DECODER_SOFTWARE_DEFAULT_VALUE);
+            return false;
         }
 
         public boolean surfaceRgbx() {
-            return get(VIDEO_SURFACE_RGBX, VIDEO_SURFACE_RGBX_DEFAULT_VALUE);
+            return false;
         }
 
         public boolean decoderLegacyDrop() {
-            return get(VIDEO_DECODER_LEGACY_DROP, VIDEO_DECODER_LEGACY_DROP_DEFAULT_VALUE);
-        }
-        public void decoderLegacyDrop(boolean value){
-            set(VIDEO_DECODER_LEGACY_DROP, value);
+            return false;
         }
 
         public boolean decoderSpsLowLatency() {
-            return get(VIDEO_DECODER_SPS_LOW_LATENCY, VIDEO_DECODER_SPS_LOW_LATENCY_DEFAULT_VALUE);
-        }
-        public void decoderSpsLowLatency(boolean value){
-            set(VIDEO_DECODER_SPS_LOW_LATENCY, value);
+            return true;
         }
     }
 
@@ -476,6 +439,33 @@ public class Settings {
 
         public final static boolean CONN_ENABLED_AD2P_DEFAULT_VALUE = true;
         public final static boolean CONN_ENABLED_HFP_DEFAULT_VALUE = true;
+
+        // Start Android Auto by itself when the box is ready (AutoStart), and
+        // the arrival of the box that a session last used: boot time, elapsed
+        // time and time asleep so far, so that closing the app changes nothing.
+        public final static String CONN_AUTO_START = "conn_auto_start";
+        public final static boolean CONN_AUTO_START_DEFAULT_VALUE = true;
+        private final static String CONN_AUTO_START_USED_BOOT = "conn_auto_start_used_boot";
+        private final static String CONN_AUTO_START_USED_ELAPSED = "conn_auto_start_used_elapsed";
+        private final static String CONN_AUTO_START_USED_SLEPT = "conn_auto_start_used_slept";
+
+        public boolean autoStart() {
+            return SP.getBoolean(CONN_AUTO_START, CONN_AUTO_START_DEFAULT_VALUE);
+        }
+
+        /** {boot time, elapsed time, time asleep} of the last session start, or null. */
+        public long[] autoStartUsed() {
+            if (!SP.contains(CONN_AUTO_START_USED_ELAPSED)) {
+                return null;
+            }
+            return new long[]{SP.getLong(CONN_AUTO_START_USED_BOOT, 0L),
+                    SP.getLong(CONN_AUTO_START_USED_ELAPSED, 0L), SP.getLong(CONN_AUTO_START_USED_SLEPT, 0L)};
+        }
+
+        public void autoStartUsed(long bootAt, long elapsed, long slept) {
+            SP.edit().putLong(CONN_AUTO_START_USED_BOOT, bootAt).putLong(CONN_AUTO_START_USED_ELAPSED, elapsed)
+                    .putLong(CONN_AUTO_START_USED_SLEPT, slept).apply();
+        }
 
 
         public boolean enableA2dp(){
