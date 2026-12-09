@@ -55,6 +55,9 @@ public final class AudioStats {
         String lastFailure;
         int writeErrors;
         boolean errorSinceStart;
+        int leadInMs;
+        int holdMs;
+        int resumes;
     }
 
     private static final Object lock_ = new Object();
@@ -156,6 +159,22 @@ public final class AudioStats {
         }
     }
 
+    /** The lead-in and hold in use for the channel (VoiceHold), set at each start. */
+    public static void onPadding(String channel, int leadInMs, int holdMs) {
+        synchronized (lock_) {
+            final Channel ch = channel(channel);
+            ch.leadInMs = leadInMs;
+            ch.holdMs = holdMs;
+        }
+    }
+
+    /** The phone started the channel again while its track was held open: no fade, no lead-in. */
+    public static void onResumed(String channel) {
+        synchronized (lock_) {
+            channel(channel).resumes++;
+        }
+    }
+
     /** The phone stopped or suspended the channel. */
     public static void onStop(String channel) {
         synchronized (lock_) {
@@ -211,6 +230,9 @@ public final class AudioStats {
                             .append(" rms ").append(ch.levelRms < 0 ? "?" : MicStats.decibels(ch.levelRms));
                 }
                 text.append(" | starts ").append(ch.starts);
+                if (ch.leadInMs > 0 || ch.holdMs > 0) {
+                    text.append(" | lead ").append(ch.leadInMs).append(" ms, kept open x").append(ch.resumes);
+                }
                 if (ch.drops > 0) {
                     text.append(" | drops ").append(ch.drops);
                 }

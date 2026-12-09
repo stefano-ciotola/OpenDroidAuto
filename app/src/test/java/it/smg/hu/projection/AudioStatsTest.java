@@ -52,6 +52,22 @@ public class AudioStatsTest {
     }
 
     @Test
+    public void theVoiceLeadInShows() {
+        AudioStats.configure("SpeechAudioOutput", 16000, 1, 16, 15);
+        AudioStats.onPadding("SpeechAudioOutput", 600, 2500);
+        AudioStats.onStart("SpeechAudioOutput");
+        AudioStats.onStop("SpeechAudioOutput");
+        AudioStats.onStart("SpeechAudioOutput");
+        AudioStats.onResumed("SpeechAudioOutput");
+        assertEquals("out speech 16000 Hz mono s15 | playing 0 s | nothing received | starts 2 | lead 600 ms, kept open x1",
+                AudioStats.report());
+        // Without padding the line is as before.
+        AudioStats.configure("MediaAudioOutput", 48000, 2, 16, 11);
+        AudioStats.onPadding("MediaAudioOutput", 0, 0);
+        assertTrue(AudioStats.report().endsWith("out media 48000 Hz stereo s11 | stopped | nothing received | starts 0"));
+    }
+
+    @Test
     public void soundArrives() {
         AudioStats.configure("MediaAudioOutput", 48000, 2, 16, 3);
         AudioStats.onStart("MediaAudioOutput");

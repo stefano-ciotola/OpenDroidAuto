@@ -28,11 +28,27 @@ public abstract class AudioOutput extends it.smg.libs.aasdk.projection.AudioOutp
         audioCodecStreamType_ = AudioTrack.MODE_STREAM;
     }
 
+    /** Silence before the first sound of a freshly opened channel, ms (VoiceHold); none for music. */
+    protected int leadInMs() {
+        return 0;
+    }
+
+    /** How long the channel stays open on silence after the phone stops it, ms (VoiceHold); none for music. */
+    protected int holdMs() {
+        return 0;
+    }
+
+    /** Packets queued before the oldest goes. */
+    protected int queueCapacity() {
+        return AudioCodec.DEFAULT_QUEUE;
+    }
+
     @Keep
     @Override
     public boolean open() {
         if (Log.isInfo()) Log.i(tag(), "Create Android Audio codec");
-        audioCodec_ = new AudioCodec(tag(), audioCodecStreamType_, getSampleRate(), getChannelCount(), getSampleSize());
+        audioCodec_ = new AudioCodec(tag(), audioCodecStreamType_, getSampleRate(), getChannelCount(), getSampleSize(),
+                queueCapacity());
         return true;
     }
 
@@ -46,6 +62,8 @@ public abstract class AudioOutput extends it.smg.libs.aasdk.projection.AudioOutp
     @Override
     public void start() {
         if (audioCodec_ != null) {
+            // Read at each start, so a change in the settings counts from the next sound.
+            audioCodec_.padding(leadInMs(), holdMs());
             audioCodec_.start();
         }
     }
@@ -62,8 +80,9 @@ public abstract class AudioOutput extends it.smg.libs.aasdk.projection.AudioOutp
     @Keep
     @Override
     public void suspend() {
+        // The phone's stop indication, the end of one sound; stop() is the end of the session.
         if (audioCodec_ != null) {
-            audioCodec_.stop();
+            audioCodec_.finish();
         }
     }
 

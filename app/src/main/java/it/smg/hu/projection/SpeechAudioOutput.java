@@ -2,7 +2,7 @@ package it.smg.hu.projection;
 
 import it.smg.libs.aasdk.messenger.ChannelId;
 
-public class SpeechAudioOutput extends AudioOutput {
+public class SpeechAudioOutput extends VoiceAudioOutput {
 
     private static final String TAG = "SpeechAudioOutput";
 

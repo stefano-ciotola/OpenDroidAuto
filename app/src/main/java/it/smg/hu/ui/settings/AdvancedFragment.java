@@ -71,6 +71,10 @@ public class AdvancedFragment extends BaseSettingsFragment {
         Spinner micSource = view.findViewById(R.id.mic_source);
         initSpinner(micSource, R.array.mic_source_labels, R.array.mic_source_values, settings.audio, Settings.Audio.MIC_SOURCE, Settings.Audio.MIC_SOURCE_DEFAULT_VALUE);
 
+        // Read at each sound: a change counts from the next one, no restart needed.
+        Spinner voiceLeadIn = view.findViewById(R.id.voice_lead_in);
+        initSpinner(voiceLeadIn, R.array.voice_lead_in_labels, R.array.voice_lead_in_values, settings.audio, Settings.Audio.VOICE_LEAD_IN, Settings.Audio.VOICE_LEAD_IN_DEFAULT_VALUE);
+
         CheckBox enableHondaiMid = view.findViewById(R.id.enable_hondaimid);
         initCheckBox(enableHondaiMid, settings.advanced, Settings.Advanced.ADVANCED_ENABLE_HONDA_IMID, Settings.Advanced.ADVANCED_ENABLE_HONDA_IMID_DEFAULT_VALUE);
 

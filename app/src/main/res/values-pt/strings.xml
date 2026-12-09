@@ -246,4 +246,11 @@
     <string name="settings_section_start">INÍCIO</string>
     <string name="conn_settings_auto_start">Iniciar o Android Auto sozinho quando o box estiver pronto</string>
     <string name="conn_auto_start_hint">Uma vez a cada vez que o carro é ligado ou o box é conectado: depois de sair da projeção, não reinicia até desligar o carro ou reconectar o box.</string>
+    <string name="advanced_settings_voice_lead_in">Silêncio antes da voz (teste: Siri e navegador sem palavras cortadas)</string>
+    <string-array name="voice_lead_in_labels">
+        <item>0 ms (como antes)</item>
+        <item>300 ms</item>
+        <item>600 ms</item>
+        <item>900 ms</item>
+    </string-array>
 </resources>

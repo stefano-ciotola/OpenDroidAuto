@@ -523,6 +523,19 @@ public class Settings {
         public final static int MIC_CHANNELCOUNT_DEFAULT_VALUE = 1; //AudioFormat.CHANNEL_IN_MONO;;
         public final static int MIC_SOURCE_DEFAULT_VALUE = MediaRecorder.AudioSource.DEFAULT;
 
+        // Silence before the voice (Siri, the navigator) on a freshly opened
+        // channel, ms: the Honda's fade ate the first words. Being tried in
+        // the car at 0, 300, 600 and 900; 0 is the old behaviour. With a
+        // lead-in the voice channels also stay open VOICE_HOLD_MS after each
+        // sound, so one that follows soon needs neither fade nor lead-in.
+        public final static String VOICE_LEAD_IN = "voice_lead_in_ms";
+        public final static int VOICE_LEAD_IN_DEFAULT_VALUE = 0;
+        public final static int VOICE_HOLD_MS = 2500;
+
+        public int voiceLeadInMs() {
+            return SP.getInt(VOICE_LEAD_IN, VOICE_LEAD_IN_DEFAULT_VALUE);
+        }
+
         public boolean musicChannelEnabled(){
             return SP.getBoolean(MEDIA_ENABLE_CHANNEL, MEDIA_ENABLE_CHANNEL_DEFAULT_VALUE);
         }

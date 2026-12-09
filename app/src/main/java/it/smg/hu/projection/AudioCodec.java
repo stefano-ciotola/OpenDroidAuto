@@ -4,6 +4,7 @@ import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.os.Process;
+import android.os.SystemClock;
 
 import java.nio.ByteBuffer;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -15,6 +16,13 @@ import it.smg.libs.common.Log;
 
 public class AudioCodec implements IAudioCodec, Runnable {
     private static final String TAG = "AudioCodec";
+
+    /** Packets kept before the oldest goes, unless the output asks for more. */
+    static final int DEFAULT_QUEUE = 32;
+    /** While holding, silence is topped up in pieces of this length... */
+    private static final int SILENCE_PIECE_MS = 20;
+    /** ...whenever less than this is left to play, so a new sound waits little behind it. */
+    private static final int SILENCE_AHEAD_MS = 60;
 
     private final String name_;
     private final int streamType_;
@@ -31,7 +39,23 @@ public class AudioCodec implements IAudioCodec, Runnable {
      */
     private volatile Thread codecThread_;
 
+    /**
+     * running_, codecThread_ and the hold change together under this lock.
+     * The playback thread takes only this one, never the codec's monitor,
+     * which stop() holds while it waits for that thread.
+     */
+    private final Object state_ = new Object();
+    private final VoiceHold hold_ = new VoiceHold();
+    private volatile boolean holding_;
+    /** Silence before a freshly opened track's first sound, and how long to keep it open after the phone stops (VoiceHold). */
+    private volatile int leadInMs_;
+    private volatile int holdMs_;
+
     public AudioCodec(String name, int streamType, int sampleRate, int channelConfig, int sampleSize){
+        this(name, streamType, sampleRate, channelConfig, sampleSize, DEFAULT_QUEUE);
+    }
+
+    public AudioCodec(String name, int streamType, int sampleRate, int channelConfig, int sampleSize, int queueCapacity){
         name_ = name;
         streamType_ = streamType;
         sampleRate_ = sampleRate;
@@ -39,7 +63,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
         sampleSize_ = sampleSize;
         running_ = new AtomicBoolean(false);
 
-        queue_ = new ArrayBlockingQueue<>(32);
+        queue_ = new ArrayBlockingQueue<>(Math.max(DEFAULT_QUEUE, queueCapacity));
         AudioStats.configure(name, sampleRate, channelConfig, sampleSize, streamType);
     }
 
@@ -72,6 +96,13 @@ public class AudioCodec implements IAudioCodec, Runnable {
     }
 
     @Override
+    public void padding(int leadInMs, int holdMs) {
+        leadInMs_ = Math.max(0, leadInMs);
+        holdMs_ = Math.max(0, holdMs);
+        AudioStats.onPadding(name_, leadInMs_, holdMs_);
+    }
+
+    @Override
     public void write(ByteBuffer buffer, long timestamp) {
         if (Log.isVerbose()) Log.v(TAG, "buffer size: " + buffer.limit());
         ByteBuffer source = buffer.slice();
@@ -94,28 +125,69 @@ public class AudioCodec implements IAudioCodec, Runnable {
     public synchronized void start() {
         if (Log.isInfo()) Log.i(TAG, "Start");
 
-        if (running_.getAndSet(true)) {
-            return;
+        Thread codecThread = null;
+        boolean resumed = false;
+        synchronized (state_) {
+            if (holding_ && running_.get() && codecThread_ != null) {
+                // Started again while the track is still open on silence:
+                // carry on with it, no new track and no lead-in.
+                hold_.resume();
+                holding_ = false;
+                resumed = true;
+            } else if (running_.get()) {
+                return;
+            } else {
+                running_.set(true);
+                hold_.cancel();
+                holding_ = false;
+                codecThread = new Thread(this);
+                codecThread.setName(name_);
+                // Published before start() so the new thread's own identity check passes.
+                codecThread_ = codecThread;
+            }
         }
         AudioStats.onStart(name_);
-        Thread codecThread = new Thread(this);
-        codecThread.setName(name_);
-        // Published before start() so the new thread's own identity check passes.
-        codecThread_ = codecThread;
+        if (resumed) {
+            AudioStats.onResumed(name_);
+            if (Log.isInfo()) Log.i(TAG, "Start: the held track carries on");
+            return;
+        }
         codecThread.start();
+    }
+
+    @Override
+    public void finish() {
+        synchronized (this) {
+            synchronized (state_) {
+                if (holdMs_ > 0 && running_.get() && codecThread_ != null) {
+                    // What is queued still plays, then silence until the hold ends.
+                    hold_.hold(SystemClock.uptimeMillis(), holdMs_);
+                    holding_ = true;
+                    AudioStats.onStop(name_);
+                    if (Log.isInfo()) Log.i(TAG, "Finish: holding the track " + holdMs_ + " ms");
+                    return;
+                }
+            }
+        }
+        stop();
     }
 
     @Override
     public synchronized void stop() {
         if (Log.isInfo()) Log.i(TAG, "Stop");
-        running_.set(false);
+        Thread codecThread;
+        synchronized (state_) {
+            running_.set(false);
+            hold_.cancel();
+            holding_ = false;
+            codecThread = codecThread_;
+            // Cleared before joining, so a thread still blocked inside
+            // AudioTrack.write() sees it has been superseded and bails out on its
+            // own once the write returns, even if the join below times out.
+            codecThread_ = null;
+        }
         AudioStats.onStop(name_);
 
-        Thread codecThread = codecThread_;
-        // Cleared before joining, so a thread still blocked inside
-        // AudioTrack.write() sees it has been superseded and bails out on its
-        // own once the write returns, even if the join below times out.
-        codecThread_ = null;
         if (codecThread != null){
             codecThread.interrupt();
             try {
@@ -132,6 +204,19 @@ public class AudioCodec implements IAudioCodec, Runnable {
 
     @Override
     public void delete() {
+    }
+
+    /** True when the hold is over and this thread, still the owner, is to close the track. */
+    private boolean holdOver(Thread self) {
+        synchronized (state_) {
+            if (codecThread_ == self && holding_ && hold_.expired(SystemClock.uptimeMillis())) {
+                holding_ = false;
+                running_.set(false);
+                codecThread_ = null;
+                return true;
+            }
+            return false;
+        }
     }
 
     @Override
@@ -180,9 +265,24 @@ public class AudioCodec implements IAudioCodec, Runnable {
 
         if (Log.isInfo()) Log.i(TAG, "initialized");
 
+        final int frameBytes = Math.max(1, channelConfig_ * Math.max(1, sampleSize_ / 8));
+        final byte[] silence = new byte[VoiceHold.silenceBytes(SILENCE_PIECE_MS, sampleRate_, channelConfig_, sampleSize_)];
+        final long silenceAheadFrames = (long) sampleRate_ * SILENCE_AHEAD_MS / 1000L;
+        long framesWritten = 0;
+        boolean holdEnded = false;
         try {
             if (Log.isInfo()) Log.i(TAG, "starting audiotrack");
             audioTrack.play();
+
+            // A freshly opened voice channel: silence first, so the head
+            // unit's fade passes on it instead of on the first words.
+            final int leadInBytes = VoiceHold.silenceBytes(leadInMs_, sampleRate_, channelConfig_, sampleSize_);
+            if (leadInBytes > 0) {
+                final int written = audioTrack.write(new byte[leadInBytes], 0, leadInBytes);
+                if (written > 0) {
+                    framesWritten += written / frameBytes;
+                }
+            }
 
             if (Log.isVerbose()) Log.v(TAG + "_" + name_, "running thread");
             // codecThread_ != self means stop() (or a restart) has moved on
@@ -190,7 +290,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
             while (running_.get() && codecThread_ == self) {
                 byte[] data = null;
                 try {
-                    data = queue_.poll(50, TimeUnit.MILLISECONDS);
+                    data = queue_.poll(holding_ ? 10 : 50, TimeUnit.MILLISECONDS);
                 } catch (InterruptedException ignored) {
                     Thread.currentThread().interrupt();
                     break;
@@ -205,6 +305,21 @@ public class AudioCodec implements IAudioCodec, Runnable {
                         }
                         break;
                     }
+                    framesWritten += written / frameBytes;
+                } else if (holding_) {
+                    if (holdOver(self)) {
+                        holdEnded = true;
+                        break;
+                    }
+                    // Keep the head unit's channel open: a little silence
+                    // ahead at all times, not a whole buffer of it.
+                    final long played = audioTrack.getPlaybackHeadPosition() & 0xFFFFFFFFL;
+                    if (silence.length > 0 && framesWritten - played < silenceAheadFrames) {
+                        final int written = audioTrack.write(silence, 0, silence.length);
+                        if (written > 0) {
+                            framesWritten += written / frameBytes;
+                        }
+                    }
                 }
             }
         } catch (RuntimeException e) {
@@ -214,12 +329,15 @@ public class AudioCodec implements IAudioCodec, Runnable {
                 running_.set(false);
             }
         } finally {
-            if (Log.isInfo()) Log.i(TAG, "stop audiotrack");
+            if (Log.isInfo()) Log.i(TAG, holdEnded ? "hold over: stop audiotrack" : "stop audiotrack");
             try {
                 if (audioTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) {
-                    // flush() is a no-op while playing; pause before flushing pending PCM frames.
-                    audioTrack.pause();
-                    audioTrack.flush();
+                    if (!holdEnded) {
+                        // flush() is a no-op while playing; pause before flushing pending PCM frames.
+                        audioTrack.pause();
+                        audioTrack.flush();
+                    }
+                    // After a hold only silence is left: let it end on its own.
                     audioTrack.stop();
                 }
             } catch (IllegalStateException e) {

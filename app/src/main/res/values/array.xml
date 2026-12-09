@@ -72,6 +72,13 @@
         <item>VOICE_COMMUNICATION</item>
     </string-array>
 
+    <integer-array name="voice_lead_in_values">
+        <item>0</item>
+        <item>300</item>
+        <item>600</item>
+        <item>900</item>
+    </integer-array>
+
     <integer-array name="mic_source_values">
         <item>0</item>
         <item>1</item>
