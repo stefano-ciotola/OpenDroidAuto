@@ -25,7 +25,12 @@ public class AudioCodec implements IAudioCodec, Runnable {
     private static final int SILENCE_AHEAD_MS = 60;
 
     private final String name_;
-    private final int streamType_;
+    /** Chosen again at each sound for the voice channels (VoiceRoute); a track opens on it. */
+    private volatile int streamType_;
+    /** Where the track opens if streamType_ refuses it (VoiceRoute: the interruption); -1 for nowhere else. */
+    private volatile int fallbackStreamType_ = -1;
+    /** The stream of the track open now, if any. */
+    private volatile int trackStreamType_;
     private final int sampleRate_;
     private final int channelConfig_;
     private final int sampleSize_;
@@ -50,6 +55,10 @@ public class AudioCodec implements IAudioCodec, Runnable {
     /** Silence before a freshly opened track's first sound, and how long to keep it open after the phone stops (VoiceHold). */
     private volatile int leadInMs_;
     private volatile int holdMs_;
+    /** The music: lowered while a voice plays with it (VoiceDucking). */
+    private volatile boolean followsDucking_;
+    /** A voice playing with the music: tells VoiceDucking when it is heard. */
+    private volatile boolean reportsVoice_;
 
     public AudioCodec(String name, int streamType, int sampleRate, int channelConfig, int sampleSize){
         this(name, streamType, sampleRate, channelConfig, sampleSize, DEFAULT_QUEUE);
@@ -96,6 +105,25 @@ public class AudioCodec implements IAudioCodec, Runnable {
     }
 
     @Override
+    public void streamType(int streamType, int fallbackStreamType) {
+        fallbackStreamType_ = fallbackStreamType;
+        if (streamType_ != streamType) {
+            streamType_ = streamType;
+            AudioStats.onStreamType(name_, streamType);
+        }
+    }
+
+    @Override
+    public void followDucking(boolean follow) {
+        followsDucking_ = follow;
+    }
+
+    @Override
+    public void reportVoice(boolean report) {
+        reportsVoice_ = report;
+    }
+
+    @Override
     public void padding(int leadInMs, int holdMs) {
         leadInMs_ = Math.max(0, leadInMs);
         holdMs_ = Math.max(0, holdMs);
@@ -118,7 +146,10 @@ public class AudioCodec implements IAudioCodec, Runnable {
             queue_.poll();
             queue_.offer(data);
         }
-        AudioStats.onPacket(name_, data, dropped);
+        final int peak = AudioStats.onPacket(name_, data, dropped);
+        if (reportsVoice_ && peak >= VoiceDucking.AUDIBLE_PEAK) {
+            VoiceDucking.app().voiceHeard(SystemClock.uptimeMillis());
+        }
     }
 
     @Override
@@ -127,24 +158,41 @@ public class AudioCodec implements IAudioCodec, Runnable {
 
         Thread codecThread = null;
         boolean resumed = false;
+        boolean otherStream = false;
         synchronized (state_) {
             if (holding_ && running_.get() && codecThread_ != null) {
-                // Started again while the track is still open on silence:
-                // carry on with it, no new track and no lead-in.
-                hold_.resume();
-                holding_ = false;
-                resumed = true;
+                if (trackStreamType_ == streamType_) {
+                    // Started again while the track is still open on silence:
+                    // carry on with it, no new track and no lead-in.
+                    hold_.resume();
+                    holding_ = false;
+                    resumed = true;
+                } else {
+                    otherStream = true;
+                }
             } else if (running_.get()) {
                 return;
             } else {
                 running_.set(true);
                 hold_.cancel();
                 holding_ = false;
-                codecThread = new Thread(this);
+                final int streamType = streamType_;
+                final int fallback = fallbackStreamType_;
+                trackStreamType_ = streamType;
+                codecThread = new Thread(() -> play(streamType, fallback));
                 codecThread.setName(name_);
                 // Published before start() so the new thread's own identity check passes.
                 codecThread_ = codecThread;
             }
+        }
+        if (otherStream) {
+            // The track held open is on the other channel (VoiceRoute): close
+            // it and open one where this sound goes. Nothing of the new sound
+            // is queued yet, the phone sends it after the start.
+            if (Log.isInfo()) Log.i(TAG, "Start: the held track is on stream " + trackStreamType_ + ", this sound on " + streamType_);
+            stop();
+            start();
+            return;
         }
         AudioStats.onStart(name_);
         if (resumed) {
@@ -221,6 +269,29 @@ public class AudioCodec implements IAudioCodec, Runnable {
 
     @Override
     public void run() {
+        play(streamType_, fallbackStreamType_);
+    }
+
+    /** A track on streamType, or null with the reason in why[0]. */
+    private AudioTrack openTrack(int streamType, int bufferSize, String[] why) {
+        try {
+            final AudioTrack track = new AudioTrack(streamType, sampleRate_, channels2num(channelConfig_),
+                    sampleSizeFromInt(sampleSize_), bufferSize * 3, AudioTrack.MODE_STREAM);
+            if (track.getState() != AudioTrack.STATE_INITIALIZED) {
+                Log.e(TAG, "AudioTrack not initialized (state=" + track.getState() + ", stream " + streamType + ")");
+                why[0] = "state " + track.getState();
+                track.release();
+                return null;
+            }
+            return track;
+        } catch (Exception e) {
+            Log.e(TAG, "error in audiotrack creation on stream " + streamType, e);
+            why[0] = "create " + e.getClass().getSimpleName();
+            return null;
+        }
+    }
+
+    private void play(int streamType, int fallback) {
         // The AudioTrack is owned by this thread alone. It used to be a field, so
         // a playback thread that outlived its stop() (the join below is bounded)
         // could release the track a freshly started thread was already writing to.
@@ -232,31 +303,44 @@ public class AudioCodec implements IAudioCodec, Runnable {
         } catch (RuntimeException e) {
             if (Log.isWarn()) Log.w(TAG, "audio thread priority not changed", e);
         }
-        AudioTrack audioTrack;
+        final int bufferSize;
         try {
-            int bufferSize = AudioTrack.getMinBufferSize(sampleRate_, channels2num(channelConfig_), sampleSizeFromInt(sampleSize_));
-            if (bufferSize <= 0) {
-                Log.e(TAG, "Invalid AudioTrack buffer size " + bufferSize);
-                AudioStats.onTrackFailed(name_, "buffer " + bufferSize);
-                if (codecThread_ == self) {
-                    running_.set(false);
-                }
-                return;
-            }
-            if (Log.isInfo()) Log.i(TAG, "Buffer size " + bufferSize + "*3");
-            audioTrack = new AudioTrack(streamType_, sampleRate_, channels2num(channelConfig_), sampleSizeFromInt(sampleSize_), bufferSize * 3, AudioTrack.MODE_STREAM);
-            if (audioTrack.getState() != AudioTrack.STATE_INITIALIZED) {
-                Log.e(TAG, "AudioTrack not initialized (state=" + audioTrack.getState() + ")");
-                AudioStats.onTrackFailed(name_, "state " + audioTrack.getState());
-                audioTrack.release();
-                if (codecThread_ == self) {
-                    running_.set(false);
-                }
-                return;
-            }
-        } catch (Exception e) {
+            bufferSize = AudioTrack.getMinBufferSize(sampleRate_, channels2num(channelConfig_), sampleSizeFromInt(sampleSize_));
+        } catch (RuntimeException e) {
             Log.e(TAG, "error in audiotrack creation", e);
             AudioStats.onTrackFailed(name_, "create " + e.getClass().getSimpleName());
+            if (codecThread_ == self) {
+                running_.set(false);
+            }
+            return;
+        }
+        if (bufferSize <= 0) {
+            Log.e(TAG, "Invalid AudioTrack buffer size " + bufferSize);
+            AudioStats.onTrackFailed(name_, "buffer " + bufferSize);
+            if (codecThread_ == self) {
+                running_.set(false);
+            }
+            return;
+        }
+        if (Log.isInfo()) Log.i(TAG, "Buffer size " + bufferSize + "*3");
+        final String[] why = new String[1];
+        AudioTrack audioTrack = openTrack(streamType, bufferSize, why);
+        if (audioTrack == null && fallback >= 0 && fallback != streamType) {
+            // The voice on the music's channel refused: this sound goes on
+            // the interruption, as before, rather than being lost.
+            AudioStats.onFallback(name_, "s" + streamType + " " + why[0]);
+            if (Log.isWarn()) Log.w(TAG, "stream " + streamType + " refused the track (" + why[0] + "): stream " + fallback);
+            audioTrack = openTrack(fallback, bufferSize, why);
+            if (audioTrack != null) {
+                synchronized (state_) {
+                    if (codecThread_ == self) {
+                        trackStreamType_ = fallback;
+                    }
+                }
+            }
+        }
+        if (audioTrack == null) {
+            AudioStats.onTrackFailed(name_, why[0]);
             if (codecThread_ == self) {
                 running_.set(false);
             }
@@ -270,8 +354,17 @@ public class AudioCodec implements IAudioCodec, Runnable {
         final long silenceAheadFrames = (long) sampleRate_ * SILENCE_AHEAD_MS / 1000L;
         long framesWritten = 0;
         boolean holdEnded = false;
+        float gain = 1f;
+        long gainAt = SystemClock.uptimeMillis();
         try {
             if (Log.isInfo()) Log.i(TAG, "starting audiotrack");
+            if (followsDucking_) {
+                // A voice already speaking: start low, not with a jump.
+                gain = VoiceDucking.app().gain(gainAt);
+                if (gain != 1f) {
+                    audioTrack.setStereoVolume(gain, gain);
+                }
+            }
             audioTrack.play();
 
             // A freshly opened voice channel: silence first, so the head
@@ -294,6 +387,15 @@ public class AudioCodec implements IAudioCodec, Runnable {
                 } catch (InterruptedException ignored) {
                     Thread.currentThread().interrupt();
                     break;
+                }
+                if (followsDucking_) {
+                    final long now = SystemClock.uptimeMillis();
+                    final float next = VoiceDucking.ramp(gain, VoiceDucking.app().gain(now), now - gainAt);
+                    gainAt = now;
+                    if (next != gain) {
+                        gain = next;
+                        audioTrack.setStereoVolume(gain, gain);
+                    }
                 }
                 if (data != null){
                     int written = audioTrack.write(data, 0, data.length);

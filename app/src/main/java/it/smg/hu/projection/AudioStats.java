@@ -37,7 +37,8 @@ public final class AudioStats {
     };
 
     private static final class Channel {
-        String config = "";
+        String format = "";
+        int streamType;
         boolean started;
         long startedAtMs;
         int starts;
@@ -58,6 +59,12 @@ public final class AudioStats {
         int leadInMs;
         int holdMs;
         int resumes;
+        /** Voice sounds played with the music on every speaker, and on the navigator interruption (VoiceRoute). */
+        int onMusic;
+        int onNavi;
+        /** Voice tracks the music's channel refused, which went on the interruption instead. */
+        int fallbacks;
+        String lastFallback;
     }
 
     private static final Object lock_ = new Object();
@@ -90,16 +97,47 @@ public final class AudioStats {
     /** The channel's format and the Android stream it plays on. */
     public static void configure(String channel, int sampleRate, int channels, int bits, int streamType) {
         synchronized (lock_) {
-            channel(channel).config = sampleRate + " Hz " + (channels == 2 ? "stereo" : channels == 1 ? "mono"
-                    : channels + "ch") + (bits == 16 ? "" : " " + bits + " bit") + " s" + streamType;
+            final Channel ch = channel(channel);
+            ch.format = sampleRate + " Hz " + (channels == 2 ? "stereo" : channels == 1 ? "mono"
+                    : channels + "ch") + (bits == 16 ? "" : " " + bits + " bit");
+            ch.streamType = streamType;
+        }
+    }
+
+    /** The stream of the channel's next track, chosen at each sound for the voice (VoiceRoute). */
+    public static void onStreamType(String channel, int streamType) {
+        synchronized (lock_) {
+            channel(channel).streamType = streamType;
+        }
+    }
+
+    /** The chosen stream refused the track ({@code why}); it opened on the fallback stream. */
+    public static void onFallback(String channel, String why) {
+        synchronized (lock_) {
+            final Channel ch = channel(channel);
+            ch.fallbacks++;
+            ch.lastFallback = why;
+        }
+    }
+
+    /** A voice sound starts with the music on every speaker (true) or on the navigator interruption. */
+    public static void onVoiceRoute(String channel, boolean withMusic) {
+        synchronized (lock_) {
+            final Channel ch = channel(channel);
+            if (withMusic) {
+                ch.onMusic++;
+            } else {
+                ch.onNavi++;
+            }
         }
     }
 
     /**
      * A packet from the phone ({@code data}, 16-bit little-endian PCM);
      * {@code dropped}: the queue was full and the oldest packet went.
+     * Returns the packet's peak.
      */
-    public static void onPacket(String channel, byte[] data, boolean dropped) {
+    public static int onPacket(String channel, byte[] data, boolean dropped) {
         int peak = 0;
         double sumSquares = 0;
         int samples = 0;
@@ -125,7 +163,7 @@ public final class AudioStats {
             }
             ch.lastPacketMs = now;
             if (samples == 0) {
-                return;
+                return peak;
             }
             if (ch.windowStartMs == 0) {
                 ch.windowStartMs = now;
@@ -144,6 +182,7 @@ public final class AudioStats {
                 ch.windowSamples = 0;
             }
         }
+        return peak;
     }
 
     /** The phone started the channel (playback begins). */
@@ -219,7 +258,7 @@ public final class AudioStats {
                 if (text.length() > 0) {
                     text.append('\n');
                 }
-                text.append("out ").append(entry.getKey()).append(' ').append(ch.config);
+                text.append("out ").append(entry.getKey()).append(' ').append(ch.format).append(" s").append(ch.streamType);
                 text.append(" | ").append(ch.started ? "playing " + duration(now - ch.startedAtMs) : "stopped");
                 if (ch.packets == 0) {
                     text.append(" | nothing received");
@@ -230,6 +269,12 @@ public final class AudioStats {
                             .append(" rms ").append(ch.levelRms < 0 ? "?" : MicStats.decibels(ch.levelRms));
                 }
                 text.append(" | starts ").append(ch.starts);
+                if (ch.onMusic > 0 || ch.onNavi > 0) {
+                    text.append(" | all speakers x").append(ch.onMusic).append(", navi x").append(ch.onNavi);
+                }
+                if (ch.fallbacks > 0) {
+                    text.append(" | fallback x").append(ch.fallbacks).append(" (").append(ch.lastFallback).append(')');
+                }
                 if (ch.leadInMs > 0 || ch.holdMs > 0) {
                     text.append(" | lead ").append(ch.leadInMs).append(" ms, kept open x").append(ch.resumes);
                 }

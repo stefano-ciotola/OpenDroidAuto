@@ -273,6 +273,7 @@
 	<string name="settings_section_start">START</string>
 	<string name="conn_settings_auto_start">Start Android Auto by itself when the box is ready</string>
 	<string name="conn_auto_start_hint">Once each time the car is switched on or the box is plugged in: after you leave the projection it does not start again until the car is switched off or the box plugged in again.</string>
+	<string name="advanced_settings_voice_all_speakers">Voice on every speaker: Siri and the navigator at the music\'s volume, with the music lowered while they speak (with the radio on they stay on the driver\'s speaker)</string>
 	<string name="advanced_settings_voice_lead_in">Silence before the voice (test: Siri and the navigator without cut words)</string>
 	<string-array name="voice_lead_in_labels">
 		<item>0 ms (as before)</item>

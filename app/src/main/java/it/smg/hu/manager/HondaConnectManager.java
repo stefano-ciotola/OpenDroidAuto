@@ -353,6 +353,34 @@ public class HondaConnectManager {
 
     }
 
+    /** The projection plays on the Honda's own streams (mediaAudioStream): it runs as a preinstalled app. */
+    public boolean usesHondaStreams() {
+        return isPreinstall();
+    }
+
+    /**
+     * Where the voice can go (VoiceRoute): the head unit's audio source as
+     * last reported (the projection's is modeMgrAudioVideoIdx; 96 the radio,
+     * 133 its voice commands), -1 before the first report...
+     */
+    public int audioSourceAddress() {
+        synchronized (headUnitLock_) {
+            return audioAddress_;
+        }
+    }
+
+    /** ...whether the mode manager gave the projection the audio... */
+    public boolean hasAudioFocus() {
+        return hasAudioFocus_;
+    }
+
+    /** ...and whether something of the head unit's own has the audio now: its Siri, voice commands, a call, a traffic announcement. */
+    public boolean headUnitAudioInterrupted() {
+        synchronized (headUnitLock_) {
+            return audioInterruptedLocked();
+        }
+    }
+
     public int mediaAudioStream(ChannelId audioChannel){
         if (isPreinstall()){
             switch (audioChannel) {

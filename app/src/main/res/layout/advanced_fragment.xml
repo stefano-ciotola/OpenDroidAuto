@@ -52,6 +52,8 @@
             <Spinner android:id="@+id/voice_lead_in" style="@style/SettingsFieldValue" />
         </LinearLayout>
         <View style="@style/SettingsDivider" android:tag="divider" />
+        <CheckBox android:id="@+id/voice_all_speakers" style="@style/SettingsSwitch" android:text="@string/advanced_settings_voice_all_speakers" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
         <CheckBox android:id="@+id/enable_hondaimid" style="@style/SettingsSwitch" android:text="@string/advanced_settings_enablehondaimid" />
         <View style="@style/SettingsDivider" android:tag="divider" />
         <CheckBox android:id="@+id/honda_keep_source" style="@style/SettingsSwitch" android:text="@string/advanced_settings_honda_keep_source" />

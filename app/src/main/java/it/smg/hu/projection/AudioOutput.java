@@ -38,6 +38,30 @@ public abstract class AudioOutput extends it.smg.libs.aasdk.projection.AudioOutp
         return 0;
     }
 
+    /** The stream of this sound: the one chosen when the session started, unless the output chooses at each sound. */
+    protected int currentStreamType() {
+        return audioCodecStreamType_;
+    }
+
+    /** Where this sound's track opens if its stream refuses it; -1: nowhere else. */
+    protected int fallbackStreamType(int streamType) {
+        return -1;
+    }
+
+    /** Called before each sound of the channel starts, with its stream; true when it is a voice the music makes room for. */
+    protected boolean onSoundStarting(int streamType) {
+        return false;
+    }
+
+    /** Called when a sound of the channel ends (suspend) or the session does (stop). */
+    protected void onSoundEnded() {
+    }
+
+    /** The music: lowered while a voice plays with it (VoiceDucking). */
+    protected boolean followsDucking() {
+        return false;
+    }
+
     /** Packets queued before the oldest goes. */
     protected int queueCapacity() {
         return AudioCodec.DEFAULT_QUEUE;
@@ -49,6 +73,7 @@ public abstract class AudioOutput extends it.smg.libs.aasdk.projection.AudioOutp
         if (Log.isInfo()) Log.i(tag(), "Create Android Audio codec");
         audioCodec_ = new AudioCodec(tag(), audioCodecStreamType_, getSampleRate(), getChannelCount(), getSampleSize(),
                 queueCapacity());
+        audioCodec_.followDucking(followsDucking());
         return true;
     }
 
@@ -63,7 +88,10 @@ public abstract class AudioOutput extends it.smg.libs.aasdk.projection.AudioOutp
     public void start() {
         if (audioCodec_ != null) {
             // Read at each start, so a change in the settings counts from the next sound.
+            final int streamType = currentStreamType();
+            audioCodec_.streamType(streamType, fallbackStreamType(streamType));
             audioCodec_.padding(leadInMs(), holdMs());
+            audioCodec_.reportVoice(onSoundStarting(streamType));
             audioCodec_.start();
         }
     }
@@ -71,6 +99,7 @@ public abstract class AudioOutput extends it.smg.libs.aasdk.projection.AudioOutp
     @Keep
     @Override
     public void stop() {
+        onSoundEnded();
         if (audioCodec_ != null) {
             audioCodec_.stop();
 //            audioCodec_ = null;
@@ -81,6 +110,7 @@ public abstract class AudioOutput extends it.smg.libs.aasdk.projection.AudioOutp
     @Override
     public void suspend() {
         // The phone's stop indication, the end of one sound; stop() is the end of the session.
+        onSoundEnded();
         if (audioCodec_ != null) {
             audioCodec_.finish();
         }

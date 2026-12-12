@@ -21,6 +21,12 @@ public class MediaAudioOutput extends AudioOutput {
         }
     }
 
+    @Override
+    protected boolean followsDucking() {
+        // Siri and the navigator on every speaker play with the music (VoiceRoute).
+        return true;
+    }
+
     private HondaConnectManager hondaManager() {
         if (!settings_.advanced.hondaIntegrationEnabled()) {
             return null;

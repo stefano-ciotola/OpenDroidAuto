@@ -536,6 +536,17 @@ public class Settings {
             return SP.getInt(VOICE_LEAD_IN, VOICE_LEAD_IN_DEFAULT_VALUE);
         }
 
+        // Siri and the navigator on every speaker, at the music's volume, with
+        // the music lowered meanwhile, whenever the head unit plays our
+        // source; otherwise, and with this off, on the navigator interruption:
+        // the driver's front speaker alone, at a level of its own (VoiceRoute).
+        public final static String VOICE_ALL_SPEAKERS = "voice_all_speakers";
+        public final static boolean VOICE_ALL_SPEAKERS_DEFAULT_VALUE = true;
+
+        public boolean voiceAllSpeakers() {
+            return SP.getBoolean(VOICE_ALL_SPEAKERS, VOICE_ALL_SPEAKERS_DEFAULT_VALUE);
+        }
+
         public boolean musicChannelEnabled(){
             return SP.getBoolean(MEDIA_ENABLE_CHANNEL, MEDIA_ENABLE_CHANNEL_DEFAULT_VALUE);
         }

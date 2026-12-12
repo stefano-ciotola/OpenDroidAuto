@@ -68,6 +68,29 @@ public class AudioStatsTest {
     }
 
     @Test
+    public void theVoiceRouteShows() {
+        AudioStats.configure("SpeechAudioOutput", 16000, 1, 16, 15);
+        AudioStats.onStreamType("SpeechAudioOutput", 11);
+        AudioStats.onVoiceRoute("SpeechAudioOutput", true);
+        AudioStats.onVoiceRoute("SpeechAudioOutput", true);
+        AudioStats.onVoiceRoute("SpeechAudioOutput", false);
+        assertEquals("out speech 16000 Hz mono s11 | stopped | nothing received | starts 0 | all speakers x2, navi x1",
+                AudioStats.report());
+        AudioStats.onFallback("SpeechAudioOutput", "s11 state 0");
+        assertEquals("out speech 16000 Hz mono s11 | stopped | nothing received | starts 0 | all speakers x2, navi x1"
+                + " | fallback x1 (s11 state 0)", AudioStats.report());
+        // A fallback that worked is no error for the status pill.
+        AudioStats.onStart("SpeechAudioOutput");
+        assertEquals("audio waiting", AudioStats.summary());
+    }
+
+    @Test
+    public void aPacketGivesItsPeak() {
+        assertEquals(1200, AudioStats.onPacket("SpeechAudioOutput", pcm(-1200, 160), false));
+        assertEquals(0, AudioStats.onPacket("SpeechAudioOutput", new byte[0], false));
+    }
+
+    @Test
     public void soundArrives() {
         AudioStats.configure("MediaAudioOutput", 48000, 2, 16, 3);
         AudioStats.onStart("MediaAudioOutput");
