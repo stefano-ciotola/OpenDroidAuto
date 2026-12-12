@@ -23,6 +23,7 @@ Cryptor::Cryptor(transport::ISSLWrapper::Pointer sslWrapper)
 
 Cryptor::~Cryptor(){
     if (Log::isVerbose()) Log_v("destructor");
+    deinit();
     sslWrapper_.reset();
 }
 
@@ -84,6 +85,10 @@ void Cryptor::init()
 
     if(bIOs_.second == nullptr)
     {
+        if (bIOs_.first != nullptr) {
+            sslWrapper_->free(bIOs_.first);
+            bIOs_.first = nullptr;
+        }
         throw error::Error(error::ErrorCode::SSL_WRITE_BIO_CREATION);
     }
 
@@ -96,12 +101,26 @@ void Cryptor::deinit()
 {
     std::lock_guard<decltype(mutex_)> lock(mutex_);
 
+    const bool wasActive = isActive_;
+    isActive_ = false;
+
+    if (sslWrapper_ == nullptr) {
+        bIOs_ = std::make_pair(nullptr, nullptr);
+        ssl_ = nullptr;
+        context_ = nullptr;
+        certificate_ = nullptr;
+        privateKey_ = nullptr;
+        return;
+    }
+
     if(ssl_ != nullptr)
     {
-        int r = sslWrapper_->shutdown(ssl_);
-        if (r == 0){
-            int err = sslWrapper_->getError(ssl_, r);
-            Log_e("deinit: ssl shutdown error %d", err);
+        if (wasActive) {
+            int r = sslWrapper_->shutdown(ssl_);
+            if (r < 0){
+                int err = sslWrapper_->getError(ssl_, r);
+                Log_e("deinit: ssl shutdown error %d", err);
+            }
         }
         sslWrapper_->free(ssl_);
         ssl_ = nullptr;
@@ -132,6 +151,10 @@ bool Cryptor::doHandshake()
 {
     std::lock_guard<decltype(mutex_)> lock(mutex_);
 
+    if (ssl_ == nullptr) {
+        throw error::Error(error::ErrorCode::SSL_HANDSHAKE, 0);
+    }
+
     auto result = sslWrapper_->doHandshake(ssl_);
     if(result == SSL_ERROR_WANT_READ)
     {
@@ -151,6 +174,10 @@ bool Cryptor::doHandshake()
 size_t Cryptor::encrypt(common::Data& output, const common::DataConstBuffer& buffer)
 {
     std::lock_guard<decltype(mutex_)> lock(mutex_);
+
+    if (ssl_ == nullptr || bIOs_.second == nullptr) {
+        throw error::Error(error::ErrorCode::SSL_WRITE, 0);
+    }
 
     size_t totalWrittenBytes = 0;
 
@@ -174,34 +201,59 @@ size_t Cryptor::decrypt(common::Data& output, const common::DataConstBuffer& buf
 {
     std::lock_guard<decltype(mutex_)> lock(mutex_);
 
+    if (ssl_ == nullptr || bIOs_.first == nullptr) {
+        throw error::Error(error::ErrorCode::SSL_READ, 0);
+    }
+
+    if (buffer.size == 0) {
+        return 0;
+    }
+
     this->write(buffer);
     const size_t beginOffset = output.size();
-    output.resize(beginOffset + 1);
-
-    size_t availableBytes = 1;
+    size_t availableBytes = 0;
     size_t totalReadSize = 0;
 
-    while(availableBytes > 0)
+    while(true)
     {
+        // Ask for a whole record at once: plaintext is never larger than the
+        // ciphertext just written, so one SSL_read usually drains it (it used
+        // to start with a one-byte read and copy the rest in a second call).
+        const size_t nextChunkSize = availableBytes > 0
+                ? availableBytes
+                : std::max<size_t>(buffer.size, 4096);
+        output.resize(beginOffset + totalReadSize + nextChunkSize);
         const auto& currentBuffer = common::DataBuffer(output, totalReadSize + beginOffset);
         auto readSize = sslWrapper_->sslRead(ssl_, currentBuffer.data, currentBuffer.size);
 
         if(readSize <= 0)
         {
-            throw error::Error(error::ErrorCode::SSL_READ, sslWrapper_->getError(ssl_, readSize));
+            int sslError = sslWrapper_->getError(ssl_, readSize);
+            if (sslError == SSL_ERROR_WANT_READ || sslError == SSL_ERROR_WANT_WRITE) {
+                break;
+            }
+            output.resize(beginOffset + totalReadSize);
+            throw error::Error(error::ErrorCode::SSL_READ, sslError);
         }
 
         totalReadSize += readSize;
         availableBytes = sslWrapper_->getAvailableBytes(ssl_);
-        output.resize(output.size() + availableBytes);
+        if (availableBytes == 0 && sslWrapper_->bioCtrlPending(bIOs_.first) == 0) {
+            break;
+        }
     }
 
+    output.resize(beginOffset + totalReadSize);
     return totalReadSize;
 }
 
 common::Data Cryptor::readHandshakeBuffer()
 {
     std::lock_guard<decltype(mutex_)> lock(mutex_);
+
+    if (ssl_ == nullptr || bIOs_.second == nullptr) {
+        throw error::Error(error::ErrorCode::SSL_BIO_READ, 0);
+    }
 
     common::Data output;
     this->read(output);
@@ -211,6 +263,10 @@ common::Data Cryptor::readHandshakeBuffer()
 void Cryptor::writeHandshakeBuffer(const common::DataConstBuffer& buffer)
 {
     std::lock_guard<decltype(mutex_)> lock(mutex_);
+
+    if (bIOs_.first == nullptr) {
+        throw error::Error(error::ErrorCode::SSL_BIO_WRITE, 0);
+    }
 
     this->write(buffer);
 }

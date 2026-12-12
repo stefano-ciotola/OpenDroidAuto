@@ -50,8 +50,21 @@ public final class ConnectionManager {
 
 
     public synchronized void transportAvailable(String mode, String message) {
-        policy_.transportAvailable(mode);
-        publish(message);
+        if (policy_.transportAvailable(mode)) {
+            publish(message);
+        }
+    }
+
+    public synchronized void usbReady(String message) {
+        if (policy_.usbReady()) {
+            publish(message);
+        }
+    }
+
+    public synchronized void prepareRetry(String mode, String message) {
+        if (policy_.prepareRetry(mode)) {
+            publish(message);
+        }
     }
 
     public synchronized void permissionPending(String message) {
@@ -65,6 +78,8 @@ public final class ConnectionManager {
     }
 
     public synchronized void connecting(String mode, String message) {
+        // Whoever started it, this arrival of the box has had its session.
+        AutoStart.app().onSessionStarted(AutoStart.Now.system());
         policy_.connecting(mode);
         publish(message);
     }
@@ -98,6 +113,11 @@ public final class ConnectionManager {
 
     public synchronized void failed(String message) {
         policy_.failed();
+        publish(message);
+    }
+
+    public synchronized void failed(String mode, String message) {
+        policy_.failed(mode);
         publish(message);
     }
 

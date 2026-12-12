@@ -67,8 +67,29 @@ public class AdvancedFragment extends BaseSettingsFragment {
         CheckBox useBtMicVr = view.findViewById(R.id.enable_usebtmicvr);
         initCheckBox(useBtMicVr, settings.advanced, Settings.Advanced.ADVANCED_USE_BT_MIC_VR, Settings.Advanced.ADVANCED_USE_BT_MIC_VR_DEFAULT_VALUE);
 
+        // Read at each opening of the microphone: a change counts from the next Siri or call.
+        Spinner micSource = view.findViewById(R.id.mic_source);
+        initSpinner(micSource, R.array.mic_source_labels, R.array.mic_source_values, settings.audio, Settings.Audio.MIC_SOURCE, Settings.Audio.MIC_SOURCE_DEFAULT_VALUE);
+
+        // Read at each sound: a change counts from the next one, no restart needed.
+        Spinner voiceLeadIn = view.findViewById(R.id.voice_lead_in);
+        initSpinner(voiceLeadIn, R.array.voice_lead_in_labels, R.array.voice_lead_in_values, settings.audio, Settings.Audio.VOICE_LEAD_IN, Settings.Audio.VOICE_LEAD_IN_DEFAULT_VALUE);
+
+        // Read at each sound too.
+        CheckBox voiceAllSpeakers = view.findViewById(R.id.voice_all_speakers);
+        initCheckBox(voiceAllSpeakers, settings.audio, Settings.Audio.VOICE_ALL_SPEAKERS, Settings.Audio.VOICE_ALL_SPEAKERS_DEFAULT_VALUE);
+
         CheckBox enableHondaiMid = view.findViewById(R.id.enable_hondaimid);
         initCheckBox(enableHondaiMid, settings.advanced, Settings.Advanced.ADVANCED_ENABLE_HONDA_IMID, Settings.Advanced.ADVANCED_ENABLE_HONDA_IMID_DEFAULT_VALUE);
+
+        CheckBox keepSource = view.findViewById(R.id.honda_keep_source);
+        initCheckBox(keepSource, settings.advanced, Settings.Advanced.ADVANCED_HONDA_KEEP_SOURCE, Settings.Advanced.ADVANCED_HONDA_KEEP_SOURCE_DEFAULT_VALUE);
+
+        CheckBox returnToProjection = view.findViewById(R.id.honda_return_to_projection);
+        initCheckBox(returnToProjection, settings.advanced, Settings.Advanced.ADVANCED_HONDA_RETURN_TO_PROJECTION, Settings.Advanced.ADVANCED_HONDA_RETURN_TO_PROJECTION_DEFAULT_VALUE);
+
+        CheckBox blockBtVoice = view.findViewById(R.id.honda_block_bt_voice);
+        initCheckBox(blockBtVoice, settings.advanced, Settings.Advanced.ADVANCED_HONDA_BLOCK_BT_VOICE, Settings.Advanced.ADVANCED_HONDA_BLOCK_BT_VOICE_DEFAULT_VALUE);
 
         Spinner swMode = view.findViewById(R.id.sw_mode);
         initSpinner(swMode, R.array.swmode, R.array.swmode, settings.advanced, Settings.Advanced.ADVANCED_SW_MODE, Settings.Advanced.ADVANCED_SW_MODE_DEFAULT_VALUE, () -> {

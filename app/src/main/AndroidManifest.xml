@@ -29,7 +29,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
 
-    <application android:label="OpenDroidAuto"
+    <application android:label="@string/app_label"
         android:name=".ODAApplication"
         android:allowBackup="false"
         android:icon="@drawable/logo"
@@ -56,6 +56,9 @@
         <activity android:name=".ui.PlayerActivity"  android:screenOrientation="landscape" android:launchMode="singleTask" android:exported="false"> <!--android:excludeFromRecents="true" android:noHistory="true"-->
         </activity>
 
+        <activity android:name=".ui.BenchActivity" android:screenOrientation="landscape" android:exported="false"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
+
         <service android:enabled="true" android:name=".service.ODAService" android:exported="false">
         </service>
 
@@ -68,6 +71,13 @@
             </intent-filter>
         </receiver>
 
+        <!-- The big tile for the Honda home screen (Aggiungi widget). -->
+        <receiver android:name=".widget.LaunchWidget" android:label="@string/app_name" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_launch"/>
+        </receiver>
         <receiver android:name=".widget.ExitWidget" android:label="@string/widget_exit_preview_text" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>

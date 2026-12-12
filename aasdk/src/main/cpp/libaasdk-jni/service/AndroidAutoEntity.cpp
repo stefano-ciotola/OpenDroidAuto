@@ -151,7 +151,12 @@ void AndroidAutoEntity::onServiceDiscoveryRequest(const aasdk::proto::messages::
     serviceDiscoveryResponse.set_car_model(config_->model());
     serviceDiscoveryResponse.set_car_year(config_->year());
     serviceDiscoveryResponse.set_car_serial("20180301");
-    serviceDiscoveryResponse.set_left_hand_drive_vehicle(config_->leftHandDrive());
+    // Field 6 is named left_hand_drive_vehicle in this proto, but phones read
+    // it as the driver's side: 1 means the driver sits on the right. hu15, an
+    // Android Auto receiver for the same Honda units, sends 1 for right-hand
+    // drive; sent as is, "left-hand drive" put the CarPlay and Carlinkit
+    // docks on the right (car, 4 December). Hence the negation.
+    serviceDiscoveryResponse.set_left_hand_drive_vehicle(!config_->leftHandDrive());
     serviceDiscoveryResponse.set_headunit_manufacturer(config_->huMake());
     serviceDiscoveryResponse.set_headunit_model(config_->huModel());
     serviceDiscoveryResponse.set_sw_build(config_->swVersion());

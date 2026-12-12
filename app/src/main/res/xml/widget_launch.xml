@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The big JazzPlay tile for the Honda home screen: there the big tiles
+     (Telefono, Audio, Aha...) are widgets, added with a long press on the
+     home screen > Aggiungi widget. Same size as the Exit widget, two by two
+     cells of the Honda grid. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="112.0dip"
+    android:minHeight="109.0dip"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/widget_launch"
+    android:previewImage="@drawable/widget_jazzplay"/>

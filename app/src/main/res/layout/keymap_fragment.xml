@@ -1,628 +1,142 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Keys: the steering wheel with the keys to learn (tap a blue box, then the
+     key on the wheel; a long press clears it), then what each key does in
+     Android Auto, grouped like the other settings. Ids are the ones
+     KeymapFragment binds. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:orientation="horizontal"
-    android:background="@color/settings_surface"
-    android:layout_marginBottom="16dp"
-    android:paddingLeft="8dp"
-    android:paddingRight="8dp">
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="8dp">
 
-    <RelativeLayout
-        android:layout_width="446dp"
-        android:layout_height="match_parent"
-        android:layout_gravity="top|left">
+    <TextView style="@style/SettingsSection" android:tag="section" android:layout_marginTop="4dp"
+        android:text="@string/keymap_section_wheel" />
 
-        <Button
-            android:id="@+id/keycode_left"
-            android:layout_width="56dp"
-            android:layout_height="40dp"
-            android:layout_marginLeft="40dp"
-            android:layout_marginTop="235dp"
-            android:background="#039BE5"
-            android:text=""
-            android:textSize="12sp"
-            android:textColor="#FFF" />
+    <LinearLayout style="@style/SettingsGroup" android:tag="group">
+        <TextView style="@style/SettingsHint" android:tag="hint" android:text="@string/keymap_wheel_hint" />
 
-        <Button
-            android:id="@+id/keycode_plus"
-            android:layout_width="56dp"
-            android:layout_height="40dp"
-            android:layout_marginLeft="60dp"
-            android:layout_marginTop="160dp"
-            android:background="#039BE5"
-            android:text=""
-            android:textSize="12sp"
-            android:textColor="#FFF" />
-        <!--
-        <Button
-            android:id="@+id/keycode_disp"
-            android:layout_width="56dp"
-            android:layout_height="40dp"
-            android:layout_marginLeft="215dp"
-            android:layout_marginTop="50dp"
-            android:background="#039BE5"
-            android:textColor="#FFF"
-            android:text="" />
--->
-        <Button
-            android:id="@+id/keycode_min"
-            android:layout_width="56dp"
-            android:layout_height="40dp"
-            android:layout_marginLeft="55dp"
-            android:layout_marginTop="300dp"
-            android:background="#039BE5"
-            android:text=""
-            android:textSize="12sp"
-            android:textColor="#FFF" />
-
-        <Button
-            android:id="@+id/keycode_talk"
-            android:layout_width="56dp"
-            android:layout_height="40dp"
-            android:layout_marginLeft="55dp"
-            android:layout_marginTop="360dp"
-            android:background="#039BE5"
-            android:text=""
-            android:textSize="12sp"
-            android:textColor="#FFF" />
-
-        <Button
-            android:id="@+id/keycode_source"
-            android:layout_width="56dp"
-            android:layout_height="40dp"
-            android:layout_marginLeft="350dp"
-            android:layout_marginTop="205dp"
-            android:background="#039BE5"
-            android:textSize="12sp"
-            android:textColor="#FFF" />
-
-        <Button
-            android:id="@+id/keycode_right"
-            android:layout_width="56dp"
-            android:layout_height="40dp"
-            android:layout_marginLeft="350dp"
-            android:layout_marginTop="270dp"
-            android:background="#039BE5"
-            android:text=""
-            android:textSize="12sp"
-            android:textColor="#FFF" />
-        <!--
-        <Button
-            android:id="@+id/keycode_menu"
-            android:layout_width="56dp"
-            android:layout_height="40dp"
-            android:layout_marginLeft="545dp"
-            android:layout_marginTop="252dp"
-            android:background="#039BE5"
-            android:textColor="#FFF"
-            android:text="" />
--->
-        <ImageView
-            android:id="@+id/steeringwheel"
-            android:layout_width="250dp"
+        <!-- The drawing (532 x 475 px) shown 250 dp wide is 223 dp tall, from
+             the top of this box: each blue box sits at the outer end of its
+             line (measured on the drawing), Talk under them with its name. -->
+        <RelativeLayout
+            android:layout_width="400dp"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="100dp"
-            android:contentDescription="@string/keymap_steeringwheel_desc"
-            android:src="@drawable/steeringwheel" />
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="12dp">
 
-    </RelativeLayout>
-    <LinearLayout
-        android:layout_width="200dp"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:layout_marginLeft="10dp">
+            <ImageView
+                android:id="@+id/steeringwheel"
+                android:layout_width="250dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="100dp"
+                android:adjustViewBounds="true"
+                android:contentDescription="@string/keymap_steeringwheel_desc"
+                android:src="@drawable/steeringwheel" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="left|center_vertical"
-            android:textColor="@color/settings_text_primary"
-            android:labelFor="@id/btn_left"
-            android:text="@string/keymap_settings_btnleft"/>
+            <Button
+                android:id="@+id/keycode_plus"
+                android:layout_width="56dp"
+                android:layout_height="40dp"
+                android:layout_marginLeft="71dp"
+                android:layout_marginTop="28dp"
+                android:background="#039BE5"
+                android:textColor="#FFF"
+                android:textSize="12sp" />
 
-        <Spinner
-            android:id="@+id/btn_left"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:textColor="@color/settings_text_primary"
-            android:gravity="left|center_vertical"
-            android:textAlignment="viewStart"/>
+            <Button
+                android:id="@+id/keycode_left"
+                android:layout_width="56dp"
+                android:layout_height="40dp"
+                android:layout_marginLeft="50dp"
+                android:layout_marginTop="98dp"
+                android:background="#039BE5"
+                android:textColor="#FFF"
+                android:textSize="12sp" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="left|center_vertical"
-            android:textColor="@color/settings_text_primary"
-            android:labelFor="@id/btn_right"
-            android:text="@string/keymap_settings_btnright"/>
+            <Button
+                android:id="@+id/keycode_min"
+                android:layout_width="56dp"
+                android:layout_height="40dp"
+                android:layout_marginLeft="59dp"
+                android:layout_marginTop="164dp"
+                android:background="#039BE5"
+                android:textColor="#FFF"
+                android:textSize="12sp" />
 
-        <Spinner
-            android:id="@+id/btn_right"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:textColor="@color/settings_text_primary"
-            android:gravity="left|center_vertical"
-            android:textAlignment="viewStart"/>
+            <Button
+                android:id="@+id/keycode_source"
+                android:layout_width="56dp"
+                android:layout_height="40dp"
+                android:layout_marginLeft="336dp"
+                android:layout_marginTop="68dp"
+                android:background="#039BE5"
+                android:textColor="#FFF"
+                android:textSize="12sp" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="left|center_vertical"
-            android:textColor="@color/settings_text_primary"
-            android:labelFor="@id/btn_source"
-            android:text="@string/keymap_settings_btnsource"/>
+            <Button
+                android:id="@+id/keycode_right"
+                android:layout_width="56dp"
+                android:layout_height="40dp"
+                android:layout_marginLeft="336dp"
+                android:layout_marginTop="127dp"
+                android:background="#039BE5"
+                android:textColor="#FFF"
+                android:textSize="12sp" />
 
-        <Spinner
-            android:id="@+id/btn_source"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:textColor="@color/settings_text_primary"
-            android:gravity="left|center_vertical"
-            android:textAlignment="viewStart"/>
+            <Button
+                android:id="@+id/keycode_talk"
+                android:layout_width="56dp"
+                android:layout_height="40dp"
+                android:layout_marginLeft="50dp"
+                android:layout_marginTop="216dp"
+                android:background="#039BE5"
+                android:textColor="#FFF"
+                android:textSize="12sp" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="left|center_vertical"
-            android:textColor="@color/settings_text_primary"
-            android:labelFor="@id/btn_plus"
-            android:text="@string/keymap_settings_btnplus"/>
-
-        <Spinner
-            android:id="@+id/btn_plus"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:textColor="@color/settings_text_primary"
-            android:gravity="left|center_vertical"
-            android:textAlignment="viewStart"
-            android:clickable="false" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="left|center_vertical"
-            android:textColor="@color/settings_text_primary"
-            android:labelFor="@id/btn_minus"
-            android:text="@string/keymap_settings_btnminus"/>
-
-        <Spinner
-            android:id="@+id/btn_minus"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:textColor="@color/settings_text_primary"
-            android:gravity="left|center_vertical"
-            android:textAlignment="viewStart"
-            android:clickable="false"/>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:gravity="center"
-            android:textColor="#000"
-            android:labelFor="@id/btn_talk"
-            android:text="@string/keymap_settings_btnminus"/>
-
-        <Spinner
-            android:id="@+id/btn_talk"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:textColor="#000"
-            android:gravity="center_horizontal"
-            android:textAlignment="center"
-            android:clickable="false"/>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_alignTop="@id/keycode_talk"
+                android:layout_marginLeft="10dp"
+                android:layout_toRightOf="@id/keycode_talk"
+                android:gravity="center_vertical"
+                android:text="@string/keymap_settings_btntalk"
+                android:textSize="15sp" />
+        </RelativeLayout>
     </LinearLayout>
-<!--
-    <FrameLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        >
 
-        <RelativeLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="64dp"
-            android:padding="4dp"
-            android:orientation="vertical"
-            >
+    <TextView style="@style/SettingsSection" android:tag="section" android:text="@string/keymap_section_actions" />
 
-            <Button
-                android:id="@+id/keycode_dpad_up"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="#039BE5"
-                android:textColor="#FFF"
-                android:text="&#8593;" />
-
-            <TextView
-                android:id="@+id/keycode_dpad_up_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignBottom="@id/keycode_dpad_up"
-                android:layout_alignLeft="@id/keycode_dpad_up"
-                android:textSize="10dp"
-                android:layout_marginBottom="3dp"
-                android:layout_marginLeft="6dp"></TextView>
-
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="64dp"
-            android:padding="4dp"
-            android:orientation="vertical"
-            >
-
-            <Button
-                android:id="@+id/keycode_dpad_left"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="#039BE5"
-                android:textColor="#FFF"
-                android:text="&#8592;" />
-
-            <TextView
-                android:id="@+id/keycode_dpad_left_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignBottom="@id/keycode_dpad_left"
-                android:layout_alignLeft="@id/keycode_dpad_left"
-                android:textSize="10dp"
-                android:layout_marginBottom="3dp"
-                android:layout_marginLeft="6dp"></TextView>
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="64dp"
-            android:layout_marginTop="64dp"
-            android:padding="4dp"
-            android:orientation="vertical">
-
-            <Button
-                android:id="@+id/keycode_dpad_center"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="#039BE5"
-                android:textColor="#FFF"
-                android:text="OK" />
-
-            <TextView
-                android:id="@+id/keycode_dpad_center_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignBottom="@id/keycode_dpad_center"
-                android:layout_alignLeft="@id/keycode_dpad_center"
-                android:textSize="10dp"
-                android:layout_marginBottom="3dp"
-                android:layout_marginLeft="6dp"></TextView>
-
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="128dp"
-            android:layout_marginTop="64dp"
-            android:padding="4dp"
-            android:orientation="vertical">
-
-            <Button
-                android:id="@+id/keycode_dpad_right"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="#039BE5"
-                android:textColor="#FFF"
-                android:text="&#8594;" />
-
-            <TextView
-                android:id="@+id/keycode_dpad_right_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignBottom="@id/keycode_dpad_right"
-                android:layout_alignLeft="@id/keycode_dpad_right"
-                android:textSize="10dp"
-                android:layout_marginBottom="3dp"
-                android:layout_marginLeft="6dp"></TextView>
-
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="64dp"
-            android:layout_marginTop="128dp"
-            android:padding="4dp"
-            android:orientation="vertical">
-
-            <Button
-                android:id="@+id/keycode_dpad_down"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="#039BE5"
-                android:textColor="#FFF"
-                android:text="&#8595;" />
-
-            <TextView
-                android:id="@+id/keycode_dpad_down_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignBottom="@id/keycode_dpad_down"
-                android:layout_alignLeft="@id/keycode_dpad_down"
-                android:textSize="10dp"
-                android:layout_marginBottom="3dp"
-                android:layout_marginLeft="6dp"></TextView>
-
-        </RelativeLayout>
-    </FrameLayout>
-
-    <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginLeft="200dp">
-
-        <RelativeLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:padding="4dp"
-            android:orientation="vertical">
-
-            <Button
-                android:id="@+id/keycode_media_previous"
-                android:layout_width="72dp"
-                android:layout_height="56dp"
-                android:background="#039BE5"
-                android:textColor="#FFF"
-                android:text="&#9664;&#9664;" />
-
-            <TextView
-                android:id="@+id/keycode_media_previous_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignBottom="@id/keycode_media_previous"
-                android:layout_alignLeft="@id/keycode_media_previous"
-                android:textSize="10dp"
-                android:layout_marginBottom="3dp"
-                android:layout_marginLeft="6dp"></TextView>
-
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="80dp"
-            android:padding="4dp"
-            android:orientation="vertical">
-
-            <Button
-                android:id="@+id/keycode_media_play"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="#039BE5"
-                android:textColor="#FFF"
-                android:text="&#9654;" />
-
-            <TextView
-                android:id="@+id/keycode_media_play_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignBottom="@id/keycode_media_play"
-                android:layout_alignLeft="@id/keycode_media_play"
-                android:textSize="10dp"
-                android:layout_marginBottom="3dp"
-                android:layout_marginLeft="6dp"></TextView>
-
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="64dp"
-            android:padding="4dp"
-            android:orientation="vertical">
-
-            <Button
-                android:id="@+id/keycode_media_play_pause"
-                android:layout_width="72dp"
-                android:layout_height="56dp"
-                android:background="#039BE5"
-                android:textColor="#FFF"
-                android:text="&#9654;/&#10073;&#10073;" />
-
-            <TextView
-                android:id="@+id/keycode_media_play_pause_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignBottom="@id/keycode_media_play_pause"
-                android:layout_alignLeft="@id/keycode_media_play_pause"
-                android:textSize="10dp"
-                android:layout_marginBottom="3dp"
-                android:layout_marginLeft="6dp"></TextView>
-
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="80dp"
-            android:layout_marginTop="64dp"
-            android:padding="4dp"
-            android:orientation="vertical">
-
-            <Button
-                android:id="@+id/keycode_media_pause"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="#039BE5"
-                android:textColor="#FFF"
-                android:text="&#10073;&#10073;" />
-
-            <TextView
-                android:id="@+id/keycode_media_pause_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignBottom="@id/keycode_media_pause"
-                android:layout_alignLeft="@id/keycode_media_pause"
-                android:textSize="10dp"
-                android:layout_marginBottom="3dp"
-                android:layout_marginLeft="6dp"></TextView>
-
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="126dp"
-            android:padding="4dp"
-            android:orientation="vertical">
-
-            <Button
-                android:id="@+id/keycode_media_next"
-                android:layout_width="72dp"
-                android:layout_height="56dp"
-                android:background="#039BE5"
-                android:textColor="#FFF"
-                android:text="&#9654;&#9654;" />
-
-            <TextView
-                android:id="@+id/keycode_media_next_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignBottom="@id/keycode_media_next"
-                android:layout_alignLeft="@id/keycode_media_next"
-                android:textSize="10dp"
-                android:layout_marginBottom="3dp"
-                android:layout_marginLeft="6dp"></TextView>
-
-        </RelativeLayout>
-
-    </FrameLayout>
-
-    <FrameLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="200dp"
-        >
-
-        <RelativeLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="0dp"
-            android:padding="4dp"
-            android:orientation="vertical">
-
-            <Button
-                android:id="@+id/keycode_nav"
-                android:layout_width="64dp"
-                android:layout_height="56dp"
-                android:background="#039BE5"
-                android:textColor="#FFF"
-                android:text="NAV" />
-
-            <TextView
-                android:id="@+id/keycode_nav_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignBottom="@id/keycode_nav"
-                android:layout_alignLeft="@id/keycode_nav"
-                android:textSize="10dp"
-                android:layout_marginBottom="3dp"
-                android:layout_marginLeft="6dp"></TextView>
-
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="72dp"
-            android:padding="4dp"
-            android:orientation="vertical">
-
-            <Button
-                android:id="@+id/keycode_call"
-                android:layout_width="64dp"
-                android:layout_height="56dp"
-                android:background="#039BE5"
-                android:textColor="#FFF"
-                android:text="CALL" />
-
-            <TextView
-                android:id="@+id/keycode_call_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignBottom="@id/keycode_call"
-                android:layout_alignLeft="@id/keycode_call"
-                android:textSize="10dp"
-                android:layout_marginBottom="3dp"
-                android:layout_marginLeft="6dp"></TextView>
-
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="144dp"
-            android:padding="4dp"
-            android:orientation="vertical">
-
-            <Button
-                android:id="@+id/keycode_music"
-                android:layout_width="64dp"
-                android:layout_height="56dp"
-                android:background="#039BE5"
-                android:textColor="#FFF"
-                android:textSize="14dp"
-                android:text="MUSIC" />
-
-            <TextView
-                android:id="@+id/keycode_music_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignBottom="@id/keycode_music"
-                android:layout_alignLeft="@id/keycode_music"
-                android:textSize="10dp"
-                android:layout_marginBottom="3dp"
-                android:layout_marginLeft="6dp"></TextView>
-
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="216dp"
-            android:padding="4dp"
-            android:orientation="vertical">
-
-            <Button
-                android:id="@+id/keycode_search"
-                android:layout_width="64dp"
-                android:layout_height="56dp"
-                android:background="#039BE5"
-                android:textColor="#FFF"
-                android:text="MIC" />
-
-            <TextView
-                android:id="@+id/keycode_search_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignBottom="@id/keycode_search"
-                android:layout_alignLeft="@id/keycode_search"
-                android:textSize="10dp"
-                android:layout_marginBottom="3dp"
-                android:layout_marginLeft="6dp"></TextView>
-
-        </RelativeLayout>
-
-    </FrameLayout>
--->
+    <LinearLayout style="@style/SettingsGroup" android:tag="group">
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/btn_left" android:text="@string/keymap_settings_btnleft" />
+            <Spinner android:id="@+id/btn_left" style="@style/SettingsFieldValue" />
+        </LinearLayout>
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/btn_right" android:text="@string/keymap_settings_btnright" />
+            <Spinner android:id="@+id/btn_right" style="@style/SettingsFieldValue" />
+        </LinearLayout>
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/btn_source" android:text="@string/keymap_settings_btnsource" />
+            <Spinner android:id="@+id/btn_source" style="@style/SettingsFieldValue" />
+        </LinearLayout>
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <!-- +, - and Talk keep the action they have, as before: not clickable. -->
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/btn_plus" android:text="@string/keymap_settings_btnplus" />
+            <Spinner android:id="@+id/btn_plus" style="@style/SettingsFieldValue" android:clickable="false" />
+        </LinearLayout>
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/btn_minus" android:text="@string/keymap_settings_btnminus" />
+            <Spinner android:id="@+id/btn_minus" style="@style/SettingsFieldValue" android:clickable="false" />
+        </LinearLayout>
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/btn_talk" android:text="@string/keymap_settings_btntalk" />
+            <Spinner android:id="@+id/btn_talk" style="@style/SettingsFieldValue" android:clickable="false" />
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

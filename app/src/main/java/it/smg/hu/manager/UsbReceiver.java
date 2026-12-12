@@ -35,6 +35,11 @@ public class UsbReceiver extends BroadcastReceiver {
         } else if (UsbManager.ACTION_USB_DEVICE_DETACHED.equals(action)) {
             manager.onUsbDetached(intent.getParcelableExtra(UsbManager.EXTRA_DEVICE));
         } else if (USBManager.ATTACH_AOAP_DEVICE.equals(action)) {
+            // The box is ready: start Android Auto by itself (once per arrival
+            // of the box), otherwise offer it as before.
+            if (AutoStart.startIfReady(context)) {
+                return;
+            }
             if (!MainActivity.isActive()){
                 if (Log.isDebug()) Log.d(TAG, "open popup activity");
                 NotificationFactory.instance().notifyStartRequest();
