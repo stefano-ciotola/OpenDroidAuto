@@ -1,0 +1,64 @@
+name: OpenSSL for armeabi-v7a
+
+# Builds aasdk's OpenSSL with its ARM assembly
+# (aasdk/src/main/cpp/libs/openssl/build.sh), checks it on an emulated
+# Cortex-A9 (tools/native/openssl_check.sh) and commits the libraries and
+# headers back to the branch. A push made with the workflow's own token
+# starts no other workflow: the next push builds the APK with them.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'aasdk/src/main/cpp/libs/openssl/build.sh'
+      - '.github/workflows/openssl.yml'
+      - 'tools/native/openssl_check.*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: openssl-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install NDK
+        run: echo "y" | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --install "ndk;17.2.4988734" --sdk_root=${ANDROID_SDK_ROOT}
+      - name: Install qemu and the check's Python package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user-static
+          python3 -m pip install --user cryptography
+      - name: Build OpenSSL
+        run: ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/17.2.4988734 bash aasdk/src/main/cpp/libs/openssl/build.sh
+      - name: Check it on an emulated Cortex-A9
+        run: ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/17.2.4988734 bash tools/native/openssl_check.sh
+      - name: Commit the libraries
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add aasdk/src/main/cpp/libs/openssl/lib/armeabi-v7a aasdk/src/main/cpp/libs/openssl/include
+          if git diff --cached --quiet; then
+            echo "The libraries are already these."
+            exit 0
+          fi
+          printf '%s\n' \
+            "openssl: 1.1.1w for armeabi-v7a, with its ARM assembly" \
+            "" \
+            "Built by .github/workflows/openssl.yml (run ${GITHUB_RUN_ID}) from the" \
+            "official release, SHA-256 checked, with" \
+            "aasdk/src/main/cpp/libs/openssl/build.sh: the same features as before," \
+            "assembly apart. Checked on an emulated Cortex-A9 by" \
+            "tools/native/openssl_check.sh: known answers for AES-128-GCM, SHA-256," \
+            "SHA-1 and RSA-2048 against another implementation, and TLS 1.2" \
+            "sessions with 64 KB each way." \
+            "" \
+            "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" \
+            "Claude-Session: https://claude.ai/code/session_01H73vpTTFWJeLpwbkPuydAs" \
+            > /tmp/commit-message
+          git commit -q -F /tmp/commit-message
+          git pull -q --rebase origin "${GITHUB_REF_NAME}"
+          git push -q origin "HEAD:${GITHUB_REF_NAME}"

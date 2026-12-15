@@ -163,6 +163,8 @@ bool Cryptor::doHandshake()
     else if(result == SSL_ERROR_NONE)
     {
         isActive_ = true;
+        // What the phone chose: every byte of the session goes through it.
+        if (Log::isInfo()) Log_i("TLS handshake done: %s %s", SSL_get_version(ssl_), SSL_get_cipher_name(ssl_));
         return true;
     }
     else

@@ -88,10 +88,9 @@ void JAudioOutput::write(aasdk::messenger::Timestamp::ValueType timestamp, const
     jobject byteBuffer = env->NewDirectByteBuffer((uint8_t *)buffer.cdata, buffer.size);
 
     if (byteBuffer) {
-        jobject me = env->CallObjectMethod(byteBuffer, bbOrderID_, bbNativeByteOrderObj_);
-        env->DeleteLocalRef(me);
-        me = nullptr;
-
+        // No ByteBuffer.order() call first: Java only copies these bytes in
+        // bulk and reads single bytes, where the order does not matter, and
+        // it was one more call into Java for every frame and audio packet.
         env->CallVoidMethod(androidClass_, writeMethodId_, timestamp, byteBuffer);
 
         env->DeleteLocalRef(byteBuffer);

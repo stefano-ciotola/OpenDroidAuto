@@ -138,21 +138,28 @@ public final class AudioStats {
      * Returns the packet's peak.
      */
     public static int onPacket(String channel, byte[] data, boolean dropped) {
-        int peak = 0;
-        double sumSquares = 0;
+        // Every sample of every packet goes through here, music included
+        // (96,000 a second): integer work only. The high byte's sign carries
+        // the sample's, and a square of 16 bits plus a packet's sum of them
+        // fit an int and a long exactly, as they fitted the doubles before.
+        int max = 0;
+        int min = 0;
+        long sumSquares = 0;
         int samples = 0;
         if (data != null) {
             final int end = data.length & ~1;
             for (int i = 0; i < end; i += 2) {
-                final int sample = (short) ((data[i] & 0xff) | (data[i + 1] << 8));
-                final int magnitude = sample < 0 ? -sample : sample;
-                if (magnitude > peak) {
-                    peak = magnitude;
+                final int sample = (data[i] & 0xff) | (data[i + 1] << 8);
+                if (sample > max) {
+                    max = sample;
+                } else if (sample < min) {
+                    min = sample;
                 }
-                sumSquares += (double) sample * sample;
-                samples++;
+                sumSquares += sample * sample;
             }
+            samples = end >> 1;
         }
+        final int peak = Math.max(max, -min);
         synchronized (lock_) {
             final Channel ch = channel(channel);
             final long now = clock_.nowMs();
@@ -324,6 +331,14 @@ public final class AudioStats {
                 return "audio silent";
             }
             return started ? "audio waiting" : "audio -";
+        }
+    }
+
+    /** The channel's last measured window, peak and RMS (16-bit); -1 before one closes. */
+    static double[] levelForTest(String channel) {
+        synchronized (lock_) {
+            final Channel ch = channel(channel);
+            return new double[] {ch.levelPeak, ch.levelRms};
         }
     }
 

@@ -84,6 +84,56 @@ public class AudioStatsTest {
         assertEquals("audio waiting", AudioStats.summary());
     }
 
+    /** The measure before the integer loop, as the reference. */
+    private static double[] reference(java.util.List<byte[]> packets) {
+        int peak = 0;
+        double sum = 0;
+        long samples = 0;
+        for (byte[] data : packets) {
+            for (int i = 0; i + 1 < data.length; i += 2) {
+                final int sample = (short) ((data[i] & 0xff) | (data[i + 1] << 8));
+                peak = Math.max(peak, Math.abs(sample));
+                sum += (double) sample * sample;
+                samples++;
+            }
+        }
+        return new double[] {peak, Math.sqrt(sum / samples)};
+    }
+
+    @Test
+    public void theLevelsAreExactlyTheSamplesOnes() {
+        final java.util.Random random = new java.util.Random(7);
+        for (int round = 0; round < 50; round++) {
+            AudioStats.resetForTest();
+            final java.util.List<byte[]> packets = new java.util.ArrayList<>();
+            final long start = now_;
+            // Packets inside one window, odd lengths and the extremes included.
+            for (int p = 0; p < 12; p++) {
+                now_ = start + 50L * p;
+                final byte[] data = new byte[1 + random.nextInt(4100)];
+                random.nextBytes(data);
+                if (p == 3 && data.length >= 4) {
+                    data[0] = 0x00; data[1] = (byte) 0x80; // -32768
+                    data[2] = (byte) 0xff; data[3] = 0x7f; // 32767
+                }
+                packets.add(data);
+                final int peak = AudioStats.onPacket("MediaAudioOutput", data, false);
+                assertEquals((int) reference(java.util.Collections.singletonList(data))[0], peak);
+            }
+            // The window closes on the packet that reaches its length, measured with it.
+            now_ = start + AudioStats.LEVEL_WINDOW_MS;
+            final byte[] closing = new byte[2 + 2 * random.nextInt(500)];
+            random.nextBytes(closing);
+            packets.add(closing);
+            AudioStats.onPacket("MediaAudioOutput", closing, false);
+            final double[] expected = reference(packets);
+            final double[] level = AudioStats.levelForTest("MediaAudioOutput");
+            assertEquals(expected[0], level[0], 0);
+            assertEquals(expected[1], level[1], expected[1] * 1e-12);
+            now_ += 5000;
+        }
+    }
+
     @Test
     public void aPacketGivesItsPeak() {
         assertEquals(1200, AudioStats.onPacket("SpeechAudioOutput", pcm(-1200, 160), false));

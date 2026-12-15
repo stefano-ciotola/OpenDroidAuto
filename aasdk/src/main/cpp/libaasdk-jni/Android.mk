@@ -210,6 +210,10 @@ LOCAL_SHARED_LIBRARIES := common
 
 LOCAL_LDLIBS += -lz -llog -landroid
 LOCAL_LDFLAGS += -rdynamic
+# OpenSSL stays inside this library, out of its exported symbols: its ARM
+# assembly finds OPENSSL_armcap_P by a PC-relative offset, which the linker
+# can fill in only for a symbol that is not exported.
+LOCAL_LDFLAGS += -Wl,--exclude-libs,libcrypto.a -Wl,--exclude-libs,libssl.a
 
 LOCAL_CPPFLAGS += -fexceptions
 LOCAL_CFLAGS := -funwind-tables -Wl,--no-merge-exidx-entries -fno-omit-frame-pointer

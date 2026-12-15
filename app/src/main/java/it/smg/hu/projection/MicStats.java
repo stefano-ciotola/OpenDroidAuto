@@ -1,6 +1,7 @@
 package it.smg.hu.projection;
 
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
 import java.util.Date;
@@ -126,22 +127,44 @@ public final class MicStats {
      * native side hands a fresh buffer each time); its byte order is the
      * native one. The level is measured only on 16-bit samples.
      */
+    private static byte[] scratch_ = new byte[0];
+
     public static void onRead(ByteBuffer buffer, int length, boolean pcm16) {
-        int peak = 0;
-        double sumSquares = 0;
+        int max = 0;
+        int min = 0;
+        long sumSquares = 0;
         int samples = 0;
         if (pcm16 && buffer != null) {
             final int end = Math.min(length, buffer.capacity()) & ~1;
-            for (int i = 0; i < end; i += 2) {
-                final int sample = buffer.getShort(i);
-                final int magnitude = sample < 0 ? -sample : sample;
-                if (magnitude > peak) {
-                    peak = magnitude;
+            if (end > 0) {
+                // One bulk copy, then plain array reads: on Dalvik each
+                // getShort(i) of a direct buffer was a native call of its own.
+                // A duplicate, so the buffer the phone gets keeps its position.
+                // The mic thread is the only caller: the copy is reused.
+                byte[] bytes = scratch_;
+                if (bytes.length < end) {
+                    bytes = new byte[end];
+                    scratch_ = bytes;
                 }
-                sumSquares += (double) sample * sample;
-                samples++;
+                final ByteBuffer view = buffer.duplicate();
+                view.clear();
+                view.get(bytes, 0, end);
+                final boolean little = buffer.order() == ByteOrder.LITTLE_ENDIAN;
+                for (int i = 0; i < end; i += 2) {
+                    final int sample = little
+                            ? (bytes[i] & 0xff) | (bytes[i + 1] << 8)
+                            : (bytes[i] << 8) | (bytes[i + 1] & 0xff);
+                    if (sample > max) {
+                        max = sample;
+                    } else if (sample < min) {
+                        min = sample;
+                    }
+                    sumSquares += sample * sample;
+                }
+                samples = end >> 1;
             }
         }
+        final int peak = Math.max(max, -min);
         synchronized (lock_) {
             if (!open_) {
                 return;
@@ -265,6 +288,13 @@ public final class MicStats {
                 return "mic SILENT";
             }
             return "mic open" + (levelPeak_ < 0 ? "" : " " + decibels(levelPeak_));
+        }
+    }
+
+    /** The last measured window, peak and RMS (16-bit); -1 before one closes. */
+    static double[] levelForTest() {
+        synchronized (lock_) {
+            return new double[] {levelPeak_, levelRms_};
         }
     }
 

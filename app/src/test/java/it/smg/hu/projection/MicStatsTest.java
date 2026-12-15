@@ -48,6 +48,46 @@ public class MicStatsTest {
     }
 
     @Test
+    public void aReadMeasuresEverySampleAndLeavesTheBufferAlone() {
+        final java.util.Random random = new java.util.Random(11);
+        for (ByteOrder order : new ByteOrder[] {ByteOrder.LITTLE_ENDIAN, ByteOrder.BIG_ENDIAN}) {
+            MicStats.resetForTest();
+            MicStats.configure(0, 16000, 1, 16);
+            MicStats.onOpened();
+            int peak = 0;
+            double sum = 0;
+            long samples = 0;
+            final long start = now_;
+            for (int read = 0; read < 11; read++) {
+                // Ten inside one window, the eleventh closes it (measured with it).
+                now_ = read < 10 ? start + 50L * read : start + MicStats.LEVEL_WINDOW_MS;
+                final ByteBuffer buffer = ByteBuffer.allocateDirect(2048).order(order);
+                for (int i = 0; i < 1024; i++) {
+                    final int sample = read == 4 && i == 0 ? -32768 : read == 4 && i == 1 ? 32767
+                            : random.nextInt(65536) - 32768;
+                    buffer.putShort(i * 2, (short) sample);
+                }
+                buffer.position(5).limit(1999); // as the native side may leave it
+                final int length = 2000 - 2 * random.nextInt(100) - (read % 2); // odd sometimes
+                for (int i = 0; i + 1 < (Math.min(length, 2048) & ~1); i += 2) {
+                    final int sample = buffer.getShort(i);
+                    peak = Math.max(peak, Math.abs(sample));
+                    sum += (double) sample * sample;
+                    samples++;
+                }
+                MicStats.onRead(buffer, length, true);
+                assertEquals(5, buffer.position());
+                assertEquals(1999, buffer.limit());
+                assertEquals(order, buffer.order());
+            }
+            final double[] level = MicStats.levelForTest();
+            assertEquals(peak, level[0], 0);
+            final double rms = Math.sqrt(sum / samples);
+            assertEquals(rms, level[1], rms * 1e-12);
+        }
+    }
+
+    @Test
     public void neverOpened() {
         assertEquals("mic -", MicStats.summary());
         final String report = MicStats.report();
