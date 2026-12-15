@@ -27,7 +27,7 @@ URLS=(
 # What the earlier libraries had switched off (their include/openssl/opensslconf.h).
 FEATURES=(no-bf no-camellia no-cast no-dh no-dsa no-ec no-idea no-md4 no-mdc2 no-rc2 no-rc4
           no-rmd160 no-seed no-sm2 no-srp no-whirlpool no-afalgeng no-dtls no-sock no-engine
-          no-tls1 no-tls1_3 no-ui-console no-srtp no-rfc3779)
+          no-tls1 no-tls1_3 no-ui-console no-srtp no-rfc3779 no-dynamic-engine)
 
 here=$(cd "$(dirname "$0")" && pwd)
 : "${ANDROID_NDK_HOME:?set ANDROID_NDK_HOME to NDK r17 (17.2.4988734)}"

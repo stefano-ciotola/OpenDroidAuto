@@ -27,10 +27,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install NDK
         run: echo "y" | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --install "ndk;17.2.4988734" --sdk_root=${ANDROID_SDK_ROOT}
-      - name: Install qemu and the check's Python package
+      # libtinfo5: the NDK r17 binutils (ar, ranlib) link against it.
+      - name: Install qemu, the NDK's libtinfo5 and the check's Python package
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-user-static
+          sudo apt-get install -y qemu-user-static libtinfo5
           python3 -m pip install --user cryptography
       - name: Build OpenSSL
         run: ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/17.2.4988734 bash aasdk/src/main/cpp/libs/openssl/build.sh
