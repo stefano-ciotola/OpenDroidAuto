@@ -18,8 +18,6 @@
 
 #pragma once
 
-#include <limits>
-#include <boost/circular_buffer.hpp>
 #include <common/Data.hpp>
 
 
@@ -29,6 +27,24 @@ namespace aasdk
 namespace transport
 {
 
+/**
+ * The bytes read from USB, waiting for the messenger to take them.
+ *
+ * Every USB read lands here: fill() lends cChunkSize bytes for one transfer,
+ * commit() keeps what it wrote, consume() hands out frame headers, sizes and
+ * payloads in order. Between fill() and commit() nothing else touches the
+ * buffer (Transport fills only while a receive waits and consumes only after
+ * the transfer completed), so the lent pointer stays valid.
+ *
+ * It used to be a boost::circular_buffer: each fill() resized it by 16 KB,
+ * zero-filling the chunk byte by byte, and each consume() copied byte by byte
+ * through wrapping iterators. That cost 12-30 us a transfer on a desktop CPU
+ * whatever its size (the zero fill dominates), about 70-180 times this flat
+ * buffer (tools/native/datasink_test.sh --bench). The unread bytes now sit
+ * in one vector between begin_ and end_: fill() does not initialise the
+ * chunk, consume() is one memcpy, and the vector is compacted only when the
+ * tail runs short.
+ */
 class DataSink
 {
 public:
@@ -40,9 +56,12 @@ public:
     common::Data::size_type getAvailableSize();
     common::Data consume(common::Data::size_type size);
 
-private:
-    boost::circular_buffer<common::Data::value_type> data_;
     static constexpr common::Data::size_type cChunkSize = 16384;
+
+private:
+    common::Data data_;
+    common::Data::size_type begin_ = 0;
+    common::Data::size_type end_ = 0;
 };
 
 }

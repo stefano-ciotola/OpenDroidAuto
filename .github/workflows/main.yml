@@ -34,6 +34,11 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew testDebugUnitTest
+      # aasdk's DataSink, the buffer every USB read goes through, built and
+      # checked on the host; --bench prints how it compares with the
+      # boost::circular_buffer version it replaced.
+      - name: Native unit tests
+        run: bash tools/native/datasink_test.sh --bench
       # Builds common's native output first so aasdk's prefab import resolves.
       - name: Build native dependencies for lint
         run: ./gradlew :common:build

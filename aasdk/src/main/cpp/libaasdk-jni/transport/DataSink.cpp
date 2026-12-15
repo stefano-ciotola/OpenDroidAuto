@@ -8,47 +8,62 @@ namespace transport
 {
 
 DataSink::DataSink()
-    : data_(common::cStaticDataSize)
+    : data_(2 * cChunkSize)
 {
 }
 
 common::DataBuffer DataSink::fill()
 {
-    const auto offset = data_.size();
-    data_.resize(data_.size() + cChunkSize);
+    if(data_.size() - end_ < cChunkSize)
+    {
+        // Move the unread bytes (at most a frame in progress) to the front.
+        const auto unread = end_ - begin_;
+        if(begin_ > 0)
+        {
+            std::memmove(data_.data(), data_.data() + begin_, unread);
+            begin_ = 0;
+            end_ = unread;
+        }
+        if(data_.size() - end_ < cChunkSize)
+        {
+            data_.resize(end_ + cChunkSize);
+        }
+    }
 
-    auto ptr = data_.is_linearized() ? &data_[offset] : data_.linearize() + offset;
-    return common::DataBuffer(ptr, cChunkSize);
+    return common::DataBuffer(data_.data() + end_, cChunkSize);
 }
 
 void DataSink::commit(common::Data::size_type size)
 {
-    if(size > cChunkSize)
+    if(size > cChunkSize || size > data_.size() - end_)
     {
         throw error::Error(error::ErrorCode::DATA_SINK_COMMIT_OVERFLOW);
     }
 
-//    common::Data data(size, 0);
-//    std::copy(data_.begin(), data_.begin() + size, data.begin());
-
-    data_.erase_end((cChunkSize - size));
+    end_ += size;
 }
 
 common::Data::size_type DataSink::getAvailableSize()
 {
-    return data_.size();
+    return end_ - begin_;
 }
 
 common::Data DataSink::consume(common::Data::size_type size)
 {
-    if(size > data_.size())
+    if(size > end_ - begin_)
     {
         throw error::Error(error::ErrorCode::DATA_SINK_CONSUME_UNDERFLOW);
     }
 
-    common::Data data(size, 0);
-    std::copy(data_.begin(), data_.begin() + size, data.begin());
-    data_.erase_begin(size);
+    const auto* from = data_.data() + begin_;
+    common::Data data(from, from + size);
+    begin_ += size;
+    if(begin_ == end_)
+    {
+        // Empty: the next transfer starts at the front, no compaction needed.
+        begin_ = 0;
+        end_ = 0;
+    }
 
     return data;
 }
