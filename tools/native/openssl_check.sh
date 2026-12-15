@@ -25,7 +25,7 @@ out="${TMPDIR:-/tmp}/openssl_check_arm"
 "$cc" --sysroot="$platform" \
     -isystem "$ANDROID_NDK_HOME/sysroot/usr/include/arm-linux-androideabi" \
     -isystem "$ANDROID_NDK_HOME/sysroot/usr/include" \
-    -D__ANDROID_API__=15 -march=armv7-a -mfloat-abi=softfp -mfpu=vfpv3-d16 -O2 -static \
+    -D__ANDROID_API__=15 -march=armv7-a -mfloat-abi=softfp -mfpu=vfpv3-d16 -O2 -std=gnu99 -static \
     -I"$ssl/include" "$root/tools/native/openssl_check.c" \
     "$ssl/lib/armeabi-v7a/libssl.a" "$ssl/lib/armeabi-v7a/libcrypto.a" -o "$out"
 python3 "$root/tools/native/openssl_check.py" "$out" qemu-arm-static -cpu cortex-a9
