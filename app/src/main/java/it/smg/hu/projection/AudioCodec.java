@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import it.smg.libs.common.Log;
 
-public class AudioCodec implements IAudioCodec, VoiceMix.MusicTrack, Runnable {
+public class AudioCodec implements IAudioCodec, Runnable {
     private static final String TAG = "AudioCodec";
 
     /** Packets kept before the oldest goes, unless the output asks for more. */
@@ -55,10 +55,14 @@ public class AudioCodec implements IAudioCodec, VoiceMix.MusicTrack, Runnable {
     /** Silence before a freshly opened track's first sound, and how long to keep it open after the phone stops (VoiceHold). */
     private volatile int leadInMs_;
     private volatile int holdMs_;
-    /** The music's codec: the voice is mixed into its track (VoiceMix), the music lowered meanwhile. */
-    private volatile boolean mixesVoice_;
+    /** The music: lowered while a voice plays with it (VoiceDucking). */
+    private volatile boolean followsDucking_;
+    /** A voice playing with the music: tells VoiceDucking when it is heard. */
+    private volatile boolean reportsVoice_;
     /** A voice on the driver's speaker: VoiceVolume's gain applies to it. */
     private volatile boolean appliesVoiceGain_;
+    /** Its audible packets give the steering wheel's volume keys to it (VoiceVolume). */
+    private volatile boolean voiceTakesKeys_;
 
     public AudioCodec(String name, int streamType, int sampleRate, int channelConfig, int sampleSize){
         this(name, streamType, sampleRate, channelConfig, sampleSize, DEFAULT_QUEUE);
@@ -114,13 +118,19 @@ public class AudioCodec implements IAudioCodec, VoiceMix.MusicTrack, Runnable {
     }
 
     @Override
-    public void mixesVoice(boolean mixes) {
-        mixesVoice_ = mixes;
+    public void followDucking(boolean follow) {
+        followsDucking_ = follow;
     }
 
     @Override
-    public void appliesVoiceGain(boolean applies) {
+    public void reportVoice(boolean report) {
+        reportsVoice_ = report;
+    }
+
+    @Override
+    public void voiceGain(boolean applies, boolean takesVolumeKeys) {
         appliesVoiceGain_ = applies;
+        voiceTakesKeys_ = applies && takesVolumeKeys;
     }
 
     @Override
@@ -146,7 +156,13 @@ public class AudioCodec implements IAudioCodec, VoiceMix.MusicTrack, Runnable {
             queue_.poll();
             queue_.offer(data);
         }
-        AudioStats.onPacket(name_, data, dropped);
+        final int peak = AudioStats.onPacket(name_, data, dropped);
+        if (reportsVoice_ && peak >= VoiceDucking.AUDIBLE_PEAK) {
+            VoiceDucking.app().voiceHeard(SystemClock.uptimeMillis());
+        }
+        if (voiceTakesKeys_ && peak >= VoiceDucking.AUDIBLE_PEAK) {
+            VoiceVolume.app().voiceHeard(SystemClock.uptimeMillis());
+        }
     }
 
     @Override
@@ -173,7 +189,13 @@ public class AudioCodec implements IAudioCodec, VoiceMix.MusicTrack, Runnable {
                 running_.set(true);
                 hold_.cancel();
                 holding_ = false;
-                codecThread = newPlaybackThreadLocked();
+                final int streamType = streamType_;
+                final int fallback = fallbackStreamType_;
+                trackStreamType_ = streamType;
+                codecThread = new Thread(() -> play(streamType, fallback));
+                codecThread.setName(name_);
+                // Published before start() so the new thread's own identity check passes.
+                codecThread_ = codecThread;
             }
         }
         if (otherStream) {
@@ -194,59 +216,16 @@ public class AudioCodec implements IAudioCodec, VoiceMix.MusicTrack, Runnable {
         codecThread.start();
     }
 
-    /** A new playback thread on the stream chosen now, published as the owner. Under state_. */
-    private Thread newPlaybackThreadLocked() {
-        final int streamType = streamType_;
-        final int fallback = fallbackStreamType_;
-        trackStreamType_ = streamType;
-        final Thread codecThread = new Thread(() -> play(streamType, fallback));
-        codecThread.setName(name_);
-        // Published before start() so the new thread's own identity check passes.
-        codecThread_ = codecThread;
-        return codecThread;
-    }
-
-    /**
-     * The voice starts in the mix (VoiceMix): the music's track opens for it
-     * if the music is not playing, and stays open until the voice is over,
-     * held on silence like a voice channel.
-     */
-    @Override
-    public void keepOpenForVoice() {
-        final Thread codecThread;
-        synchronized (this) {
-            synchronized (state_) {
-                if (running_.get() && codecThread_ != null) {
-                    if (holding_) {
-                        hold_.hold(SystemClock.uptimeMillis(), (int) VoiceMix.RELEASE_MS);
-                    }
-                    return;
-                }
-                running_.set(true);
-                hold_.hold(SystemClock.uptimeMillis(), (int) VoiceMix.RELEASE_MS);
-                holding_ = true;
-                codecThread = newPlaybackThreadLocked();
-            }
-        }
-        AudioStats.onOpenedForVoice(name_);
-        if (Log.isInfo()) Log.i(TAG, "Open for the voice");
-        codecThread.start();
-    }
-
     @Override
     public void finish() {
         synchronized (this) {
             synchronized (state_) {
-                final long now = SystemClock.uptimeMillis();
-                // The music's track stays open while a voice goes through it.
-                final int holdMs = mixesVoice_ && VoiceMix.app().active(now)
-                        ? Math.max(holdMs_, (int) VoiceMix.RELEASE_MS) : holdMs_;
-                if (holdMs > 0 && running_.get() && codecThread_ != null) {
+                if (holdMs_ > 0 && running_.get() && codecThread_ != null) {
                     // What is queued still plays, then silence until the hold ends.
-                    hold_.hold(now, holdMs);
+                    hold_.hold(SystemClock.uptimeMillis(), holdMs_);
                     holding_ = true;
                     AudioStats.onStop(name_);
-                    if (Log.isInfo()) Log.i(TAG, "Finish: holding the track " + holdMs + " ms");
+                    if (Log.isInfo()) Log.i(TAG, "Finish: holding the track " + holdMs_ + " ms");
                     return;
                 }
             }
@@ -291,11 +270,7 @@ public class AudioCodec implements IAudioCodec, VoiceMix.MusicTrack, Runnable {
     /** True when the hold is over and this thread, still the owner, is to close the track. */
     private boolean holdOver(Thread self) {
         synchronized (state_) {
-            final long now = SystemClock.uptimeMillis();
-            if (mixesVoice_ && VoiceMix.app().active(now)) {
-                return false; // the voice still goes through this track
-            }
-            if (codecThread_ == self && holding_ && hold_.expired(now)) {
+            if (codecThread_ == self && holding_ && hold_.expired(SystemClock.uptimeMillis())) {
                 holding_ = false;
                 running_.set(false);
                 codecThread_ = null;
@@ -389,17 +364,20 @@ public class AudioCodec implements IAudioCodec, VoiceMix.MusicTrack, Runnable {
 
         final int frameBytes = Math.max(1, channelConfig_ * Math.max(1, sampleSize_ / 8));
         final byte[] silence = new byte[VoiceHold.silenceBytes(SILENCE_PIECE_MS, sampleRate_, channelConfig_, sampleSize_)];
-        // The voice alone, when no music comes (VoiceMix): pieces of this length.
-        final byte[] voicePiece = mixesVoice_ ? new byte[silence.length] : null;
         final long silenceAheadFrames = (long) sampleRate_ * SILENCE_AHEAD_MS / 1000L;
         long framesWritten = 0;
         boolean holdEnded = false;
-        // The music's gain, lowered in the samples (not the track's volume:
-        // the voice goes through the same track) while a voice speaks.
+        float gain = 1f;
         long gainAt = SystemClock.uptimeMillis();
-        float gain = mixesVoice_ ? VoiceDucking.app().gain(gainAt) : 1f;
         try {
             if (Log.isInfo()) Log.i(TAG, "starting audiotrack");
+            if (followsDucking_) {
+                // A voice already speaking: start low, not with a jump.
+                gain = VoiceDucking.app().gain(gainAt);
+                if (gain != 1f) {
+                    audioTrack.setStereoVolume(gain, gain);
+                }
+            }
             audioTrack.play();
 
             // A freshly opened voice channel: silence first, so the head
@@ -416,27 +394,24 @@ public class AudioCodec implements IAudioCodec, VoiceMix.MusicTrack, Runnable {
             // codecThread_ != self means stop() (or a restart) has moved on
             // without us: give up playback instead of fighting the new thread.
             while (running_.get() && codecThread_ == self) {
-                final boolean voiceAround = mixesVoice_ && VoiceMix.app().active(SystemClock.uptimeMillis());
                 byte[] data = null;
                 try {
-                    data = queue_.poll(holding_ || voiceAround ? 10 : 50, TimeUnit.MILLISECONDS);
+                    data = queue_.poll(holding_ ? 10 : 50, TimeUnit.MILLISECONDS);
                 } catch (InterruptedException ignored) {
                     Thread.currentThread().interrupt();
                     break;
                 }
-                if (mixesVoice_) {
+                if (followsDucking_) {
                     final long now = SystemClock.uptimeMillis();
-                    gain = VoiceDucking.ramp(gain, VoiceDucking.app().gain(now), now - gainAt);
+                    final float next = VoiceDucking.ramp(gain, VoiceDucking.app().gain(now), now - gainAt);
                     gainAt = now;
+                    if (next != gain) {
+                        gain = next;
+                        audioTrack.setStereoVolume(gain, gain);
+                    }
                 }
-                if (data == null && voicePiece != null && VoiceMix.app().ready()) {
-                    // No music now: the voice alone, a piece at a time.
-                    java.util.Arrays.fill(voicePiece, (byte) 0);
-                    VoiceMix.app().mixInto(voicePiece, voicePiece.length, sampleRate_, channelConfig_, 1f);
-                    data = voicePiece;
-                } else if (data != null && mixesVoice_ && (gain != 1f || voiceAround)) {
-                    VoiceMix.app().mixInto(data, data.length, sampleRate_, channelConfig_, gain);
-                } else if (data != null && appliesVoiceGain_) {
+                if (data != null && appliesVoiceGain_) {
+                    // The head unit's volume does not reach this channel: its own gain.
                     VoiceVolume.apply(data, data.length, VoiceVolume.app().gain());
                 }
                 if (data != null){

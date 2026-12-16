@@ -35,14 +35,14 @@ public class VoiceVolumeTest {
     }
 
     @Test
-    public void theKeysMoveTheVoiceOnlyWhileItSpeaksOrJustAfter() {
+    public void theKeysMoveTheVoiceOnlyWhileItIsHeardOrJustAfter() {
         final VoiceVolume volume = new VoiceVolume();
         volume.setGainDb(0);
         assertNull(volume.onVolumeKey(true, 1_000));
-        volume.interruptVoiceStarted(2_000);
+        volume.voiceHeard(2_000);
         assertEquals(Integer.valueOf(3), volume.onVolumeKey(true, 2_500));
         assertEquals(Integer.valueOf(6), volume.onVolumeKey(true, 2_600));
-        volume.interruptVoiceStopped(3_000);
+        volume.voiceHeard(3_000);
         assertEquals(Integer.valueOf(3), volume.onVolumeKey(false, 3_000 + VoiceVolume.KEY_WINDOW_MS - 1));
         // Each press keeps the window open a little longer.
         assertEquals(Integer.valueOf(0), volume.onVolumeKey(false, 3_000 + 2 * VoiceVolume.KEY_WINDOW_MS - 2));
@@ -50,10 +50,20 @@ public class VoiceVolumeTest {
     }
 
     @Test
+    public void silenceDoesNotKeepTheKeys() {
+        // A channel the phone leaves started: without audible packets the
+        // keys go back to the head unit after the window.
+        final VoiceVolume volume = new VoiceVolume();
+        volume.voiceHeard(10_000);
+        assertNull(volume.onVolumeKey(true, 10_000 + VoiceVolume.KEY_WINDOW_MS));
+        assertNull(volume.onVolumeKey(true, 60_000));
+    }
+
+    @Test
     public void theKeysStopAtTheEnds() {
         final VoiceVolume volume = new VoiceVolume();
         volume.setGainDb(VoiceVolume.MAX_DB);
-        volume.interruptVoiceStarted(0);
+        volume.voiceHeard(0);
         assertEquals(Integer.valueOf(VoiceVolume.MAX_DB), volume.onVolumeKey(true, 1));
         volume.setGainDb(VoiceVolume.MIN_DB);
         assertEquals(Integer.valueOf(VoiceVolume.MIN_DB), volume.onVolumeKey(false, 2));

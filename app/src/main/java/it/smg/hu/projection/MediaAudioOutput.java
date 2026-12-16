@@ -22,23 +22,9 @@ public class MediaAudioOutput extends AudioOutput {
     }
 
     @Override
-    protected boolean mixesVoice() {
-        // Siri and the navigator on every speaker go through the music's track (VoiceRoute, VoiceMix).
+    protected boolean followsDucking() {
+        // Siri and the navigator on every speaker play with the music (VoiceRoute).
         return true;
-    }
-
-    @Override
-    protected void onCodecOpened(IAudioCodec codec) {
-        if (codec instanceof VoiceMix.MusicTrack) {
-            VoiceMix.app().attachMusic((VoiceMix.MusicTrack) codec);
-        }
-    }
-
-    @Override
-    protected void onCodecClosing(IAudioCodec codec) {
-        if (codec instanceof VoiceMix.MusicTrack) {
-            VoiceMix.app().detachMusic((VoiceMix.MusicTrack) codec);
-        }
     }
 
     private HondaConnectManager hondaManager() {

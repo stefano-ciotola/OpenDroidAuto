@@ -19,6 +19,12 @@ public class SpeechAudioOutput extends VoiceAudioOutput {
     }
 
     @Override
+    protected boolean takesVolumeKeys() {
+        // Siri and the navigator: the keys adjust them while they speak.
+        return true;
+    }
+
+    @Override
     public String tag() {
         return TAG;
     }

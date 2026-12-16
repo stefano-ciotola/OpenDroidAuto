@@ -5,7 +5,7 @@ package it.smg.hu.projection;
  * navigator interruption, VoiceRoute): the head unit plays it at a level of
  * its own that the volume keys do not change. JazzPlay applies its own gain
  * to that voice, from Avanzate > Honda or from the steering wheel: while
- * such a voice speaks, and for KEY_WINDOW_MS after, the volume keys move it
+ * such a voice is heard, and for KEY_WINDOW_MS after, the volume keys move it
  * by STEP_DB instead of the head unit's volume (InputDevice). Above 0 dB a
  * soft limiter keeps the loudest moments from clipping.
  */
@@ -23,8 +23,8 @@ final class VoiceVolume {
 
     private volatile int gainDb_;
     private volatile float gain_ = 1f;
-    private int speaking_;
-    private long lastSpokeAt_ = Long.MIN_VALUE / 2;
+    /** The last audible packet of that voice (or volume key given to it). */
+    private long heardAt_ = Long.MIN_VALUE / 2;
 
     static VoiceVolume app() {
         return APP;
@@ -50,29 +50,26 @@ final class VoiceVolume {
         return gain_;
     }
 
-    synchronized void interruptVoiceStarted(long now) {
-        speaking_++;
-        lastSpokeAt_ = now;
-    }
-
-    synchronized void interruptVoiceStopped(long now) {
-        if (speaking_ > 0) {
-            speaking_--;
-        }
-        lastSpokeAt_ = now;
+    /**
+     * An audible packet of Siri or the navigator on the driver's speaker. Only
+     * sound counts, not the phone's start and stop: a channel left started on
+     * silence must not keep the keys from the head unit.
+     */
+    synchronized void voiceHeard(long now) {
+        heardAt_ = Math.max(heardAt_, now);
     }
 
     /**
-     * A volume key: while the voice speaks on the driver's speaker, or just
-     * after, it moves the voice's gain and the new dB come back (the caller
-     * stores them); otherwise null, and the key goes to the head unit.
+     * A volume key: while the voice is heard on the driver's speaker, or up to
+     * KEY_WINDOW_MS after, it moves the voice's gain and the new dB come back
+     * (the caller stores them); otherwise null, and the key goes to the head unit.
      */
     synchronized Integer onVolumeKey(boolean up, long now) {
-        if (speaking_ <= 0 && now - lastSpokeAt_ >= KEY_WINDOW_MS) {
+        if (now - heardAt_ >= KEY_WINDOW_MS) {
             return null;
         }
-        // Each press counts as speaking again, so a few in a row stay with the voice.
-        lastSpokeAt_ = Math.max(lastSpokeAt_, now);
+        // Each press counts as hearing it again, so a few in a row stay with the voice.
+        heardAt_ = Math.max(heardAt_, now);
         setGainDb(gainDb_ + (up ? STEP_DB : -STEP_DB));
         return gainDb_;
     }

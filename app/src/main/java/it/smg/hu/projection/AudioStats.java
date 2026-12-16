@@ -64,8 +64,6 @@ public final class AudioStats {
         int onNavi;
         /** Voice tracks the music's channel refused, which went on the interruption instead. */
         int fallbacks;
-        /** The music's track opened for a voice while no music played (VoiceMix). */
-        int openedForVoice;
         String lastFallback;
     }
 
@@ -110,13 +108,6 @@ public final class AudioStats {
     public static void onStreamType(String channel, int streamType) {
         synchronized (lock_) {
             channel(channel).streamType = streamType;
-        }
-    }
-
-    /** The music's track opened for a voice, the music not playing (VoiceMix). */
-    public static void onOpenedForVoice(String channel) {
-        synchronized (lock_) {
-            channel(channel).openedForVoice++;
         }
     }
 
@@ -287,9 +278,6 @@ public final class AudioStats {
                 text.append(" | starts ").append(ch.starts);
                 if (ch.onMusic > 0 || ch.onNavi > 0) {
                     text.append(" | all speakers x").append(ch.onMusic).append(", navi x").append(ch.onNavi);
-                }
-                if (ch.openedForVoice > 0) {
-                    text.append(" | opened for the voice x").append(ch.openedForVoice);
                 }
                 if (ch.fallbacks > 0) {
                     text.append(" | fallback x").append(ch.fallbacks).append(" (").append(ch.lastFallback).append(')');
