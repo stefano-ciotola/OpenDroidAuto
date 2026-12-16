@@ -48,17 +48,33 @@ public abstract class AudioOutput extends it.smg.libs.aasdk.projection.AudioOutp
         return -1;
     }
 
-    /** Called before each sound of the channel starts, with its stream; true when it is a voice the music makes room for. */
-    protected boolean onSoundStarting(int streamType) {
+    /** Called before each sound of the channel starts, with its stream. */
+    protected void onSoundStarting(int streamType) {
+    }
+
+    /** False when this sound goes into the music's track instead of a track of its own (VoiceMix). */
+    protected boolean playsOwnTrack(int streamType) {
+        return true;
+    }
+
+    /** True for a voice on the driver's speaker: VoiceVolume's gain applies. */
+    protected boolean appliesVoiceGain(int streamType) {
         return false;
+    }
+
+    /** The codec of this channel was made (open) or is going (stop, delete). */
+    protected void onCodecOpened(IAudioCodec codec) {
+    }
+
+    protected void onCodecClosing(IAudioCodec codec) {
     }
 
     /** Called when a sound of the channel ends (suspend) or the session does (stop). */
     protected void onSoundEnded() {
     }
 
-    /** The music: lowered while a voice plays with it (VoiceDucking). */
-    protected boolean followsDucking() {
+    /** The music: the voice is mixed into its track, the music lowered meanwhile (VoiceMix, VoiceDucking). */
+    protected boolean mixesVoice() {
         return false;
     }
 
@@ -73,7 +89,8 @@ public abstract class AudioOutput extends it.smg.libs.aasdk.projection.AudioOutp
         if (Log.isInfo()) Log.i(tag(), "Create Android Audio codec");
         audioCodec_ = new AudioCodec(tag(), audioCodecStreamType_, getSampleRate(), getChannelCount(), getSampleSize(),
                 queueCapacity());
-        audioCodec_.followDucking(followsDucking());
+        audioCodec_.mixesVoice(mixesVoice());
+        onCodecOpened(audioCodec_);
         return true;
     }
 
@@ -89,9 +106,17 @@ public abstract class AudioOutput extends it.smg.libs.aasdk.projection.AudioOutp
         if (audioCodec_ != null) {
             // Read at each start, so a change in the settings counts from the next sound.
             final int streamType = currentStreamType();
+            onSoundStarting(streamType);
+            if (!playsOwnTrack(streamType)) {
+                // Mixed into the music's track: a track of this channel's
+                // own, held open on silence, would only hold the interruption.
+                audioCodec_.stop();
+                AudioStats.onStart(tag());
+                return;
+            }
             audioCodec_.streamType(streamType, fallbackStreamType(streamType));
             audioCodec_.padding(leadInMs(), holdMs());
-            audioCodec_.reportVoice(onSoundStarting(streamType));
+            audioCodec_.appliesVoiceGain(appliesVoiceGain(streamType));
             audioCodec_.start();
         }
     }
@@ -101,6 +126,7 @@ public abstract class AudioOutput extends it.smg.libs.aasdk.projection.AudioOutp
     public void stop() {
         onSoundEnded();
         if (audioCodec_ != null) {
+            onCodecClosing(audioCodec_);
             audioCodec_.stop();
 //            audioCodec_ = null;
         }
@@ -119,6 +145,7 @@ public abstract class AudioOutput extends it.smg.libs.aasdk.projection.AudioOutp
     @Override
     public void delete() {
         if (audioCodec_ != null){
+            onCodecClosing(audioCodec_);
             audioCodec_.delete();
             audioCodec_ = null;
         }

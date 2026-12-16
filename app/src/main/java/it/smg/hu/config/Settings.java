@@ -547,6 +547,20 @@ public class Settings {
             return SP.getBoolean(VOICE_ALL_SPEAKERS, VOICE_ALL_SPEAKERS_DEFAULT_VALUE);
         }
 
+        // The gain of Siri and the navigator on the driver's speaker, dB
+        // (VoiceVolume): the head unit's volume does not reach that channel.
+        // Set here or with the steering wheel's volume keys while they speak.
+        public final static String VOICE_GAIN_DB = "voice_gain_db";
+        public final static int VOICE_GAIN_DB_DEFAULT_VALUE = 0;
+
+        public int voiceGainDb() {
+            return SP.getInt(VOICE_GAIN_DB, VOICE_GAIN_DB_DEFAULT_VALUE);
+        }
+
+        public void setVoiceGainDb(int db) {
+            SP.edit().putInt(VOICE_GAIN_DB, db).apply();
+        }
+
         public boolean musicChannelEnabled(){
             return SP.getBoolean(MEDIA_ENABLE_CHANNEL, MEDIA_ENABLE_CHANNEL_DEFAULT_VALUE);
         }

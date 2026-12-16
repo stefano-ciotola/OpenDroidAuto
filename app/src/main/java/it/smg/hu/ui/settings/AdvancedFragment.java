@@ -75,6 +75,10 @@ public class AdvancedFragment extends BaseSettingsFragment {
         Spinner voiceLeadIn = view.findViewById(R.id.voice_lead_in);
         initSpinner(voiceLeadIn, R.array.voice_lead_in_labels, R.array.voice_lead_in_values, settings.audio, Settings.Audio.VOICE_LEAD_IN, Settings.Audio.VOICE_LEAD_IN_DEFAULT_VALUE);
 
+        // Read at each sound; the steering wheel changes it too, while the voice speaks.
+        Spinner voiceGain = view.findViewById(R.id.voice_gain);
+        initSpinner(voiceGain, R.array.voice_gain_labels, R.array.voice_gain_values, settings.audio, Settings.Audio.VOICE_GAIN_DB, Settings.Audio.VOICE_GAIN_DB_DEFAULT_VALUE);
+
         // Read at each sound too.
         CheckBox voiceAllSpeakers = view.findViewById(R.id.voice_all_speakers);
         initCheckBox(voiceAllSpeakers, settings.audio, Settings.Audio.VOICE_ALL_SPEAKERS, Settings.Audio.VOICE_ALL_SPEAKERS_DEFAULT_VALUE);

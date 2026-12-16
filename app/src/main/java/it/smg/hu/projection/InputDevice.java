@@ -3,6 +3,7 @@ package it.smg.hu.projection;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -15,6 +16,7 @@ import androidx.annotation.Keep;
 import java.util.HashMap;
 import java.util.Map;
 
+import it.smg.hu.R;
 import it.smg.hu.config.Settings;
 import it.smg.hu.manager.HondaConnectManager;
 import it.smg.hu.manager.steering.HondaKeys;
@@ -304,6 +306,15 @@ public class InputDevice extends it.smg.libs.aasdk.projection.InputDevice implem
     }
 
     private static void changeHondaVolume(int target) {
+        // While Siri or the navigator speaks on the driver's speaker, or just
+        // after, the keys set that voice's own volume: the head unit's volume
+        // does not reach that channel (VoiceVolume).
+        final Integer voiceDb = VoiceVolume.app().onVolumeKey(target == HONDA_VOLUME_UP, SystemClock.uptimeMillis());
+        if (voiceDb != null) {
+            Settings.instance().audio.setVoiceGainDb(voiceDb);
+            showVoiceGain(voiceDb);
+            return;
+        }
         final HondaConnectManager honda = HondaConnectManager.instance();
         if (honda == null) {
             return;
@@ -313,6 +324,20 @@ public class InputDevice extends it.smg.libs.aasdk.projection.InputDevice implem
         } else {
             honda.decreaseVolume();
         }
+    }
+
+    /** A short note on screen: the voice's volume after a key. */
+    private static void showVoiceGain(int db) {
+        final Context context;
+        synchronized (ACTIVE_LOCK) {
+            context = active_ != null ? active_.context_ : null;
+        }
+        if (context == null) {
+            return;
+        }
+        final String value = db > 0 ? "+" + db : String.valueOf(db);
+        new Handler(Looper.getMainLooper()).post(() ->
+                Toast.makeText(context, context.getString(R.string.voice_gain_toast, value), Toast.LENGTH_SHORT).show());
     }
 
     private void logButton(int keyCode, int action, int button) {

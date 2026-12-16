@@ -10,10 +10,10 @@ public interface IAudioCodec {
     void finish();
     /** The Android stream of the next freshly opened track, and where it opens if that one refuses it (-1: nowhere else). */
     void streamType(int streamType, int fallbackStreamType);
-    /** Follow VoiceDucking: the music makes room for a voice playing with it. */
-    void followDucking(boolean follow);
-    /** This sound is a voice playing with the music: its audible packets keep the music low (VoiceDucking). */
-    void reportVoice(boolean report);
+    /** The music's codec: it mixes in the voice (VoiceMix) and lowers the music meanwhile (VoiceDucking). */
+    void mixesVoice(boolean mixes);
+    /** A voice on the driver's speaker: its own gain applies (VoiceVolume). */
+    void appliesVoiceGain(boolean applies);
     /** Lead-in of silence and hold for the next start, ms; 0 and 0 for none. */
     void padding(int leadInMs, int holdMs);
     void stop();

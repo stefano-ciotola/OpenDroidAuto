@@ -72,6 +72,31 @@
         <item>VOICE_COMMUNICATION</item>
     </string-array>
 
+    <!-- VoiceVolume: MIN_DB to MAX_DB in STEP_DB. -->
+    <integer-array name="voice_gain_values">
+        <item>-12</item>
+        <item>-9</item>
+        <item>-6</item>
+        <item>-3</item>
+        <item>0</item>
+        <item>3</item>
+        <item>6</item>
+        <item>9</item>
+        <item>12</item>
+    </integer-array>
+
+    <string-array name="voice_gain_labels" translatable="false">
+        <item>−12 dB</item>
+        <item>−9 dB</item>
+        <item>−6 dB</item>
+        <item>−3 dB</item>
+        <item>0 dB</item>
+        <item>+3 dB</item>
+        <item>+6 dB</item>
+        <item>+9 dB</item>
+        <item>+12 dB</item>
+    </string-array>
+
     <integer-array name="voice_lead_in_values">
         <item>0</item>
         <item>300</item>
