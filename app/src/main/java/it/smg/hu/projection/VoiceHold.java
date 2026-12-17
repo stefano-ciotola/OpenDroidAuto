@@ -10,15 +10,59 @@ package it.smg.hu.projection;
  * channel the track stays open on silence for a while, so a sound that
  * follows soon finds the channel open and needs no lead-in. The timing,
  * without the AudioTrack; AudioCodec does the playing.
+ *
+ * What the "fade" is (found on 17 December 2026 in the head unit's own
+ * programs): when a track on the interruption starts, Android's AudioTrack
+ * asks the Honda's interrupt sound service to switch the amplifier (volume
+ * change, then channel change, each confirmed by the amplifier's processor)
+ * and returns at once. What is played until the switch is done is not heard,
+ * and nothing tells an application when it is done.
+ *
+ * While the microphone is open the hold does not run out: the phone is in a
+ * conversation (Siri listens, then answers), and the answer should find the
+ * channel still open however long the driver spoke.
  */
 final class VoiceHold {
 
+    /** The longest a hold is stretched for an open microphone, should that never close. */
+    static final long MIC_EXTENDS_AT_MOST_MS = 90_000;
+
+    /** The microphone is open (AudioInput): Siri is listening, or a call is on. */
+    private static volatile boolean microphoneOpen_;
+
+    static void microphone(boolean open) {
+        microphoneOpen_ = open;
+    }
+
+    static boolean microphoneOpen() {
+        return microphoneOpen_;
+    }
+
     /** While holding: when the hold ends (uptime ms); 0 when not holding. */
     private long until_;
+    /** When this hold began, for the limit on stretching it. */
+    private long since_;
 
     /** The phone stopped the channel: keep the track open on silence until now + holdMs. */
     void hold(long now, int holdMs) {
         until_ = now + Math.max(1, holdMs);
+        since_ = now;
+    }
+
+    /**
+     * The microphone is open at {@code now}: the hold, if one is on, lasts at
+     * least holdMs from here. True if it was stretched.
+     */
+    boolean keepWhileListening(long now, int holdMs) {
+        if (until_ == 0 || now - since_ >= MIC_EXTENDS_AT_MOST_MS) {
+            return false;
+        }
+        final long until = now + Math.max(1, holdMs);
+        if (until <= until_) {
+            return false;
+        }
+        until_ = until;
+        return true;
     }
 
     boolean holding() {

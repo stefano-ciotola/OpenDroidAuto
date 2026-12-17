@@ -270,7 +270,12 @@ public class AudioCodec implements IAudioCodec, Runnable {
     /** True when the hold is over and this thread, still the owner, is to close the track. */
     private boolean holdOver(Thread self) {
         synchronized (state_) {
-            if (codecThread_ == self && holding_ && hold_.expired(SystemClock.uptimeMillis())) {
+            final long now = SystemClock.uptimeMillis();
+            if (codecThread_ == self && holding_ && VoiceHold.microphoneOpen()) {
+                // Siri is listening: its answer should find the channel open.
+                hold_.keepWhileListening(now, holdMs_);
+            }
+            if (codecThread_ == self && holding_ && hold_.expired(now)) {
                 holding_ = false;
                 running_.set(false);
                 codecThread_ = null;

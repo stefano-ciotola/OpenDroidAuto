@@ -23,6 +23,14 @@ public final class AudioStats {
     static final long LEVEL_WINDOW_MS = 1000;
     /** Data within this long counts as "receiving". */
     static final long RECENT_MS = 3000;
+    /**
+     * How each sound begins (the "out-on" lines): a 10 ms piece counts as
+     * sound from this peak up, about -40 dBFS...
+     */
+    static final int ONSET_SOUND_PEAK = 328;
+    /** ...and a sound still silent after this long is noted as such. */
+    static final int ONSET_MAX_MS = 500;
+    private static final int MAX_ONSETS = 3;
 
     /** Time source, replaceable in tests. */
     interface Clock {
@@ -65,6 +73,25 @@ public final class AudioStats {
         /** Voice tracks the music's channel refused, which went on the interruption instead. */
         int fallbacks;
         String lastFallback;
+        int sampleRate;
+        int channelCount;
+        boolean pcm16;
+        /** A sound started and its beginning is being measured (see onsets). */
+        boolean onsetPending;
+        /** That sound carried on a track held open: the Honda's channel was already switched. */
+        boolean onsetHeld;
+        long onsetStartMs;
+        long onsetWaitMs;
+        int onsetFrames;
+        int onsetWindowPeak;
+        int onsetFirstPeak;
+        /**
+         * How the last sounds began, newest first: "new quiet 60 ms first -58
+         * dB wait 41 ms". A voice that starts with some silence and a low
+         * first piece arrived whole; one that is loud from its first 10 ms
+         * was already cut when the box sent it.
+         */
+        final java.util.ArrayDeque<String> onsets = new java.util.ArrayDeque<>();
     }
 
     private static final Object lock_ = new Object();
@@ -101,6 +128,9 @@ public final class AudioStats {
             ch.format = sampleRate + " Hz " + (channels == 2 ? "stereo" : channels == 1 ? "mono"
                     : channels + "ch") + (bits == 16 ? "" : " " + bits + " bit");
             ch.streamType = streamType;
+            ch.sampleRate = sampleRate;
+            ch.channelCount = Math.max(1, channels);
+            ch.pcm16 = bits == 16;
         }
     }
 
@@ -172,6 +202,9 @@ public final class AudioStats {
             if (samples == 0) {
                 return peak;
             }
+            if (ch.onsetPending) {
+                measureOnset(channel, ch, data, now);
+            }
             if (ch.windowStartMs == 0) {
                 ch.windowStartMs = now;
             }
@@ -192,6 +225,67 @@ public final class AudioStats {
         return peak;
     }
 
+    /**
+     * The beginning of a sound, 10 ms at a time, until its first piece with
+     * sound in it (or ONSET_MAX_MS of silence): how long the phone took to
+     * send it after the start, the level of its very first piece and how much
+     * silence came before the sound. Under the lock.
+     */
+    private static void measureOnset(String name, Channel ch, byte[] data, long now) {
+        if (!ch.pcm16 || ch.sampleRate <= 0) {
+            ch.onsetPending = false;
+            return;
+        }
+        if (ch.onsetWaitMs < 0) {
+            ch.onsetWaitMs = Math.max(0, now - ch.onsetStartMs);
+        }
+        final int windowFrames = Math.max(1, ch.sampleRate / 100);
+        final int frameBytes = 2 * ch.channelCount;
+        final int end = data.length - data.length % frameBytes;
+        for (int at = 0; at < end; at += frameBytes) {
+            for (int c = 0; c < ch.channelCount; c++) {
+                final int sample = (data[at + 2 * c] & 0xff) | (data[at + 2 * c + 1] << 8);
+                final int magnitude = sample < 0 ? -sample : sample;
+                if (magnitude > ch.onsetWindowPeak) {
+                    ch.onsetWindowPeak = magnitude;
+                }
+            }
+            ch.onsetFrames++;
+            if (ch.onsetFrames % windowFrames != 0) {
+                continue;
+            }
+            final int windows = ch.onsetFrames / windowFrames;
+            if (windows == 1) {
+                ch.onsetFirstPeak = ch.onsetWindowPeak;
+            }
+            final boolean sound = ch.onsetWindowPeak >= ONSET_SOUND_PEAK;
+            ch.onsetWindowPeak = 0;
+            if (sound || windows * 10 >= ONSET_MAX_MS) {
+                final String onset = (ch.onsetHeld ? "held" : "new") + " quiet "
+                        + (sound ? Integer.toString((windows - 1) * 10) : ONSET_MAX_MS + "+") + " ms first "
+                        + MicStats.decibels(ch.onsetFirstPeak) + " wait " + ch.onsetWaitMs + " ms";
+                ch.onsets.addFirst(onset);
+                while (ch.onsets.size() > MAX_ONSETS) {
+                    ch.onsets.removeLast();
+                }
+                ch.onsetPending = false;
+                log("onset " + shortName(name) + ": " + onset);
+                return;
+            }
+        }
+    }
+
+    /** To logcat, where there is one (not in the tests on a PC). */
+    private static void log(String message) {
+        try {
+            if (it.smg.libs.common.Log.isInfo()) {
+                it.smg.libs.common.Log.i("AudioStats", message);
+            }
+        } catch (Throwable ignored) {
+            // Nothing to say it with.
+        }
+    }
+
     /** The phone started the channel (playback begins). */
     public static void onStart(String channel) {
         synchronized (lock_) {
@@ -201,6 +295,13 @@ public final class AudioStats {
                 ch.startedAtMs = clock_.nowMs();
                 ch.starts++;
                 ch.errorSinceStart = false;
+                ch.onsetPending = true;
+                ch.onsetHeld = false;
+                ch.onsetStartMs = ch.startedAtMs;
+                ch.onsetWaitMs = -1;
+                ch.onsetFrames = 0;
+                ch.onsetWindowPeak = 0;
+                ch.onsetFirstPeak = 0;
             }
         }
     }
@@ -217,7 +318,9 @@ public final class AudioStats {
     /** The phone started the channel again while its track was held open: no fade, no lead-in. */
     public static void onResumed(String channel) {
         synchronized (lock_) {
-            channel(channel).resumes++;
+            final Channel ch = channel(channel);
+            ch.resumes++;
+            ch.onsetHeld = true;
         }
     }
 
@@ -251,7 +354,9 @@ public final class AudioStats {
     /**
      * One line per channel the session made, e.g.
      * "out media 48000 Hz stereo s3 | playing 12 s | 1152 KB 230 pkt, last 0.2 s | peak -12 dB rms -25 dB | starts 2"
-     * "out speech 16000 Hz mono s3 | stopped | nothing received | starts 0".
+     * "out speech 16000 Hz mono s3 | stopped | nothing received | starts 0",
+     * and for a voice channel how its last sounds began, newest first:
+     * "out-on speech: new quiet 60 ms first -58 dB wait 41 ms | held quiet 0 ms first -9 dB wait 38 ms".
      */
     public static String report() {
         synchronized (lock_) {
@@ -291,6 +396,18 @@ public final class AudioStats {
                 if (ch.trackFailures > 0 || ch.writeErrors > 0) {
                     text.append(" | ERR track x").append(ch.trackFailures).append(" write x").append(ch.writeErrors)
                             .append(" (").append(ch.lastFailure).append(')');
+                }
+                if (!ch.onsets.isEmpty() && !"media".equals(entry.getKey())) {
+                    // How the voice's last sounds began (see Channel.onsets).
+                    text.append("\nout-on ").append(entry.getKey()).append(": ");
+                    boolean first = true;
+                    for (String onset : ch.onsets) {
+                        if (!first) {
+                            text.append(" | ");
+                        }
+                        text.append(onset);
+                        first = false;
+                    }
                 }
             }
             return text.toString();

@@ -45,6 +45,61 @@ public class VoiceHoldTest {
     }
 
     @Test
+    public void anOpenMicrophoneStretchesTheHold() {
+        final VoiceHold hold = new VoiceHold();
+        hold.hold(10_000, 2500);                          // "Cosa vuoi dire?" ends, Siri listens
+        assertTrue(hold.keepWhileListening(11_000, 2500));   // still listening: until 13.5 s now
+        assertFalse(hold.expired(12_600));
+        assertTrue(hold.keepWhileListening(18_000, 2500));   // a long dictation
+        assertFalse(hold.expired(20_000));
+        assertTrue(hold.expired(20_500));                 // 2.5 s after the last time it was seen open
+        assertFalse(hold.keepWhileListening(21_000, 2500));  // nothing to stretch any more
+        assertFalse(hold.holding());
+    }
+
+    @Test
+    public void aShorterStretchChangesNothing() {
+        final VoiceHold hold = new VoiceHold();
+        hold.hold(10_000, 2500);
+        assertFalse(hold.keepWhileListening(10_000, 2500));  // the same end
+        assertFalse(hold.keepWhileListening(10_500, 1000));  // an earlier one
+        assertFalse(hold.expired(12_499));
+        assertTrue(hold.expired(12_500));
+    }
+
+    @Test
+    public void aMicrophoneThatNeverClosesDoesNotHoldForEver() {
+        final VoiceHold hold = new VoiceHold();
+        hold.hold(10_000, 2500);
+        long now = 10_000;
+        while (hold.keepWhileListening(now, 2500)  || now == 10_000) {
+            now += 1000;
+        }
+        // Stretched for a minute and a half, then left to run out.
+        assertEquals(10_000 + VoiceHold.MIC_EXTENDS_AT_MOST_MS, now);
+        assertFalse(hold.expired(now + 1_400));
+        assertTrue(hold.expired(now + 1_500));
+    }
+
+    @Test
+    public void notHoldingNothingToStretch() {
+        final VoiceHold hold = new VoiceHold();
+        assertFalse(hold.keepWhileListening(5_000, 2500));
+        assertFalse(hold.holding());
+        hold.hold(10_000, 2500);
+        hold.cancel();
+        assertFalse(hold.keepWhileListening(10_500, 2500));
+    }
+
+    @Test
+    public void theMicrophoneFlag() {
+        VoiceHold.microphone(true);
+        assertTrue(VoiceHold.microphoneOpen());
+        VoiceHold.microphone(false);
+        assertFalse(VoiceHold.microphoneOpen());
+    }
+
+    @Test
     public void stopCancelsIt() {
         final VoiceHold hold = new VoiceHold();
         hold.hold(10_000, 2500);

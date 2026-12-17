@@ -180,7 +180,12 @@ void AndroidAutoEntity::onAudioFocusRequest(const aasdk::proto::messages::AudioF
             request.audio_focus_type() == aasdk::proto::enums::AudioFocusType::RELEASE ? aasdk::proto::enums::AudioFocusState::LOSS
                                                                                        : aasdk::proto::enums::AudioFocusState::GAIN;
 
-    if(Log::isDebug()) Log_d("audio focus state: %s", aasdk::proto::enums::AudioFocusState::Enum_Name(audioFocusState).c_str());
+    // At info level: how long before a voice's first packet the phone asks
+    // for the focus is how early its channel on the Honda could be opened
+    // (the "onset" lines of AudioStats give the other end).
+    if(Log::isInfo()) Log_i("audio focus request %s -> %s",
+                            aasdk::proto::enums::AudioFocusType::Enum_Name(request.audio_focus_type()).c_str(),
+                            aasdk::proto::enums::AudioFocusState::Enum_Name(audioFocusState).c_str());
 
     aasdk::proto::messages::AudioFocusResponse response;
     response.set_audio_focus_state(audioFocusState);

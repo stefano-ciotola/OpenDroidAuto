@@ -134,6 +134,7 @@
         <item>300</item>
         <item>600</item>
         <item>900</item>
+        <item>1200</item>
     </integer-array>
 
     <integer-array name="mic_channel_values">

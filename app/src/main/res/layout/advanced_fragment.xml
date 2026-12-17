@@ -60,6 +60,11 @@
             <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/voice_lead_in" android:text="@string/advanced_settings_voice_lead_in" />
             <Spinner android:id="@+id/voice_lead_in" style="@style/SettingsFieldValue" />
         </LinearLayout>
+        <TextView style="@style/SettingsHint" android:tag="hint" android:paddingTop="0dp" android:paddingBottom="8dp" android:text="@string/advanced_settings_voice_test_hint" />
+        <Button android:id="@+id/voice_test_plain" style="@style/SettingsSegment" android:layout_marginLeft="16dp"
+            android:layout_marginBottom="6dp" android:text="@string/advanced_settings_voice_test_plain" />
+        <Button android:id="@+id/voice_test_lead" style="@style/SettingsSegment" android:layout_marginLeft="16dp"
+            android:layout_marginBottom="8dp" android:text="@string/advanced_settings_voice_test_lead" />
         <View style="@style/SettingsDivider" android:tag="divider" />
         <LinearLayout style="@style/SettingsFieldRow">
             <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/voice_gain" android:text="@string/advanced_settings_voice_gain" />

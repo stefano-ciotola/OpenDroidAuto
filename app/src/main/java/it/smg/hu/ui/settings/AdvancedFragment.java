@@ -14,6 +14,7 @@ import java.util.Scanner;
 import it.smg.hu.R;
 import it.smg.hu.config.Settings;
 import it.smg.hu.manager.HondaConnectManager;
+import it.smg.hu.projection.VoiceChannelTest;
 import it.smg.libs.common.Log;
 
 public class AdvancedFragment extends BaseSettingsFragment {
@@ -85,6 +86,12 @@ public class AdvancedFragment extends BaseSettingsFragment {
         Spinner voiceLeadIn = view.findViewById(R.id.voice_lead_in);
         initSpinner(voiceLeadIn, R.array.voice_lead_in_labels, R.array.voice_lead_in_values, settings.audio, Settings.Audio.VOICE_LEAD_IN, Settings.Audio.VOICE_LEAD_IN_DEFAULT_VALUE);
 
+        // The beeps that tell how much of a sound's beginning the Honda loses
+        // (VoiceChannelTest), on the stream the voice plays on: without any
+        // silence before them, and with the one chosen above.
+        view.findViewById(R.id.voice_test_plain).setOnClickListener(v -> playVoiceTest(0));
+        view.findViewById(R.id.voice_test_lead).setOnClickListener(v -> playVoiceTest(settings.audio.voiceLeadInMs()));
+
         // Read at each sound; the steering wheel changes it too, while the voice speaks.
         Spinner voiceGain = view.findViewById(R.id.voice_gain);
         initSpinner(voiceGain, R.array.voice_gain_labels, R.array.voice_gain_values, settings.audio, Settings.Audio.VOICE_GAIN_DB, Settings.Audio.VOICE_GAIN_DB_DEFAULT_VALUE);
@@ -130,6 +137,18 @@ public class AdvancedFragment extends BaseSettingsFragment {
         initEditText(steeringWheelIdx, settings.advanced, Settings.Advanced.ADVANCED_SW_IDX, Settings.Advanced.ADVANCED_SW_IDX_DEFAULT_VALUE);
 
         return view;
+    }
+
+    private void playVoiceTest(int leadInMs) {
+        boolean hondaStreams = false;
+        try {
+            hondaStreams = Settings.instance().advanced.hondaIntegrationEnabled()
+                    && HondaConnectManager.instance() != null && HondaConnectManager.instance().usesHondaStreams();
+        } catch (RuntimeException e) {
+            // Not on a Honda: the ordinary stream.
+        }
+        VoiceChannelTest.play(hondaStreams ? HondaConnectManager.AudioStreamType.ADA_INTERRUPT_NAVI
+                : android.media.AudioManager.STREAM_MUSIC, leadInMs);
     }
 
     @Override

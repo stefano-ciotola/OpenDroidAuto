@@ -470,6 +470,8 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         }
         MicStats.onOpened(opened.describe());
         MicStats.onPieces(PIECE_MS);
+        // Siri is listening (or a call is on): the voice channel stays open for its answer.
+        VoiceHold.microphone(true);
         final AudioRecord started = record;
         final int captureFactor = factor;
         final Thread recorder = new Thread(() -> recordLoop(started, queue, captureFactor, channels, pick), "ODA-Mic");
@@ -533,6 +535,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             recordLock_.writeLock().unlock();
         }
 
+        VoiceHold.microphone(false);
         if (wasActive) {
             MicStats.onClosed();
             HondaConnectManager hondaManager = hondaManager();

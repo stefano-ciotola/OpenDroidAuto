@@ -67,6 +67,128 @@ public class AudioStatsTest {
         assertTrue(AudioStats.report().endsWith("out media 48000 Hz stereo s11 | stopped | nothing received | starts 0"));
     }
 
+    // Samples of silence, then samples at the given level (16 kHz mono).
+    private static byte[] voice(int silentSamples, int level, int loudSamples) {
+        final byte[] data = new byte[(silentSamples + loudSamples) * 2];
+        for (int i = silentSamples; i < silentSamples + loudSamples; i++) {
+            final int sample = i % 2 == 0 ? level : -level;
+            data[2 * i] = (byte) sample;
+            data[2 * i + 1] = (byte) (sample >> 8);
+        }
+        return data;
+    }
+
+    private static String onsetLine() {
+        final String report = AudioStats.report();
+        final int at = report.indexOf("\nout-on ");
+        return at < 0 ? "" : report.substring(at + 1).split("\n")[0];
+    }
+
+    @Test
+    public void aVoiceThatArrivesWholeStartsWithSomeSilence() {
+        AudioStats.configure("SpeechAudioOutput", 16000, 1, 16, 15);
+        AudioStats.onStart("SpeechAudioOutput");
+        assertEquals("", onsetLine());
+        now_ += 41;
+        // 60 ms of silence, then the voice at about -10 dB: said once the
+        // 10 ms piece the voice begins in is complete.
+        AudioStats.onPacket("SpeechAudioOutput", voice(960, 10000, 40), false);
+        assertEquals("", onsetLine());
+        AudioStats.onPacket("SpeechAudioOutput", voice(0, 10000, 120), false);
+        assertEquals("out-on speech: new quiet 60 ms first -inf dB wait 41 ms", onsetLine());
+        // The rest of the sound changes nothing.
+        AudioStats.onPacket("SpeechAudioOutput", voice(0, 20000, 1000), false);
+        assertEquals("out-on speech: new quiet 60 ms first -inf dB wait 41 ms", onsetLine());
+    }
+
+    @Test
+    public void aVoiceAlreadyCutIsLoudFromItsFirstPiece() {
+        AudioStats.configure("SpeechAudioOutput", 16000, 1, 16, 15);
+        AudioStats.onStart("SpeechAudioOutput");
+        now_ += 38;
+        AudioStats.onPacket("SpeechAudioOutput", voice(0, 11627, 1000), false);
+        assertEquals("out-on speech: new quiet 0 ms first -9 dB wait 38 ms", onsetLine());
+    }
+
+    @Test
+    public void theSilenceMayRunOverSeveralPackets() {
+        AudioStats.configure("SpeechAudioOutput", 16000, 1, 16, 15);
+        AudioStats.onStart("SpeechAudioOutput");
+        now_ += 20;
+        // 1000 samples a packet (62.5 ms), as the box sends them: 2.5 packets of silence.
+        AudioStats.onPacket("SpeechAudioOutput", voice(1000, 0, 0), false);
+        assertEquals("", onsetLine());
+        now_ += 62;
+        AudioStats.onPacket("SpeechAudioOutput", voice(1000, 0, 0), false);
+        now_ += 62;
+        AudioStats.onPacket("SpeechAudioOutput", voice(500, 3000, 500), false);
+        // 2500 samples = 156 ms: fifteen whole quiet pieces, the sixteenth has the sound.
+        assertEquals("out-on speech: new quiet 150 ms first -inf dB wait 20 ms", onsetLine());
+    }
+
+    @Test
+    public void aSoundThatStaysSilentIsNotedToo() {
+        AudioStats.configure("SystemAudioOutput", 16000, 1, 16, 15);
+        AudioStats.onStart("SystemAudioOutput");
+        for (int i = 0; i < 8; i++) {
+            now_ += 62;
+            AudioStats.onPacket("SystemAudioOutput", voice(1000, 0, 0), false);
+        }
+        assertEquals("out-on system: new quiet 500+ ms first -inf dB wait 62 ms", onsetLine());
+    }
+
+    @Test
+    public void aSoundOnAHeldTrackSaysSoAndTheLastThreeAreKept() {
+        AudioStats.configure("SpeechAudioOutput", 16000, 1, 16, 15);
+        for (int i = 1; i <= 4; i++) {
+            AudioStats.onStart("SpeechAudioOutput");
+            if (i > 1) {
+                AudioStats.onResumed("SpeechAudioOutput");
+            }
+            now_ += 10 * i;
+            AudioStats.onPacket("SpeechAudioOutput", voice(160 * i, 5000, 400), false);
+            AudioStats.onStop("SpeechAudioOutput");
+        }
+        assertEquals("out-on speech: held quiet 40 ms first -inf dB wait 40 ms"
+                + " | held quiet 30 ms first -inf dB wait 30 ms"
+                + " | held quiet 20 ms first -inf dB wait 20 ms", onsetLine());
+    }
+
+    @Test
+    public void quietNoiseBelowTheThresholdIsNotTheVoice() {
+        AudioStats.configure("SpeechAudioOutput", 16000, 1, 16, 15);
+        AudioStats.onStart("SpeechAudioOutput");
+        now_ += 5;
+        // 100 ms of hiss at -60 dB, then speech.
+        final byte[] hiss = voice(0, 33, 1600);
+        final byte[] speech = voice(0, 8000, 400);
+        final byte[] both = new byte[hiss.length + speech.length];
+        System.arraycopy(hiss, 0, both, 0, hiss.length);
+        System.arraycopy(speech, 0, both, hiss.length, speech.length);
+        AudioStats.onPacket("SpeechAudioOutput", both, false);
+        assertEquals("out-on speech: new quiet 100 ms first -60 dB wait 5 ms", onsetLine());
+    }
+
+    @Test
+    public void theMusicHasNoOnsetLineAndStereoIsMeasuredByFrames() {
+        AudioStats.configure("MediaAudioOutput", 48000, 2, 16, 11);
+        AudioStats.onStart("MediaAudioOutput");
+        AudioStats.onPacket("MediaAudioOutput", pcm(9000, 4800), false);
+        assertEquals("", onsetLine());
+
+        // A stereo voice channel: 480 frames (960 samples) are 10 ms.
+        AudioStats.configure("SpeechAudioOutput", 48000, 2, 16, 15);
+        AudioStats.onStart("SpeechAudioOutput");
+        final byte[] data = new byte[4 * 480 * 3];
+        // Sound on the right channel only, from the third 10 ms piece.
+        for (int frame = 960; frame < 1440; frame++) {
+            data[4 * frame + 2] = (byte) 4000;
+            data[4 * frame + 3] = (byte) (4000 >> 8);
+        }
+        AudioStats.onPacket("SpeechAudioOutput", data, false);
+        assertEquals("out-on speech: new quiet 20 ms first -inf dB wait 0 ms", onsetLine());
+    }
+
     @Test
     public void theVoiceRouteShows() {
         AudioStats.configure("SpeechAudioOutput", 16000, 1, 16, 15);
