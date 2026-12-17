@@ -106,6 +106,10 @@ public class VideoFragment extends BaseSettingsFragment {
         // export of the Honda's files. The decoder setup is fixed (Settings.Video).
         CheckBox statsOverlay = view.findViewById(R.id.videoStatsOverlay);
         initCheckBox(statsOverlay, settings.video, Settings.Video.VIDEO_STATS_OVERLAY, Settings.Video.VIDEO_STATS_OVERLAY_DEFAULT_VALUE);
+
+        // Read when the decoder starts: from the next Android Auto start.
+        CheckBox showAtOnce = view.findViewById(R.id.videoShowAtOnce);
+        initCheckBox(showAtOnce, settings.video, Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE, Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE_DEFAULT_VALUE);
         view.findViewById(R.id.systemExport).setOnClickListener(v -> startSystemExport());
 
         return view;

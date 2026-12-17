@@ -97,6 +97,7 @@
 	<string name="video_settings_experimental">Diagnostica e opzioni sperimentali del decoder</string>
 	<string name="video_settings_experimental_hint">Le statistiche sullo schermo valgono dal prossimo avvio di Android Auto.</string>
 	<string name="video_stats_overlay">Mostra le statistiche video sopra la proiezione</string>
+	<string name="video_decoder_show_at_once">Mostra ogni fotogramma appena decodificato, senza aspettare il successivo (prova; dal prossimo avvio di Android Auto)</string>
 	<string name="bench_starting">Banco prova: preparo la riproduzione…</string>
 	<string name="bench_session_active">Chiudi prima Android Auto (Esci dalla proiezione): il banco prova usa lo stesso decoder.</string>
 	<string name="bench_no_recording">Nessuna registrazione trovata. Accendi Video → “Registra il flusso video e le misure per fotogramma”, usa Android Auto per almeno 30 secondi, poi riprova.</string>

@@ -151,8 +151,10 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
     }
 
     private int decoderOptions() {
-        activePreset_ = PRESET;
-        return decoderOptions(settings_);
+        final int options = decoderOptions(settings_);
+        // "F+" with the test switch that shows each picture at once.
+        activePreset_ = (options & OMXVideoCodec.OPTION_NVIDIA_NO_DPB) != 0 ? PRESET + "+" : PRESET;
+        return options;
     }
 
     // The video preset the running decoder was started with, for the statistics.
