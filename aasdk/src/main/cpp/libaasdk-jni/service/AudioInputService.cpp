@@ -101,40 +101,63 @@ void AudioInputService::onAVChannelSetupRequest(const aasdk::proto::messages::AV
 void AudioInputService::onAVInputOpenRequest(const aasdk::proto::messages::AVInputOpenRequest& request)
 {
     if(Log::isVerbose() && Log::logProtocol()) Log_v("onAVInputOpenRequest: %s", request.Utf8DebugString().c_str());
-    if(Log::isDebug()) Log_d("input open request, open: %d, anc: %d, ec: %d, max unacked: ", request.open(), request.anc(), request.ec(), request.max_unacked());
+
+    // Opening the Honda's microphone takes a few tenths of a second, closing
+    // it a little less, and the phone used to get its answer only afterwards.
+    // The Carlinkit box seems to keep its voice waiting for that answer: on 17
+    // December, with a microphone that never answered, its voice channel
+    // stopped and came back exactly one second later each time. Asked for in
+    // the settings (a test, off by default), the answer leaves first and the
+    // work follows; an opening that then fails cannot be taken back, but the
+    // phone gets no sound either way.
+    const bool first = audioInput_->answersFirst();
+    if(Log::isInfo()) Log_i("input open request, open: %d, anc: %d, ec: %d, max unacked: %d%s", request.open(), request.anc(), request.ec(), request.max_unacked(), first ? ", answered first" : "");
 
     if(request.open())
     {
         auto startPromise = projection::IAudioInput::StartPromise::defer(strand_, "AudioInputService_audioInputOpen");
-        startPromise->then(std::bind(&AudioInputService::onAudioInputOpenSucceed, this->shared_from_this()),
-                           [this, self = this->shared_from_this()]() {
-                               Log_e("[AudioInputService] audio input open failed.");
-
-                               aasdk::proto::messages::AVInputOpenResponse response;
-                               response.set_session(session_);
-                               response.set_value(1);
-
-                               auto sendPromise = aasdk::channel::SendPromise::defer(strand_, "AudioInputService_avInputOpenResponse2");
-                               sendPromise->then([]() {}, std::bind(&AudioInputService::onChannelError, this->shared_from_this(), std::placeholders::_1));
-                               channel_->sendAVInputOpenResponse(response, std::move(sendPromise));
-                           });
+        if(first)
+        {
+            this->sendInputOpenResponse(0, "AudioInputService_avInputOpenResponse");
+            startPromise->then(std::bind(&AudioInputService::readAudioInput, this->shared_from_this()),
+                               []() {
+                                   Log_e("[AudioInputService] audio input open failed (the phone was already answered).");
+                               });
+        }
+        else
+        {
+            startPromise->then(std::bind(&AudioInputService::onAudioInputOpenSucceed, this->shared_from_this()),
+                               [this, self = this->shared_from_this()]() {
+                                   Log_e("[AudioInputService] audio input open failed.");
+                                   this->sendInputOpenResponse(1, "AudioInputService_avInputOpenResponse2");
+                               });
+        }
 
         audioInput_->start(std::move(startPromise));
+    }
+    else if(first)
+    {
+        this->sendInputOpenResponse(0, "AudioInputService_avInputOpenResponse");
+        audioInput_->stop();
     }
     else
     {
         audioInput_->stop();
-
-        aasdk::proto::messages::AVInputOpenResponse response;
-        response.set_session(session_);
-        response.set_value(0);
-
-        auto sendPromise = aasdk::channel::SendPromise::defer(strand_, "AudioInputService_avInputOpenResponse");
-        sendPromise->then([]() {}, std::bind(&AudioInputService::onChannelError, this->shared_from_this(), std::placeholders::_1));
-        channel_->sendAVInputOpenResponse(response, std::move(sendPromise));
+        this->sendInputOpenResponse(0, "AudioInputService_avInputOpenResponse");
     }
 
 //    channel_->receive(this->shared_from_this());
+}
+
+void AudioInputService::sendInputOpenResponse(int32_t value, const char* name)
+{
+    aasdk::proto::messages::AVInputOpenResponse response;
+    response.set_session(session_);
+    response.set_value(value);
+
+    auto sendPromise = aasdk::channel::SendPromise::defer(strand_, name);
+    sendPromise->then([]() {}, std::bind(&AudioInputService::onChannelError, this->shared_from_this(), std::placeholders::_1));
+    channel_->sendAVInputOpenResponse(response, std::move(sendPromise));
 }
 
 void AudioInputService::onAVMediaAckIndication(const aasdk::proto::messages::AVMediaAckIndication& indication)
@@ -158,13 +181,7 @@ void AudioInputService::onAudioInputOpenSucceed()
 {
     if(Log::isDebug()) Log_d("audio input open succeed");
 
-    aasdk::proto::messages::AVInputOpenResponse response;
-    response.set_session(session_);
-    response.set_value(0);
-
-    auto sendPromise = aasdk::channel::SendPromise::defer(strand_, "AudioInputService_avInputOpenResponse");
-    sendPromise->then([]() {}, std::bind(&AudioInputService::onChannelError, this->shared_from_this(), std::placeholders::_1));
-    channel_->sendAVInputOpenResponse(response, std::move(sendPromise));
+    this->sendInputOpenResponse(0, "AudioInputService_avInputOpenResponse");
 
     this->readAudioInput();
 }

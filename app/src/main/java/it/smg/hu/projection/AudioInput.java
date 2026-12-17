@@ -57,6 +57,8 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
      * closes what it opened.
      */
     private final AtomicInteger stops_ = new AtomicInteger();
+    /** What answersFirst() last told the native side, for the statistics. */
+    private volatile boolean answeredFirst_;
     private int pieceBytes_;
 
     public AudioInput(){
@@ -403,9 +405,30 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         }
     }
 
+    /**
+     * Whether the phone is answered before the microphone is opened or closed
+     * (Avanzate > Honda, a test): asked by the native side at each request.
+     */
+    @Keep
+    @Override
+    public boolean answersFirst() {
+        boolean first = false;
+        try {
+            first = settings_.audio.micAnswerFirst();
+        } catch (RuntimeException e) {
+            if (Log.isWarn()) Log.w(TAG, "answer-first setting not read", e);
+        }
+        answeredFirst_ = first;
+        return first;
+    }
+
     @Keep
     @Override
     public boolean start() {
+        // Unless it was answered first, Android Auto gets its answer when
+        // this returns: how long that took is logged and shown (MicStats), to
+        // see whether the phone keeps a voice waiting for it.
+        final long startedAt = SystemClock.uptimeMillis();
         if (audioRecord_ != null) {
             stop();
         }
@@ -479,17 +502,26 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
 
         // The Honda's voice mode (Avanzate > Honda, off by default) only now,
         // with the recording running, as the original app did. Switched on
-        // before it (9 to 17 December) the Honda's sound chip was changing
+        // before it (5 to 17 December) the Honda's sound chip was changing
         // mode while the recording started, the first reads brought nothing
         // and the start could hang for good. A recording that is already
         // running just loses a moment of sound.
         final HondaConnectManager hondaManager = hondaManager();
+        String voiceMode = "none";
         if (hondaManager != null) {
-            MicStats.onVoiceMode(hondaManager.startMicSessionAndWait(VOICE_MODE_WAIT_MS));
+            voiceMode = hondaManager.startMicSessionAndWait(VOICE_MODE_WAIT_MS);
+            MicStats.onVoiceMode(voiceMode);
             if (stops_.get() != stopsBefore) {
                 // Closed in the meantime: that stop came before the voice mode was on.
                 hondaManager.stopMicSession();
             }
+        }
+        final long took = SystemClock.uptimeMillis() - startedAt;
+        MicStats.onAnswer(answeredFirst_, took);
+        if (Log.isInfo()) {
+            Log.i(TAG, "start done in " + took + " ms"
+                    + (opened.describe().isEmpty() ? "" : " (" + opened.describe() + ")") + ", voice mode " + voiceMode
+                    + (answeredFirst_ ? ", answered first" : ""));
         }
         return true;
     }
@@ -498,6 +530,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
     @Override
     public void stop() {
         if (Log.isInfo()) Log.i(TAG, "stop -> isActive= " + isActive_);
+        final long stoppedAt = SystemClock.uptimeMillis();
 
         stops_.incrementAndGet();
         boolean wasActive = isActive_;
@@ -544,7 +577,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             }
         }
 
-        if (Log.isDebug()) Log.d(TAG, "stop done");
+        if (Log.isInfo()) Log.i(TAG, "stop done in " + (SystemClock.uptimeMillis() - stoppedAt) + " ms");
     }
 
 }

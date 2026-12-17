@@ -182,6 +182,7 @@
     <string name="mic_channel_left">Só o esquerdo</string>
     <string name="mic_channel_right">Só o direito</string>
     <string name="advanced_settings_mic_echo_cancel">Anti-eco nas chamadas: tira do microfone a voz de quem liga (teste)</string>
+    <string name="advanced_settings_mic_answer_first">Responder logo ao telefone quando pede o microfone, e abri-lo depois: as primeiras palavras da Siri podem deixar de ser cortadas (teste)</string>
     <string name="advanced_settings_enablehondaimid">Enable Honda iMid</string>
     <string name="advanced_settings_honda_keep_source">O Android Auto é a fonte de áudio quando está na tela: as teclas do volante vão para ele e o rádio fica em silêncio</string>
     <string name="advanced_settings_honda_return_to_projection">Voltar ao Android Auto após chamadas, câmera de ré e comandos de voz Honda</string>

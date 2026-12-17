@@ -20,6 +20,7 @@ namespace projection {
         bool isActive() override;
         void start(projection::IAudioInput::StartPromise::Pointer promise) override;
         void stop() override;
+        bool answersFirst() override;
         void read(projection::IAudioInput::ReadPromise::Pointer promise) override;
         uint32_t getSampleSize() override;
         uint32_t getChannelCount() override;
@@ -31,6 +32,7 @@ namespace projection {
     private:
         jmethodID startMethodId_;
         jmethodID stopMethodId_;
+        jmethodID answersFirstMethodId_;
         jmethodID readMethodId_;
         jmethodID openMethodId_;
         jmethodID isActiveMethodId_;

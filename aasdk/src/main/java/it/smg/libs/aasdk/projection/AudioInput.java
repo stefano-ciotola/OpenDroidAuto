@@ -38,6 +38,15 @@ public abstract class AudioInput implements IAudioInput {
         return bufferSize_;
     }
 
+    /**
+     * Asked by the native side at each request to open or close the
+     * microphone: true to answer the phone first and do the work after.
+     */
+    @Keep
+    public boolean answersFirst() {
+        return false;
+    }
+
     @Override
     public void delete(){
         nativeDelete();

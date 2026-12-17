@@ -21,6 +21,9 @@ public:
     virtual void read(projection::IAudioInput::ReadPromise::Pointer promise) = 0;
     virtual void start(projection::IAudioInput::StartPromise::Pointer promise) = 0;
     virtual void stop() = 0;
+    // True when the phone is to be answered before the microphone is really
+    // opened or closed (AudioInputService), asked again at each request.
+    virtual bool answersFirst() = 0;
     virtual uint32_t getSampleSize() = 0;
     virtual uint32_t getChannelCount() = 0;
     virtual uint32_t getSampleRate() = 0;

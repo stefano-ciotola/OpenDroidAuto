@@ -121,7 +121,10 @@ void AudioService::onAVChannelSetupRequest(const aasdk::proto::messages::AVChann
 void AudioService::onAVChannelStartIndication(const aasdk::proto::messages::AVChannelStartIndication& indication)
 {
     if(Log::isVerbose() && Log::logProtocol()) Log_v("%s / onAVChannelStartIndication: %s", aasdk::messenger::channelIdToString(channel_->getId()).c_str(), indication.Utf8DebugString().c_str());
-    if(Log::isDebug()) Log_d("%s / start indication, session: %d", aasdk::messenger::channelIdToString(channel_->getId()).c_str(), indication.session());
+    // At info level, like the stop below: with the focus requests and the
+    // microphone's openings they give the order in which the phone asks for
+    // things around a voice, which the Java side's "Start" does not name.
+    if(Log::isInfo()) Log_i("%s / start indication, session: %d", aasdk::messenger::channelIdToString(channel_->getId()).c_str(), indication.session());
 
     session_ = indication.session();
     audioOutput_->start();
@@ -131,7 +134,7 @@ void AudioService::onAVChannelStartIndication(const aasdk::proto::messages::AVCh
 void AudioService::onAVChannelStopIndication(const aasdk::proto::messages::AVChannelStopIndication& indication)
 {
     if(Log::isVerbose() && Log::logProtocol()) Log_v("%s / onAVChannelStopIndication: %s", aasdk::messenger::channelIdToString(channel_->getId()).c_str(), indication.Utf8DebugString().c_str());
-    if(Log::isDebug()) Log_d("%s / stop indication, session: %d", aasdk::messenger::channelIdToString(channel_->getId()).c_str(), session_);
+    if(Log::isInfo()) Log_i("%s / stop indication, session: %d", aasdk::messenger::channelIdToString(channel_->getId()).c_str(), session_);
 
     session_ = -1;
     audioOutput_->suspend();

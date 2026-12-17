@@ -50,6 +50,8 @@ public final class MicStats {
     /** " rec 48000 Hz" when the microphone is recorded faster than it is sent (AudioInput). */
     private static String capture_ = "";
     private static String voiceMode_ = "";
+    /** " | answer after 230 ms" or " | answer first, open 230 ms": the last opening (onAnswer). */
+    private static String answer_ = "";
     private static boolean open_;
     private static long openedAtMs_;
     private static int sessions_;
@@ -113,6 +115,18 @@ public final class MicStats {
             if (!voiceMode_.equals("off") && !voiceMode_.endsWith(" ok")) {
                 addEvent("vr " + voiceMode_ + " " + time(clock_.nowMs()));
             }
+        }
+    }
+
+    /**
+     * How long the last opening took, and whether the phone had its answer
+     * before it (Avanzate > Honda) or only after: a voice the phone holds
+     * back for that answer loses as much of its beginning.
+     */
+    public static void onAnswer(boolean first, long openMs) {
+        synchronized (lock_) {
+            answer_ = first ? " | answer first, open " + Math.max(0, openMs) + " ms"
+                    : " | answer after " + Math.max(0, openMs) + " ms";
         }
     }
 
@@ -429,6 +443,7 @@ public final class MicStats {
             if (!voiceMode_.isEmpty()) {
                 text.append(" | vr ").append(voiceMode_);
             }
+            text.append(answer_);
             if (open_ && (!alsa_.isEmpty() || leftRms_ >= 0)) {
                 text.append("\nmic-hw ");
                 if (!alsa_.isEmpty()) {
@@ -501,6 +516,7 @@ public final class MicStats {
         synchronized (lock_) {
             config_ = "";
             voiceMode_ = "";
+            answer_ = "";
             open_ = false;
             openedAtMs_ = 0;
             sessions_ = 0;

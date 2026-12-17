@@ -978,13 +978,13 @@ public class HondaConnectManager {
     }
 
     /**
-     * startMicSession, waited for up to timeoutMs: the Honda's voice mode has
-     * to be on before the microphone starts recording. Its microphone goes
-     * through the head unit's echo canceller (an AK7736 DSP, EcNcService),
-     * which the Honda's own voice commands switch on (startVR) before they
-     * listen; started after the recording, as before, it came too late for it.
-     * Returns what happened, for the Mic statistics: "off", "ecnc ok",
-     * "bt failed ret 3", "timeout", ...
+     * startMicSession, waited for up to timeoutMs, so the Mic statistics can
+     * say what happened: "off", "ecnc ok", "bt failed ret 3", "timeout", ...
+     * The Honda's microphone goes through the head unit's echo canceller (an
+     * AK7736 DSP, EcNcService), which its own voice commands switch on
+     * (startVR). AudioInput calls this with the recording already running:
+     * while the chip changes mode the capture brings nothing, and a recording
+     * that starts in that moment can hang in the Honda's sound server.
      */
     public String startMicSessionAndWait(long timeoutMs) {
         if (!settings_.advanced.hondaMicVrEnabled()) {

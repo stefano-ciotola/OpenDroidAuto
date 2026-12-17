@@ -82,6 +82,10 @@ public class AdvancedFragment extends BaseSettingsFragment {
         CheckBox micEchoCancel = view.findViewById(R.id.mic_echo_cancel);
         initCheckBox(micEchoCancel, settings.audio, Settings.Audio.MIC_ECHO_CANCEL, Settings.Audio.MIC_ECHO_CANCEL_DEFAULT_VALUE);
 
+        // Read at each request to open or close the microphone.
+        CheckBox micAnswerFirst = view.findViewById(R.id.mic_answer_first);
+        initCheckBox(micAnswerFirst, settings.audio, Settings.Audio.MIC_ANSWER_FIRST, Settings.Audio.MIC_ANSWER_FIRST_DEFAULT_VALUE);
+
         // Read at each sound: a change counts from the next one, no restart needed.
         Spinner voiceLeadIn = view.findViewById(R.id.voice_lead_in);
         initSpinner(voiceLeadIn, R.array.voice_lead_in_labels, R.array.voice_lead_in_values, settings.audio, Settings.Audio.VOICE_LEAD_IN, Settings.Audio.VOICE_LEAD_IN_DEFAULT_VALUE);

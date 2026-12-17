@@ -28,6 +28,7 @@ public:
 private:
     using std::enable_shared_from_this<AudioInputService>::shared_from_this;
     void onAudioInputOpenSucceed();
+    void sendInputOpenResponse(int32_t value, const char* name);
     void onAudioInputDataReady(aasdk::common::Data data);
     void readAudioInput();
 

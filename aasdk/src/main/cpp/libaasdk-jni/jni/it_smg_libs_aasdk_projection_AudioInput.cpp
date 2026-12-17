@@ -20,6 +20,7 @@ void JAudioInput::initJavaMethods() {
     jclass cls = env->GetObjectClass(androidClass_);
 
     stopMethodId_ = env->GetMethodID(cls, "stop", "()V");
+    answersFirstMethodId_ = env->GetMethodID(cls, "answersFirst", "()Z");
     readMethodId_ = env->GetMethodID(cls, "read", "(Ljava/nio/ByteBuffer;)I");
     openMethodId_ = env->GetMethodID(cls, "open", "()Z");
     isActiveMethodId_ = env->GetMethodID(cls, "isActive", "()Z" );
@@ -56,6 +57,17 @@ void JAudioInput::start(projection::IAudioInput::StartPromise::Pointer promise) 
 void JAudioInput::stop() {
     JNIEnv* env = getJniEnv();
     env->CallVoidMethod(androidClass_, stopMethodId_);
+}
+
+bool JAudioInput::answersFirst() {
+    JNIEnv* env = getJniEnv();
+    jboolean ret = env->CallBooleanMethod(androidClass_, answersFirstMethodId_);
+    if (env->ExceptionCheck()) {
+        // Left pending, it would break every later call into Java on this thread.
+        env->ExceptionClear();
+        return false;
+    }
+    return ret == JNI_TRUE;
 }
 
 bool JAudioInput::isActive() {

@@ -586,6 +586,18 @@ public class Settings {
             return SP.getInt(MIC_CHANNEL, MIC_CHANNEL_DEFAULT_VALUE);
         }
 
+        // Answer the phone's requests to open and close the microphone at
+        // once, and open or close it afterwards (AudioInputService). A test,
+        // off by default: the Carlinkit box seems to hold its voice back
+        // until that answer arrives, which would cut the first words of what
+        // Siri says as the microphone opens. Read at each request.
+        public final static String MIC_ANSWER_FIRST = "mic_answer_first";
+        public final static boolean MIC_ANSWER_FIRST_DEFAULT_VALUE = false;
+
+        public boolean micAnswerFirst() {
+            return SP.getBoolean(MIC_ANSWER_FIRST, MIC_ANSWER_FIRST_DEFAULT_VALUE);
+        }
+
         // The echo canceller for calls (EchoCanceller): takes what JazzPlay
         // plays out of the microphone before it goes to the phone. A test,
         // off by default: tried on made-up signals, not yet in the car.

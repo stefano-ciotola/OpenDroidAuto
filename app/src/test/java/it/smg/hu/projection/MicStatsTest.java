@@ -158,6 +158,23 @@ public class MicStatsTest {
     }
 
     @Test
+    public void theLineSaysHowLongTheOpeningTookAndWhenThePhoneWasAnswered() {
+        MicStats.configure(6, 16000, 1, 16);
+        assertFalse(MicStats.report().contains("answer"));
+
+        MicStats.onOpened();
+        MicStats.onAnswer(false, 230);
+        assertTrue(MicStats.report(), MicStats.report().contains(" | answer after 230 ms"));
+
+        MicStats.onClosed();
+        MicStats.onOpened();
+        MicStats.onAnswer(true, 180);
+        final String report = MicStats.report();
+        assertTrue(report, report.contains(" | answer first, open 180 ms"));
+        assertFalse(report, report.contains("answer after"));
+    }
+
+    @Test
     public void aMicrophoneStuckInTheHeadUnitIsSaidUntilItOpensAgain() {
         MicStats.onOpenFailed("STUCK in the Honda's sound server", true);
         assertEquals("mic BLOCKED", MicStats.summary());
