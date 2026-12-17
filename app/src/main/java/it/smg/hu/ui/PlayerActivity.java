@@ -72,6 +72,8 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
     private static final String STATS_VIDEO = "video";
     private static final String STATS_HONDA = "honda";
     private static final String STATS_MIC = "mic";
+    /** The guided tests (TestOverlay), in place of a section's text. */
+    public static final String STATS_TEST = "test";
     private static final int[] STATS_GRAVITY = {
             Gravity.TOP | Gravity.LEFT, Gravity.TOP | Gravity.RIGHT,
             Gravity.BOTTOM | Gravity.RIGHT, Gravity.BOTTOM | Gravity.LEFT};
@@ -86,7 +88,10 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
     private TextView statsTabVideo_;
     private TextView statsTabHonda_;
     private TextView statsTabMic_;
+    private TextView statsTabTest_;
     private TextView statsSave_;
+    /** Null if its views could not be bound: the statistics go on without the tests. */
+    private TestOverlay testOverlay_;
     private String statsSection_ = STATS_VIDEO;
     private boolean statsExpanded_;
     private int statsCorner_;
@@ -163,11 +168,20 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
         statsTabVideo_ = findViewById(R.id.statsTabVideo);
         statsTabHonda_ = findViewById(R.id.statsTabHonda);
         statsTabMic_ = findViewById(R.id.statsTabMic);
+        statsTabTest_ = findViewById(R.id.statsTabTest);
         statsSave_ = findViewById(R.id.statsSave);
+        try {
+            testOverlay_ = new TestOverlay(this);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "guided tests not shown over the projection", e);
+            testOverlay_ = null;
+            statsTabTest_.setVisibility(View.GONE);
+        }
 
         final Settings.Video video = Settings.instance().video;
         final String section = video.statsSection();
-        statsSection_ = STATS_HONDA.equals(section) || STATS_MIC.equals(section) ? section : STATS_VIDEO;
+        statsSection_ = STATS_HONDA.equals(section) || STATS_MIC.equals(section)
+                || (STATS_TEST.equals(section) && testOverlay_ != null) ? section : STATS_VIDEO;
         statsExpanded_ = video.statsExpanded();
         statsCorner_ = Math.max(0, Math.min(STATS_GRAVITY.length - 1, video.statsCorner()));
 
@@ -187,6 +201,7 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
         bindStatsTab(statsTabVideo_, STATS_VIDEO);
         bindStatsTab(statsTabHonda_, STATS_HONDA);
         bindStatsTab(statsTabMic_, STATS_MIC);
+        bindStatsTab(statsTabTest_, STATS_TEST);
         statsSave_.setOnClickListener(v -> saveStats());
         placeStatsPanel();
         styleStatsTabs();
@@ -232,6 +247,7 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
         styleStatsTab(statsTabVideo_, STATS_VIDEO.equals(statsSection_));
         styleStatsTab(statsTabHonda_, STATS_HONDA.equals(statsSection_));
         styleStatsTab(statsTabMic_, STATS_MIC.equals(statsSection_));
+        styleStatsTab(statsTabTest_, STATS_TEST.equals(statsSection_));
         statsSave_.setBackgroundDrawable(rounded(0x3326C6DA, 10));
         statsSave_.setTextColor(0xFF80DEEA);
     }
@@ -261,10 +277,21 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
 
         if (!statsExpanded_) {
             statsCard_.setVisibility(View.GONE);
+            if (testOverlay_ != null) {
+                testOverlay_.show(false);
+            }
             return;
         }
-        statsView_.setText(STATS_HONDA.equals(statsSection_) ? lastHonda_
-                : STATS_MIC.equals(statsSection_) ? lastMic_ : lastVideo_);
+        // The guided tests take the place of the text while their tab is open.
+        final boolean tests = STATS_TEST.equals(statsSection_) && testOverlay_ != null;
+        if (testOverlay_ != null) {
+            testOverlay_.show(tests);
+        }
+        statsView_.setVisibility(tests ? View.GONE : View.VISIBLE);
+        if (!tests) {
+            statsView_.setText(STATS_HONDA.equals(statsSection_) ? lastHonda_
+                    : STATS_MIC.equals(statsSection_) ? lastMic_ : lastVideo_);
+        }
         statsCard_.setVisibility(View.VISIBLE);
     }
 
@@ -517,6 +544,9 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
     protected void onDestroy() {
         super.onDestroy();
         if (Log.isDebug()) Log.d(TAG, "onDestroy");
+        if (testOverlay_ != null) {
+            testOverlay_.release();
+        }
     }
 
     private void initReceivers(){

@@ -381,6 +381,9 @@ public class AudioCodec implements IAudioCodec, Runnable {
         }
 
         if (Log.isInfo()) Log.i(TAG, "initialized");
+        // The stream it really opened on (the fallback, if the first refused):
+        // the beep test waits for the voice's channel to be free (StreamUse).
+        final int openStream = audioTrack.getStreamType();
 
         final int frameBytes = Math.max(1, channelConfig_ * Math.max(1, sampleSize_ / 8));
         // While the microphone is open with the echo canceller on, it is told
@@ -394,6 +397,8 @@ public class AudioCodec implements IAudioCodec, Runnable {
         float gain = 1f;
         long gainAt = SystemClock.uptimeMillis();
         try {
+            // Counted here, so the finally below always takes it back.
+            StreamUse.app().opened(openStream);
             if (Log.isInfo()) Log.i(TAG, "starting audiotrack");
             if (followsDucking_) {
                 // A voice already speaking: start low, not with a jump.
@@ -495,7 +500,11 @@ public class AudioCodec implements IAudioCodec, Runnable {
             } catch (IllegalStateException e) {
                 Log.e(TAG, "error stopping audiotrack", e);
             }
-            audioTrack.release();
+            try {
+                audioTrack.release();
+            } finally {
+                StreamUse.app().closed(openStream, SystemClock.uptimeMillis());
+            }
             if (Log.isInfo()) Log.i(TAG, "audiotrack released");
         }
 

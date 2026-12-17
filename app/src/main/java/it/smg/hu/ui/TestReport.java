@@ -20,6 +20,7 @@ import it.smg.hu.projection.AudioStats;
 import it.smg.hu.projection.MicStats;
 import it.smg.hu.projection.OMXVideoOutput;
 import it.smg.hu.projection.VideoOutput;
+import it.smg.hu.projection.VoiceChannelTest;
 import it.smg.libs.common.Log;
 
 /**
@@ -54,11 +55,22 @@ public final class TestReport {
         }
     }
 
-    /** The profile and every step's answer, one per line. */
+    /**
+     * The profile, the silence before the voice, whether Android Auto last
+     * started with other switches than these (a profile set since, which
+     * counts from the next start), the last beeps, and every step's answer,
+     * one per line.
+     */
     public static String section() {
         try {
             final TestProfiles.Store store = store();
-            return store == null ? "-" : profileWord() + "\n" + TestGuide.summary(store, null);
+            if (store == null) {
+                return "-";
+            }
+            return profileWord() + " | silence " + Settings.instance().audio.voiceLeadInMs() + " ms"
+                    + (TestProfiles.restartNeeded(store) ? " | NOT STARTED WITH THESE SWITCHES" : "")
+                    + "\n" + VoiceChannelTest.lastRun()
+                    + "\n" + TestGuide.summary(store, null);
         } catch (RuntimeException e) {
             return "-";
         }

@@ -31,6 +31,8 @@ public final class TestGuide {
     static final String ANSWER = "test_answer_";
     static final String TIME = "test_time_";
     static final String WITH = "test_with_";
+    /** The silence before the voice when the answer was given, ms. */
+    static final String LEAD = "test_lead_";
     /** No profile matched when the answer was given. */
     static final int CUSTOM = -1;
 
@@ -64,6 +66,9 @@ public final class TestGuide {
         final List<Step> steps = new ArrayList<>();
         steps.add(new Step("mic", TestProfiles.BASE, PLAIN, "ok", "fail"));
         steps.add(new Step("call", TestProfiles.BASE, PLAIN, "ok", "fail"));
+        // With the same person still on the phone, and before the steps that
+        // need Android Auto started again: its switch counts at once.
+        steps.add(new Step("echo", TestProfiles.ECHO, PLAIN, "none", "echo", "bad"));
         steps.add(new Step("beep0", null, BEEP_PLAIN, "0", "1", "2", "3", "4"));
         steps.add(new Step("beep1", null, BEEP_LEAD, "0", "1", "2", "3", "4"));
         steps.add(new Step("siri0", TestProfiles.BASE, PLAIN, "whole", "cut"));
@@ -72,7 +77,6 @@ public final class TestGuide {
         steps.add(new Step("siriAB", TestProfiles.BOTH, PLAIN, "whole", "cut"));
         steps.add(new Step("nav", null, PLAIN, "whole", "cut"));
         steps.add(new Step("video", TestProfiles.VIDEO, PLAIN, "clean", "broken"));
-        steps.add(new Step("echo", TestProfiles.ECHO, PLAIN, "none", "echo", "bad"));
         STEPS = Collections.unmodifiableList(steps);
     }
 
@@ -84,14 +88,29 @@ public final class TestGuide {
         return STEPS;
     }
 
+    /** The step with this id, or null. */
+    public static Step step(String id) {
+        for (Step step : STEPS) {
+            if (step.id.equals(id)) {
+                return step;
+            }
+        }
+        return null;
+    }
+
     /** The answer given to a step, -1 for none yet. */
     public static int answer(TestProfiles.Store store, Step step) {
         final int answer = store.getInt(ANSWER + step.id, -1);
         return answer >= 0 && answer < step.answers() ? answer : -1;
     }
 
-    /** Keeps an answer, with the time (ms since 1970) and the profile active when it was given (null for none). */
-    public static void answer(TestProfiles.Store store, Step step, int answer, long nowMs, TestProfiles.Profile active) {
+    /**
+     * Keeps an answer, with the time (ms since 1970), the profile active when
+     * it was given (null for none) and the silence before the voice then:
+     * what was heard depends on all three.
+     */
+    public static void answer(TestProfiles.Store store, Step step, int answer, long nowMs,
+                              TestProfiles.Profile active, int leadInMs) {
         if (answer < 0 || answer >= step.answers()) {
             return;
         }
@@ -99,6 +118,12 @@ public final class TestGuide {
         store.putInt(TIME + step.id, (int) (nowMs / 60000L));
         final int with = TestProfiles.indexOf(active);
         store.putInt(WITH + step.id, with < 0 ? CUSTOM : with);
+        store.putInt(LEAD + step.id, leadInMs(step, leadInMs));
+    }
+
+    /** The silence a step is heard with: none for the plain beeps, the chosen one for the rest. */
+    public static int leadInMs(Step step, int chosenMs) {
+        return step.kind == BEEP_PLAIN ? 0 : Math.max(0, chosenMs);
     }
 
     /** Takes one answer back. */
@@ -130,9 +155,9 @@ public final class TestGuide {
     }
 
     /**
-     * The whole session, one step per line: "siriA=cut (answer, 19:52)", the
-     * profile the answer was given with and its time; "siriB=-" for a step
-     * not done.
+     * The whole session, one step per line: "siriA=cut (answer, 600 ms,
+     * 19:52)", the profile the answer was given with, the silence before the
+     * voice then and its time; "siriB=-" for a step not done.
      */
     public static String summary(TestProfiles.Store store, TimeZone zone) {
         final SimpleDateFormat clock = new SimpleDateFormat("HH:mm", Locale.US);
@@ -150,7 +175,8 @@ public final class TestGuide {
             final List<TestProfiles.Profile> profiles = TestProfiles.all();
             final String profile = with >= 0 && with < profiles.size() ? profiles.get(with).id : "custom";
             final long minutes = store.getInt(TIME + step.id, 0);
-            text.append(" (").append(profile).append(", ").append(clock.format(new Date(minutes * 60000L))).append(')');
+            text.append(" (").append(profile).append(", ").append(store.getInt(LEAD + step.id, 0)).append(" ms, ")
+                    .append(clock.format(new Date(minutes * 60000L))).append(')');
         }
         return text.toString();
     }

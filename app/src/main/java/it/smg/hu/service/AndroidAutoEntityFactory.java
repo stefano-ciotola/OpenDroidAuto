@@ -4,18 +4,34 @@ import android.content.Context;
 import android.view.SurfaceView;
 
 import it.smg.hu.config.Settings;
+import it.smg.hu.config.TestProfiles;
 import it.smg.hu.projection.DeviceFactory;
 import it.smg.hu.projection.InputDevice;
 import it.smg.libs.aasdk.service.AndroidAutoEntity;
 import it.smg.libs.aasdk.service.AndroidAutoEntityBuilder;
 import it.smg.libs.aasdk.tcp.TCPEndpoint;
 import it.smg.libs.aasdk.usb.LibUsbDevice;
+import it.smg.libs.common.Log;
 
 public class AndroidAutoEntityFactory {
 
     private static final String TAG = "AndroidAutoEntityFactory";
 
+    /**
+     * What the switches read only now are, for the guided tests: they tell
+     * when a profile set over the projection needs Android Auto started again
+     * (TestProfiles.restartNeeded).
+     */
+    private static void markSessionStart() {
+        try {
+            TestProfiles.sessionStarted(Settings.instance().testStore());
+        } catch (RuntimeException e) {
+            Log.e(TAG, "session values not marked", e);
+        }
+    }
+
     public static AndroidAutoEntity create(ODAService service, TCPEndpoint tcpEndpoint, SurfaceView surfaceView, InputDevice.OnKeyHolder keyHolder){
+        markSessionStart();
         AndroidAutoEntityBuilder builder = new AndroidAutoEntityBuilder(tcpEndpoint, service, Settings.instance().car);
 
         createServices(builder, service.getApplicationContext(), surfaceView, keyHolder);
@@ -24,6 +40,7 @@ public class AndroidAutoEntityFactory {
     }
 
     public static AndroidAutoEntity create(ODAService service, LibUsbDevice device, SurfaceView surfaceView, InputDevice.OnKeyHolder keyHolder){
+        markSessionStart();
         AndroidAutoEntityBuilder builder = new AndroidAutoEntityBuilder(device, service, Settings.instance().car);
 
         createServices(builder, service.getApplicationContext(), surfaceView, keyHolder);

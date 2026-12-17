@@ -71,4 +71,17 @@ public class VoiceChannelTestTest {
             assertTrue(peak(data, beep * 250, beep * 250 + 1) < 1500);
         }
     }
+
+    @Test
+    public void aRunSaysWhetherTheChannelWasClosedWhenItBegan() {
+        final java.util.TimeZone utc = java.util.TimeZone.getTimeZone("UTC");
+        // 19:52:05 UTC on 17 December 2026.
+        final long at = 1797537125000L;
+        assertEquals("beeps 19:52:05: silence 600 ms, channel closed (waited 0 ms)",
+                VoiceChannelTest.describe(at, 600, 0, utc));
+        assertEquals("beeps 19:52:05: silence 0 ms, channel closed (waited 1840 ms)",
+                VoiceChannelTest.describe(at, 0, 1840, utc));
+        assertEquals("beeps 19:52:05: silence 0 ms, channel still in use: not a measure",
+                VoiceChannelTest.describe(at, 0, -1, utc));
+    }
 }

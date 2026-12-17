@@ -26,9 +26,8 @@ import it.smg.hu.R;
 import it.smg.hu.config.Settings;
 import it.smg.hu.config.TestGuide;
 import it.smg.hu.config.TestProfiles;
-import it.smg.hu.manager.HondaConnectManager;
-import it.smg.hu.projection.VoiceChannelTest;
 import it.smg.hu.ui.TestReport;
+import it.smg.hu.ui.TestTexts;
 import it.smg.hu.ui.Ui;
 import it.smg.libs.common.Log;
 
@@ -184,12 +183,7 @@ public class TestFragment extends BaseSettingsFragment {
         if (profile == null) {
             return;
         }
-        // Before the switches change: "Uso normale" turns the log off.
-        if (Log.isInfo()) Log.i(TAG, "test profile " + profile.id);
-        restartPending_ = TestProfiles.apply(store_, profile);
-        Log.reload();
-        Log.setLogLevel(settings.advanced.logLevel());
-        Log.setLogProtocol(settings.advanced.logProtocol());
+        restartPending_ = TestTexts.applyProfile(settings, profile);
         binding_ = true;
         try {
             bindSwitches(root_);
@@ -225,7 +219,7 @@ public class TestFragment extends BaseSettingsFragment {
                 line = row(context);
                 profiles_.addView(line);
             }
-            final Button choice = button(context, getString(profileName(profile.id)), profile == active);
+            final Button choice = button(context, getString(TestTexts.profileName(profile.id)), profile == active);
             choice.setOnClickListener(v -> choose(profile));
             line.addView(choice);
         }
@@ -236,7 +230,7 @@ public class TestFragment extends BaseSettingsFragment {
             return;
         }
         final SpannableStringBuilder text = new SpannableStringBuilder(getString(R.string.test_profile_active,
-                getString(profileName(active.id)), getString(profileAbout(active.id))));
+                getString(TestTexts.profileName(active.id)), getString(TestTexts.profileAbout(active.id))));
         if (restartPending_) {
             text.append('\n');
             final int from = text.length();
@@ -268,13 +262,13 @@ public class TestFragment extends BaseSettingsFragment {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             cardParams.bottomMargin = dp(8);
 
-            card.addView(label(context, number + " \u00B7 " + getString(stepTitle(step.id)), 17, p.text, true, 0));
-            card.addView(label(context, getString(stepText(step.id)), 15, p.body, false, 4));
+            card.addView(label(context, number + " \u00B7 " + getString(TestTexts.stepTitle(step.id)), 17, p.text, true, 0));
+            card.addView(label(context, getString(TestTexts.stepText(step.id)), 15, p.body, false, 4));
 
             final LinearLayout actions = row(context);
             if (step.profile != null) {
                 final TestProfiles.Profile needed = TestProfiles.byId(step.profile);
-                final String name = getString(profileName(step.profile));
+                final String name = getString(TestTexts.profileName(step.profile));
                 if (needed != null && needed == active) {
                     final TextView on = label(context, getString(R.string.test_prepared, name), 15, p.accent, true, 0);
                     final LinearLayout.LayoutParams onParams = new LinearLayout.LayoutParams(
@@ -291,8 +285,8 @@ public class TestFragment extends BaseSettingsFragment {
             }
             if (step.kind != TestGuide.PLAIN) {
                 final Button beep = button(context, getString(R.string.test_beep), false);
-                beep.setOnClickListener(v -> playVoiceTest(
-                        step.kind == TestGuide.BEEP_LEAD ? settings.audio.voiceLeadInMs() : 0));
+                beep.setOnClickListener(v -> TestTexts.playBeeps(
+                        TestGuide.leadInMs(step, settings.audio.voiceLeadInMs()), null));
                 actions.addView(beep);
             }
             if (actions.getChildCount() > 0) {
@@ -303,7 +297,7 @@ public class TestFragment extends BaseSettingsFragment {
             final LinearLayout answers = row(context);
             for (int i = 0; i < step.answers(); i++) {
                 final int answer = i;
-                final Button choice = button(context, answerText(step, i), i == given);
+                final Button choice = button(context, TestTexts.answerText(context, step, i), i == given);
                 choice.setOnClickListener(v -> answer(step, answer));
                 answers.addView(choice);
             }
@@ -319,13 +313,15 @@ public class TestFragment extends BaseSettingsFragment {
     /** An answer tapped: kept with its time and profile, or taken back when it was the one already given. */
     private void answer(TestGuide.Step step, int answer) {
         final TestProfiles.Profile active = TestProfiles.active(store_);
+        final int leadInMs = Settings.instance().audio.voiceLeadInMs();
         if (TestGuide.answer(store_, step) == answer) {
             TestGuide.forget(store_, step);
         } else {
-            TestGuide.answer(store_, step, answer, System.currentTimeMillis(), active);
+            TestGuide.answer(store_, step, answer, System.currentTimeMillis(), active, leadInMs);
         }
         if (Log.isInfo()) {
-            Log.i(TAG, "test " + TestGuide.word(store_, step) + ", profile " + (active != null ? active.id : "custom"));
+            Log.i(TAG, "test " + TestGuide.word(store_, step) + ", profile " + (active != null ? active.id : "custom")
+                    + ", silence " + TestGuide.leadInMs(step, leadInMs) + " ms");
         }
         final Context context = getContext();
         if (context != null) {
@@ -399,91 +395,6 @@ public class TestFragment extends BaseSettingsFragment {
         button.setAllCaps(false);
         button.setBackgroundDrawable(Ui.quietButton(requireContext(), palette_, 10));
         button.setTextColor(palette_.text);
-    }
-
-    private static int profileName(String id) {
-        if (TestProfiles.ANSWER.equals(id)) return R.string.test_profile_answer;
-        if (TestProfiles.FOCUS.equals(id)) return R.string.test_profile_focus;
-        if (TestProfiles.BOTH.equals(id)) return R.string.test_profile_both;
-        if (TestProfiles.VIDEO.equals(id)) return R.string.test_profile_video;
-        if (TestProfiles.ECHO.equals(id)) return R.string.test_profile_echo;
-        if (TestProfiles.NORMAL.equals(id)) return R.string.test_profile_normal;
-        return R.string.test_profile_base;
-    }
-
-    private static int profileAbout(String id) {
-        if (TestProfiles.ANSWER.equals(id)) return R.string.test_profile_answer_about;
-        if (TestProfiles.FOCUS.equals(id)) return R.string.test_profile_focus_about;
-        if (TestProfiles.BOTH.equals(id)) return R.string.test_profile_both_about;
-        if (TestProfiles.VIDEO.equals(id)) return R.string.test_profile_video_about;
-        if (TestProfiles.ECHO.equals(id)) return R.string.test_profile_echo_about;
-        if (TestProfiles.NORMAL.equals(id)) return R.string.test_profile_normal_about;
-        return R.string.test_profile_base_about;
-    }
-
-    private static int stepTitle(String id) {
-        if ("call".equals(id)) return R.string.test_step_call;
-        if ("beep0".equals(id)) return R.string.test_step_beep0;
-        if ("beep1".equals(id)) return R.string.test_step_beep1;
-        if ("siri0".equals(id)) return R.string.test_step_siri0;
-        if ("siriA".equals(id)) return R.string.test_step_siri_a;
-        if ("siriB".equals(id)) return R.string.test_step_siri_b;
-        if ("siriAB".equals(id)) return R.string.test_step_siri_ab;
-        if ("nav".equals(id)) return R.string.test_step_nav;
-        if ("video".equals(id)) return R.string.test_step_video;
-        if ("echo".equals(id)) return R.string.test_step_echo;
-        return R.string.test_step_mic;
-    }
-
-    private static int stepText(String id) {
-        if ("call".equals(id)) return R.string.test_step_call_text;
-        if ("beep0".equals(id)) return R.string.test_step_beep0_text;
-        if ("beep1".equals(id)) return R.string.test_step_beep1_text;
-        if ("siri0".equals(id)) return R.string.test_step_siri0_text;
-        if ("siriA".equals(id)) return R.string.test_step_siri_a_text;
-        if ("siriB".equals(id)) return R.string.test_step_siri_b_text;
-        if ("siriAB".equals(id)) return R.string.test_step_siri_ab_text;
-        if ("nav".equals(id)) return R.string.test_step_nav_text;
-        if ("video".equals(id)) return R.string.test_step_video_text;
-        if ("echo".equals(id)) return R.string.test_step_echo_text;
-        return R.string.test_step_mic_text;
-    }
-
-    /** What an answer's button says: the count for the beeps, a word for the rest. */
-    private String answerText(TestGuide.Step step, int answer) {
-        if (step.kind != TestGuide.PLAIN) {
-            return Integer.toString(answer);
-        }
-        final String id = step.id;
-        final int text;
-        if ("mic".equals(id)) {
-            text = answer == 0 ? R.string.test_answer_understood : R.string.test_answer_not_understood;
-        } else if ("call".equals(id)) {
-            text = answer == 0 ? R.string.test_answer_heard : R.string.test_answer_not_heard;
-        } else if ("video".equals(id)) {
-            text = answer == 0 ? R.string.test_answer_clean : R.string.test_answer_broken;
-        } else if ("echo".equals(id)) {
-            text = answer == 0 ? R.string.test_answer_no_echo
-                    : answer == 1 ? R.string.test_answer_echo : R.string.test_answer_bad;
-        } else {
-            text = answer == 0 ? R.string.test_answer_whole : R.string.test_answer_cut;
-        }
-        return getString(text);
-    }
-
-    // The beeps that tell how much of a sound's beginning the Honda loses
-    // (VoiceChannelTest), on the stream the voice plays on.
-    private void playVoiceTest(int leadInMs) {
-        boolean hondaStreams = false;
-        try {
-            hondaStreams = Settings.instance().advanced.hondaIntegrationEnabled()
-                    && HondaConnectManager.instance() != null && HondaConnectManager.instance().usesHondaStreams();
-        } catch (RuntimeException e) {
-            // Not on a Honda: the ordinary stream.
-        }
-        if (Log.isInfo()) Log.i(TAG, "beeps with " + leadInMs + " ms of silence");
-        VoiceChannelTest.play(hondaStreams ? HondaConnectManager.AudioStreamType.ADA_INTERRUPT_NAVI
-                : android.media.AudioManager.STREAM_MUSIC, leadInMs);
     }
 
     // Copies the head unit's readable system files to the USB stick

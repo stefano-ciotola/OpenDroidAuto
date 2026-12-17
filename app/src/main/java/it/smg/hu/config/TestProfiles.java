@@ -195,6 +195,38 @@ public final class TestProfiles {
         return values;
     }
 
+    /**
+     * What the switches read only at the start of Android Auto were when it
+     * last started (one bit each, in the order of ENTRIES), -1 before the
+     * first start.
+     */
+    private static volatile int sessionValues_ = -1;
+
+    private static int sessionValues(Store store) {
+        int values = 0;
+        for (int i = 0; i < ENTRIES.length; i++) {
+            if (ENTRIES[i].session && read(store, ENTRIES[i]) != 0) {
+                values |= 1 << i;
+            }
+        }
+        return values;
+    }
+
+    /** Android Auto is starting: what its switches say now is what it runs with until it is closed. */
+    public static void sessionStarted(Store store) {
+        sessionValues_ = sessionValues(store);
+    }
+
+    /**
+     * True when a switch read only at the start of Android Auto has changed
+     * since it started: what is on the screen is not what the switches say,
+     * until it is started again. False before the first start.
+     */
+    public static boolean restartNeeded(Store store) {
+        final int started = sessionValues_;
+        return started >= 0 && started != sessionValues(store);
+    }
+
     /** Every profile, in the order they are shown. */
     public static List<Profile> all() {
         return ALL;

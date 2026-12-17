@@ -195,6 +195,63 @@ public class TestProfilesTest {
     }
 
     @Test
+    public void aProfileSetWhileAndroidAutoRunsNeedsANewStartOnlyForWhatIsReadThen() {
+        // Before the first start nothing is running with other values.
+        TestProfiles.apply(store_, profile(TestProfiles.BASE));
+        assertTrue(TestProfiles.apply(store_, profile(TestProfiles.FOCUS)));
+        TestProfiles.apply(store_, profile(TestProfiles.BASE));
+
+        TestProfiles.sessionStarted(store_);
+        assertFalse(TestProfiles.restartNeeded(store_));
+
+        // A: read each time the microphone opens.
+        TestProfiles.apply(store_, profile(TestProfiles.ANSWER));
+        assertFalse(TestProfiles.restartNeeded(store_));
+        // The echo canceller too.
+        TestProfiles.apply(store_, profile(TestProfiles.ECHO));
+        assertFalse(TestProfiles.restartNeeded(store_));
+
+        // B: the answer to the audio focus is read when Android Auto starts...
+        TestProfiles.apply(store_, profile(TestProfiles.FOCUS));
+        assertTrue(TestProfiles.restartNeeded(store_));
+        // ...and going back to what it started with needs nothing.
+        TestProfiles.apply(store_, profile(TestProfiles.BASE));
+        assertFalse(TestProfiles.restartNeeded(store_));
+
+        // Started again with B: A + B changes only what counts at once.
+        TestProfiles.apply(store_, profile(TestProfiles.FOCUS));
+        TestProfiles.sessionStarted(store_);
+        assertFalse(TestProfiles.restartNeeded(store_));
+        TestProfiles.apply(store_, profile(TestProfiles.BOTH));
+        assertFalse(TestProfiles.restartNeeded(store_));
+
+        // The decoder's switch is read at the start as well.
+        TestProfiles.apply(store_, profile(TestProfiles.VIDEO));
+        assertTrue(TestProfiles.restartNeeded(store_));
+        TestProfiles.sessionStarted(store_);
+        assertFalse(TestProfiles.restartNeeded(store_));
+    }
+
+    @Test
+    public void theStepsThatNeedANewStartComeLastAndTogether() {
+        // Done in order from Base, Android Auto is started again as few times as the tests allow.
+        TestProfiles.apply(store_, profile(TestProfiles.BASE));
+        TestProfiles.sessionStarted(store_);
+        int starts = 0;
+        for (TestGuide.Step step : TestGuide.steps()) {
+            if (step.profile == null) {
+                continue;
+            }
+            TestProfiles.apply(store_, profile(step.profile));
+            if (TestProfiles.restartNeeded(store_)) {
+                starts++;
+                TestProfiles.sessionStarted(store_);
+            }
+        }
+        assertEquals(2, starts);
+    }
+
+    @Test
     public void theGuidedStepsNameProfilesThatExistAndKeepTheirAnswers() {
         assertEquals(11, TestGuide.steps().size());
         for (TestGuide.Step step : TestGuide.steps()) {
@@ -208,32 +265,43 @@ public class TestProfilesTest {
         }
         assertEquals(0, TestGuide.answered(store_));
 
-        final TestGuide.Step siriA = TestGuide.steps().get(5);
-        assertEquals("siriA", siriA.id);
+        final TestGuide.Step siriA = TestGuide.step("siriA");
+        assertEquals(6, TestGuide.steps().indexOf(siriA));
         assertEquals(TestProfiles.ANSWER, siriA.profile);
+        assertNull(TestGuide.step("nothing"));
         // 19:52 UTC on 17 December 2026.
         final long at = 1797537120000L;
-        TestGuide.answer(store_, siriA, 1, at, profile(TestProfiles.ANSWER));
+        TestGuide.answer(store_, siriA, 1, at, profile(TestProfiles.ANSWER), 600);
         assertEquals(1, TestGuide.answer(store_, siriA));
         assertEquals("siriA=cut", TestGuide.word(store_, siriA));
         assertEquals(1, TestGuide.answered(store_));
 
-        final TestGuide.Step beeps = TestGuide.steps().get(2);
+        // The plain beeps have no silence before them, whatever is chosen for the voice.
+        final TestGuide.Step beeps = TestGuide.step("beep0");
         assertEquals(TestGuide.BEEP_PLAIN, beeps.kind);
         assertEquals(5, beeps.answers());
-        TestGuide.answer(store_, beeps, 2, at + 180000L, null);
+        TestGuide.answer(store_, beeps, 2, at + 180000L, null, 600);
+        final TestGuide.Step beepsAfter = TestGuide.step("beep1");
+        assertEquals(TestGuide.BEEP_LEAD, beepsAfter.kind);
+        TestGuide.answer(store_, beepsAfter, 4, at + 240000L, null, 900);
+        assertEquals(0, TestGuide.leadInMs(beeps, 600));
+        assertEquals(900, TestGuide.leadInMs(beepsAfter, 900));
+        assertEquals(0, TestGuide.leadInMs(siriA, -5));
 
         // An answer that does not exist is not kept.
-        TestGuide.answer(store_, siriA, 7, at, null);
+        TestGuide.answer(store_, siriA, 7, at, null, 0);
         assertEquals(1, TestGuide.answer(store_, siriA));
 
         final String summary = TestGuide.summary(store_, TimeZone.getTimeZone("UTC"));
         final String[] lines = summary.split("\n");
         assertEquals(11, lines.length);
         assertEquals("mic=-", lines[0]);
-        assertEquals("beep0=2 (custom, 19:55)", lines[2]);
-        assertEquals("siriA=cut (answer, 19:52)", lines[5]);
-        assertEquals("echo=-", lines[10]);
+        // The echo canceller's call follows the plain one, before the steps that need a new start.
+        assertEquals("echo=-", lines[2]);
+        assertEquals("beep0=2 (custom, 0 ms, 19:55)", lines[3]);
+        assertEquals("beep1=4 (custom, 900 ms, 19:56)", lines[4]);
+        assertEquals("siriA=cut (answer, 600 ms, 19:52)", lines[6]);
+        assertEquals("video=-", lines[10]);
 
         TestGuide.clear(store_);
         assertEquals(0, TestGuide.answered(store_));

@@ -56,6 +56,9 @@ public class ODAApplication extends MultiDexApplication {
                     Settings.instance().advanced.set(it.smg.hu.ui.SettingsActivity.LAST_SECTION,
                             it.smg.hu.ui.SettingsActivity.SECTION_TESTS);
                     Settings.instance().advanced.set(it.smg.hu.ui.SettingsActivity.LAST_SCROLL, 0);
+                    // And the statistics over the projection open on the guided tests.
+                    Settings.instance().video.statsSection(it.smg.hu.ui.PlayerActivity.STATS_TEST);
+                    Settings.instance().video.statsExpanded(true);
                 }
             }
         } catch (RuntimeException e) {
