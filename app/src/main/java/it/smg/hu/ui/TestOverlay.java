@@ -30,6 +30,9 @@ import it.smg.libs.common.Log;
  * switches say, so the answers give way to a note that says how to start it
  * again; the step is among the preferences and is here again afterwards.
  *
+ * The panel takes every touch that falls on it (activity_player.xml), not
+ * only those on its buttons: the card hides what CarPlay has underneath.
+ *
  * The same steps, answers and profiles as the Prove section of the settings:
  * both read and write the preferences, nothing is kept here but the views.
  *
@@ -55,6 +58,7 @@ final class TestOverlay {
     private static final int TEXT_CHOSEN = 0xFF00363D;
     private static final int TEXT_ON = 0xFF80DEEA;
     private static final int TEXT_OFF = 0x66FFFFFF;
+    private static final int TEXT_WAIT = 0xFFFFCC80;
 
     private final Activity activity_;
     private final View panel_;
@@ -93,7 +97,6 @@ final class TestOverlay {
 
         prev_.setText("<");
         next_.setText(">");
-        note_.setText(R.string.test_restart_now);
         prev_.setOnClickListener(v -> guarded(() -> move(-1)));
         next_.setOnClickListener(v -> guarded(() -> move(1)));
         set_.setOnClickListener(v -> guarded(this::setProfile));
@@ -201,8 +204,19 @@ final class TestOverlay {
             lead_.setVisibility(View.GONE);
         }
 
-        note_.setVisibility(restart ? View.VISIBLE : View.GONE);
         final int given = TestGuide.answer(store, step);
+        if (restart) {
+            note_.setText(R.string.test_restart_now);
+            note_.setTextColor(TEXT_WAIT);
+            note_.setVisibility(View.VISIBLE);
+        } else if (index == steps.size() - 1 && given >= 0) {
+            // The last step answered: what is left to do is to save and send.
+            note_.setText(activity_.getString(R.string.test_all_done, TestGuide.answered(store), steps.size()));
+            note_.setTextColor(TEXT_ON);
+            note_.setVisibility(View.VISIBLE);
+        } else {
+            note_.setVisibility(View.GONE);
+        }
         for (int i = 0; i < answers_.length; i++) {
             if (!restart && i < step.answers()) {
                 answers_[i].setText(TestTexts.answerText(activity_, step, i));

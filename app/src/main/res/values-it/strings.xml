@@ -313,6 +313,7 @@
 	<string name="test_beep_waiting">Attendo il canale…</string>
 	<string name="test_beep_playing">Bip in corso…</string>
 	<string name="test_restart_now">Ora chiudi Android Auto con il tasto Indietro dell\'autoradio e riavvialo: il profilo vale da quell\'avvio. Il passo e le risposte ti aspettano qui.</string>
+	<string name="test_all_done">Prove finite: %1$d risposte su %2$d. Tocca Salva qui sopra e mandami i file della chiavetta.</string>
 	<string name="test_save">Salva i risultati sulla chiavetta</string>
 	<string name="test_clear">Azzera le risposte</string>
 	<string name="test_step_mic">Microfono con Siri</string>

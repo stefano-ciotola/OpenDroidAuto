@@ -331,6 +331,7 @@
 	<string name="test_beep_waiting">Waiting for the channel…</string>
 	<string name="test_beep_playing">Beeping…</string>
 	<string name="test_restart_now">Now close Android Auto with the head unit\'s Back key and start it again: the profile counts from that start. The step and its answers wait for you here.</string>
+	<string name="test_all_done">Tests done: %1$d answers out of %2$d. Tap Save above and send me the files on the stick.</string>
 	<string name="test_save">Save the results on the stick</string>
 	<string name="test_clear">Clear the answers</string>
 	<string name="test_step_mic">Microphone with Siri</string>

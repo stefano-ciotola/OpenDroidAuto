@@ -28,8 +28,8 @@
          Tapped, it opens a card with the sections (Video, Honda, Audio), the
          guided tests (Prove) and Save;
          long-pressed, it moves to the next corner. Backgrounds are set in code
-         (rounded). Only the pill and the tabs take touches: the card and its
-         text let them through to the projection. -->
+         (rounded). Only the pill, the tabs and the guided tests take touches:
+         the card and its text let them through to the projection. -->
     <LinearLayout
         android:id="@+id/statsPanel"
         android:layout_width="wrap_content"
@@ -158,15 +158,20 @@
 
             <!-- The guided tests (TestOverlay), in place of the text when the
                  Prove tab is open: the step, what to do, the button that sets
-                 its profile, the beeps, and the answers. Only the buttons take
-                 touches; the texts let them through to the projection. -->
+                 its profile, the beeps, and the answers. Unlike the text of
+                 the other tabs, the whole panel takes the touches that fall
+                 on it: a finger that misses a button must not press whatever
+                 CarPlay has underneath, which the card hides. -->
             <LinearLayout
                 android:id="@+id/statsTest"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
+                android:clickable="true"
                 android:orientation="vertical"
+                android:paddingBottom="2dp"
                 android:paddingLeft="2dp"
+                android:soundEffectsEnabled="false"
                 android:visibility="gone">
 
                 <TextView
