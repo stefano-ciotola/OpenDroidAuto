@@ -103,13 +103,19 @@ void AudioInputService::onAVInputOpenRequest(const aasdk::proto::messages::AVInp
     if(Log::isVerbose() && Log::logProtocol()) Log_v("onAVInputOpenRequest: %s", request.Utf8DebugString().c_str());
 
     // Opening the Honda's microphone takes a few tenths of a second, closing
-    // it a little less, and the phone used to get its answer only afterwards.
-    // The Carlinkit box seems to keep its voice waiting for that answer: on 17
-    // December, with a microphone that never answered, its voice channel
-    // stopped and came back exactly one second later each time. Asked for in
-    // the settings (a test, off by default), the answer leaves first and the
-    // work follows; an opening that then fails cannot be taken back, but the
-    // phone gets no sound either way.
+    // it a little less, and the phone gets its answer only afterwards. The
+    // Carlinkit box may keep its voice waiting for that answer. On 17
+    // December, with a microphone that never answered (its opening had hung),
+    // the box's voice channel never started again sooner than a second after
+    // a stop (1.18, 1.19, 1.12 and 1.01 s), and twice it started, stopped at
+    // once and started again 1.00 s later; with a microphone that failed at
+    // once (answered after 70 ms) it started once and went on. Whether it
+    // waits for this answer, for the audio focus (AndroidAutoEntity) or for
+    // nothing of ours is not known: the sound it sent while the channel was
+    // open was all there in both cases. Asked for in the settings (a test,
+    // off by default), the answer leaves first and the work follows; an
+    // opening that then fails cannot be taken back, but the phone gets no
+    // sound either way.
     const bool first = audioInput_->answersFirst();
     if(Log::isInfo()) Log_i("input open request, open: %d, anc: %d, ec: %d, max unacked: %d%s", request.open(), request.anc(), request.ec(), request.max_unacked(), first ? ", answered first" : "");
 

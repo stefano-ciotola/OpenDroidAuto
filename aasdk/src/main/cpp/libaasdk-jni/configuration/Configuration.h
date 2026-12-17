@@ -29,6 +29,8 @@ public:
     void leftHandDrive(bool leftHandDrive);
     bool hideClock() const override;
     void hideClock(bool hideClock);
+    bool matchAudioFocus() const override;
+    void matchAudioFocus(bool matchAudioFocus);
 
 private:
     std::string huName_;
@@ -40,6 +42,7 @@ private:
     bool playMediaDuringVr_ = false;
     bool leftHandDrive_ = true;
     bool hideClock_ = false;
+    bool matchAudioFocus_ = false;
 };
 
 }

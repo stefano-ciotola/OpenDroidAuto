@@ -58,6 +58,8 @@
         <View style="@style/SettingsDivider" android:tag="divider" />
         <CheckBox android:id="@+id/mic_answer_first" style="@style/SettingsSwitch" android:text="@string/advanced_settings_mic_answer_first" />
         <View style="@style/SettingsDivider" android:tag="divider" />
+        <CheckBox android:id="@+id/match_audio_focus" style="@style/SettingsSwitch" android:text="@string/advanced_settings_match_audio_focus" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
         <LinearLayout style="@style/SettingsFieldRow">
             <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/voice_lead_in" android:text="@string/advanced_settings_voice_lead_in" />
             <Spinner android:id="@+id/voice_lead_in" style="@style/SettingsFieldValue" />

@@ -153,6 +153,19 @@ public class Settings {
             return get(CAR_SETTINGS_HIDE_CLOCK, CAR_SETTINGS_HIDE_CLOCK_DEFAULT_VALUE);
         }
 
+        // Answer the phone's audio focus requests as a factory head unit
+        // does: a moment's focus for a voice, not the focus for good that
+        // openauto always gives (AndroidAutoEntity.cpp). A test, off by
+        // default: the Carlinkit box may be waiting for that answer before
+        // each voice. Read when Android Auto starts.
+        public final static String CAR_SETTINGS_MATCH_AUDIO_FOCUS = "match_audio_focus";
+        public final static boolean CAR_SETTINGS_MATCH_AUDIO_FOCUS_DEFAULT_VALUE = false;
+
+        @Keep
+        public boolean matchAudioFocus() {
+            return get(CAR_SETTINGS_MATCH_AUDIO_FOCUS, CAR_SETTINGS_MATCH_AUDIO_FOCUS_DEFAULT_VALUE);
+        }
+
         public void hideClock(boolean value){
             set(CAR_SETTINGS_HIDE_CLOCK, value);
         }

@@ -76,4 +76,12 @@ void Configuration::hideClock(bool hideClock) {
     hideClock_ = hideClock;
 }
 
+bool Configuration::matchAudioFocus() const {
+    return matchAudioFocus_;
+}
+
+void Configuration::matchAudioFocus(bool matchAudioFocus) {
+    matchAudioFocus_ = matchAudioFocus;
+}
+
 }

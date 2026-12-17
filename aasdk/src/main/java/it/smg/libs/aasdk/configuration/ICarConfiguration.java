@@ -10,4 +10,5 @@ public interface ICarConfiguration {
     public boolean playMediaDuringVr();
     public boolean leftHandDrive();
     public boolean hideClock();
+    public boolean matchAudioFocus();
 }

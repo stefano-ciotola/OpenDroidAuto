@@ -180,6 +180,27 @@ void AndroidAutoEntity::onAudioFocusRequest(const aasdk::proto::messages::AudioF
             request.audio_focus_type() == aasdk::proto::enums::AudioFocusType::RELEASE ? aasdk::proto::enums::AudioFocusState::LOSS
                                                                                        : aasdk::proto::enums::AudioFocusState::GAIN;
 
+    // The answer above is openauto's: GAIN to whatever is asked. A factory
+    // head unit (and Headunit Revived) answers a request for a moment's
+    // focus with that same moment's focus: GAIN_TRANSIENT for a voice,
+    // GAIN_TRANSIENT_GUIDANCE_ONLY for a prompt over the music. Android Auto
+    // on a phone takes either; the Carlinkit box is not a phone, and on 17
+    // December its voice channel never came back sooner than one second
+    // after stopping, which looks like something waited for until it times
+    // out. A test, off by default (Avanzate > Honda), read when the session
+    // starts.
+    if(config_->matchAudioFocus())
+    {
+        if(request.audio_focus_type() == aasdk::proto::enums::AudioFocusType::GAIN_TRANSIENT)
+        {
+            audioFocusState = aasdk::proto::enums::AudioFocusState::GAIN_TRANSIENT;
+        }
+        else if(request.audio_focus_type() == aasdk::proto::enums::AudioFocusType::GAIN_NAVI)
+        {
+            audioFocusState = aasdk::proto::enums::AudioFocusState::GAIN_TRANSIENT_GUIDANCE_ONLY;
+        }
+    }
+
     // At info level: how long before a voice's first packet the phone asks
     // for the focus is how early its channel on the Honda could be opened
     // (the "onset" lines of AudioStats give the other end).

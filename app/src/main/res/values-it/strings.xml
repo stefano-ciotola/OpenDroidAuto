@@ -167,6 +167,7 @@
 	<string name="mic_channel_right">Solo destro</string>
 	<string name="advanced_settings_mic_echo_cancel">Antieco in chiamata: toglie dal microfono la voce di chi ti chiama (prova)</string>
 	<string name="advanced_settings_mic_answer_first">Rispondi subito al telefono quando chiede il microfono, e aprilo dopo: le prime parole di Siri potrebbero non essere più tagliate (prova)</string>
+	<string name="advanced_settings_match_audio_focus">Dai l\'audio al telefono come un\'autoradio di serie quando lo chiede per una voce: le prime parole di Siri e del navigatore potrebbero non essere più tagliate (prova; dal prossimo avvio di Android Auto)</string>
 	<string name="advanced_settings_enablehondaimid">Attiva l\'i-MID Honda</string>
 	<string name="advanced_settings_honda_keep_source">Android Auto è la sorgente audio quando è a schermo: i tasti al volante vanno a lui e la radio tace</string>
 	<string name="advanced_settings_honda_return_to_projection">Torna ad Android Auto dopo chiamate, retrocamera e comandi vocali Honda</string>
