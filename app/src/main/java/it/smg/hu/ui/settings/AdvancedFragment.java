@@ -75,6 +75,9 @@ public class AdvancedFragment extends BaseSettingsFragment {
         CheckBox micFastCapture = view.findViewById(R.id.mic_fast_capture);
         initCheckBox(micFastCapture, settings.audio, Settings.Audio.MIC_FAST_CAPTURE, Settings.Audio.MIC_FAST_CAPTURE_DEFAULT_VALUE);
 
+        Spinner micChannel = view.findViewById(R.id.mic_channel);
+        initSpinner(micChannel, R.array.mic_channel_labels, R.array.mic_channel_values, settings.audio, Settings.Audio.MIC_CHANNEL, Settings.Audio.MIC_CHANNEL_DEFAULT_VALUE);
+
         // Read at each sound: a change counts from the next one, no restart needed.
         Spinner voiceLeadIn = view.findViewById(R.id.voice_lead_in);
         initSpinner(voiceLeadIn, R.array.voice_lead_in_labels, R.array.voice_lead_in_values, settings.audio, Settings.Audio.VOICE_LEAD_IN, Settings.Audio.VOICE_LEAD_IN_DEFAULT_VALUE);

@@ -136,6 +136,20 @@
         <item>900</item>
     </integer-array>
 
+    <integer-array name="mic_channel_values">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+    </integer-array>
+
+    <string-array name="mic_channel_labels">
+        <item>@string/mic_channel_mono</item>
+        <item>@string/mic_channel_both</item>
+        <item>@string/mic_channel_left</item>
+        <item>@string/mic_channel_right</item>
+    </string-array>
+
     <integer-array name="mic_source_values">
         <item>0</item>
         <item>1</item>

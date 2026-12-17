@@ -1099,7 +1099,9 @@ public class HondaConnectManager {
                     if (ret == 0) {
                         micVrStarted_ = true;
                     }
-                } catch (Exception e) {
+                } catch (Throwable e) {
+                    // Throwable: an unbound native throws UnsatisfiedLinkError, an Error,
+                    // which would kill the ModeMgr executor's thread and the app with it.
                     Log.e(TAG, "startVR exception", e);
                     micVrRet_ = Integer.MIN_VALUE;
                     micVrStarted_ = false;
@@ -1164,8 +1166,9 @@ public class HondaConnectManager {
                             printToast("ecNcServiceIface_ driverClose ret= " + ret);
                         }
 
-                    } catch (Exception e) {
-                        Log.e(TAG, "startVR exception", e);
+                    } catch (Throwable e) {
+                        // As in startMicSession: an Error from the native must not escape.
+                        Log.e(TAG, "endVr exception", e);
                     }
                     micVrStarted_ = false;
                 }

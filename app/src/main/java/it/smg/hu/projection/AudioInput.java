@@ -35,6 +35,8 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
     private static final long BLOCK_WAIT_MS = 5;
     /** The rate the microphone is recorded at when "48 kHz" is on (Avanzate > Honda). */
     static final int FAST_CAPTURE_RATE = 48000;
+    /** When /proc/asound is read for what the kernel granted the capture (statistics). */
+    private static final long ALSA_READ_AFTER_MS = 500;
 
     private final Settings settings_;
     private final ReentrantReadWriteLock recordLock_ = new ReentrantReadWriteLock();
@@ -141,14 +143,24 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
      * The recording thread: reads the microphone in pieces of PIECE_MS and
      * queues them, never waiting for the sending.
      */
-    private void recordLoop(AudioRecord record, MicQueue queue, int factor) {
+    private void recordLoop(AudioRecord record, MicQueue queue, int factor, int channels, int pick) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
         final byte[] piece = new byte[pieceBytes_];
+        // Both channels recorded while Android Auto gets one: twice the bytes,
+        // then each one's level for the statistics and the one picked (MicChannels).
+        final int sendChannels = Math.max(1, channelConfig_);
+        final boolean toMono = channels == 2 && sendChannels == 1;
+        final int recordedBytes = toMono ? pieceBytes_ * 2 : pieceBytes_;
+        final byte[] recorded = toMono ? new byte[recordedBytes] : piece;
         // Recorded faster than it is sent: read factor times as much, then bring it down.
-        final byte[] captured = factor > 1 ? new byte[pieceBytes_ * factor] : piece;
-        final Decimator decimator = factor > 1 ? new Decimator(factor, Math.max(1, channelConfig_)) : null;
-        // The Honda's driver hands the microphone over in blocks (4096 bytes:
-        // 128 ms at 16 kHz mono): a read that had to wait marks one arriving.
+        final byte[] captured = factor > 1 ? new byte[recordedBytes * factor] : recorded;
+        final Decimator decimator = factor > 1 ? new Decimator(factor, channels) : null;
+        // What the kernel granted the capture, once it has settled.
+        final long alsaAt = SystemClock.uptimeMillis() + ALSA_READ_AFTER_MS;
+        boolean alsaRead = false;
+        // The Honda hands the microphone over one ALSA period at a time (its HAL
+        // asks 256 frames, 16 ms, at 16 kHz; what the kernel grants shows in the
+        // statistics, mic-hw): a read that had to wait marks one arriving.
         long lastBlockAt = 0;
         try {
             while (true) {
@@ -187,14 +199,19 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
                     }
                     lastBlockAt = now;
                 }
-                if (decimator != null) {
-                    final int length = decimator.process(captured, read, piece);
-                    if (length > 0) {
-                        queue.put(piece, length, now);
-                    }
-                } else {
-                    queue.put(piece, read, now);
+                if (!alsaRead && now >= alsaAt) {
+                    alsaRead = true;
+                    MicStats.onAlsa(MicChannels.openCaptures());
                 }
+                int length = decimator != null ? decimator.process(captured, read, recorded) : read;
+                if (length <= 0) {
+                    continue;
+                }
+                if (toMono) {
+                    MicStats.onStereo(recorded, length);
+                    length = MicChannels.toMono(recorded, length, pick, piece);
+                }
+                queue.put(piece, length, now);
             }
         } finally {
             queue.close();
@@ -217,8 +234,8 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
      * An AudioRecord at this rate, recording; null if the Honda refuses it
      * (openFailure_ says how), with nothing left open.
      */
-    private AudioRecord openRecord(int rate) {
-        final int minBuffer = AudioRecord.getMinBufferSize(rate, channels2num(channelConfig_), sampleSizeFromInt(sampleSize_));
+    private AudioRecord openRecord(int rate, int channels) {
+        final int minBuffer = AudioRecord.getMinBufferSize(rate, channels2num(channels), sampleSizeFromInt(sampleSize_));
         if (minBuffer <= 0) {
             openFailure_ = "min buffer " + minBuffer + " at " + rate;
             return null;
@@ -226,7 +243,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         final AudioRecord record;
         try {
             // Its own buffer is only a margin now: the recording thread empties it as it fills.
-            record = new AudioRecord(sourceType_, rate, channels2num(channelConfig_), sampleSizeFromInt(sampleSize_), minBuffer * 4);
+            record = new AudioRecord(sourceType_, rate, channels2num(channels), sampleSizeFromInt(sampleSize_), minBuffer * 4);
         } catch (IllegalArgumentException e) {
             Log.e(TAG, "Invalid AudioRecord configuration at " + rate + " Hz", e);
             openFailure_ = "config";
@@ -256,7 +273,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             release(record);
             return null;
         }
-        if (Log.isInfo()) Log.i(TAG, "recording at " + rate + " Hz, buffer " + (minBuffer * 4) + " B");
+        if (Log.isInfo()) Log.i(TAG, "recording at " + rate + " Hz, " + channels + " ch, buffer " + (minBuffer * 4) + " B");
         return record;
     }
 
@@ -292,14 +309,19 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         }
 
         // At 48 kHz when asked (Avanzate > Honda) and Android Auto's rate divides
-        // it: the Honda's blocks are a fixed 4096 bytes, so they come three
-        // times as often; the recording thread brings it back down (Decimator).
-        // Refused, it records at Android Auto's own rate, as before.
+        // it, a test: the capture hardware stays at 16 kHz (asound.conf), so it
+        // can only help if the kernel's minimum period is counted in frames; the
+        // statistics (hw, mic-hw) tell. The recording thread brings it back down
+        // (Decimator). Refused, it records at Android Auto's own rate, as before.
+        // Both channels when asked which one to send (Avanzate > Honda), or when
+        // Android Auto was told stereo; otherwise mono, ALSA averaging them.
+        final int pick = channelConfig_ == 2 ? MicChannels.BOTH : settings_.audio.micChannel();
+        final int channels = channelConfig_ == 2 || pick != MicChannels.MONO ? 2 : 1;
         final int fastFactor = fastCaptureFactor();
         AudioRecord record = null;
         int factor = 1;
         if (fastFactor > 1) {
-            record = openRecord(sampleRate_ * fastFactor);
+            record = openRecord(sampleRate_ * fastFactor, channels);
             if (record != null) {
                 factor = fastFactor;
             } else {
@@ -307,7 +329,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             }
         }
         if (record == null) {
-            record = openRecord(sampleRate_);
+            record = openRecord(sampleRate_, channels);
         }
         if (record == null) {
             MicStats.onOpenFailed(openFailure_);
@@ -332,7 +354,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         MicStats.onPieces(PIECE_MS);
         final AudioRecord started = record;
         final int captureFactor = factor;
-        final Thread recorder = new Thread(() -> recordLoop(started, queue, captureFactor), "ODA-Mic");
+        final Thread recorder = new Thread(() -> recordLoop(started, queue, captureFactor, channels, pick), "ODA-Mic");
         recorder.start();
         return true;
     }

@@ -174,6 +174,11 @@
     <string name="advanced_settings_usebtmicvr">Bluetooth Mic VR</string>
     <string name="advanced_settings_mic_source">Fonte do microfone</string>
     <string name="advanced_settings_mic_fast_capture">Microfone gravado a 48 kHz: a voz sai mais cedo nas chamadas e com a Siri (teste)</string>
+    <string name="advanced_settings_mic_channel">Canal do microfone (o Honda grava dois: teste qual traz menos eco)</string>
+    <string name="mic_channel_mono">Mono, como antes</string>
+    <string name="mic_channel_both">Os dois, em média</string>
+    <string name="mic_channel_left">Só o esquerdo</string>
+    <string name="mic_channel_right">Só o direito</string>
     <string name="advanced_settings_enablehondaimid">Enable Honda iMid</string>
     <string name="advanced_settings_honda_keep_source">O Android Auto é a fonte de áudio quando está na tela: as teclas do volante vão para ele e o rádio fica em silêncio</string>
     <string name="advanced_settings_honda_return_to_projection">Voltar ao Android Auto após chamadas, câmera de ré e comandos de voz Honda</string>

@@ -74,6 +74,15 @@ public final class MicStats {
     private static long droppedPieces_;
     /** How often the Honda hands over a block of the microphone, averaged. */
     private static double blockMs_ = -1;
+    /** What the kernel granted the capture (/proc/asound), read once per opening. */
+    private static String alsa_ = "";
+    /** Each channel's level when both are recorded (MicChannels), the last full window. */
+    private static double leftSum_;
+    private static double rightSum_;
+    private static long stereoFrames_;
+    private static long stereoWindowStartMs_;
+    private static double leftRms_ = -1;
+    private static double rightRms_ = -1;
 
     private static final ArrayDeque<String> events_ = new ArrayDeque<>();
 
@@ -220,6 +229,13 @@ public final class MicStats {
         synchronized (lock_) {
             pieceMs_ = pieceMs;
             blockMs_ = -1;
+            alsa_ = "";
+            leftSum_ = 0;
+            rightSum_ = 0;
+            stereoFrames_ = 0;
+            stereoWindowStartMs_ = 0;
+            leftRms_ = -1;
+            rightRms_ = -1;
             waitAvgMs_ = -1;
             waitMaxMs_ = 0;
             droppedPieces_ = 0;
@@ -256,6 +272,47 @@ public final class MicStats {
     public static void onFastCaptureRefused(String why) {
         synchronized (lock_) {
             addEvent("48k refused (" + why + ") " + time(clock_.nowMs()));
+        }
+    }
+
+    /** What the kernel granted the capture, e.g. "pcm1c 16000 Hz 2 ch, period 256 (16 ms), buffer 1024". */
+    public static void onAlsa(String text) {
+        synchronized (lock_) {
+            alsa_ = text != null ? text : "";
+        }
+    }
+
+    /** Both channels were recorded: each one's level, for the statistics (16-bit, little endian). */
+    public static void onStereo(byte[] stereo, int length) {
+        double left = 0;
+        double right = 0;
+        final int frames = length / 4;
+        for (int f = 0; f < frames; f++) {
+            final int at = 4 * f;
+            final int l = (short) ((stereo[at] & 0xff) | (stereo[at + 1] << 8));
+            final int r = (short) ((stereo[at + 2] & 0xff) | (stereo[at + 3] << 8));
+            left += (double) l * l;
+            right += (double) r * r;
+        }
+        synchronized (lock_) {
+            if (!open_) {
+                return;
+            }
+            final long now = clock_.nowMs();
+            if (stereoWindowStartMs_ == 0) {
+                stereoWindowStartMs_ = now;
+            }
+            leftSum_ += left;
+            rightSum_ += right;
+            stereoFrames_ += frames;
+            if (now - stereoWindowStartMs_ >= LEVEL_WINDOW_MS && stereoFrames_ > 0) {
+                leftRms_ = Math.sqrt(leftSum_ / stereoFrames_);
+                rightRms_ = Math.sqrt(rightSum_ / stereoFrames_);
+                leftSum_ = 0;
+                rightSum_ = 0;
+                stereoFrames_ = 0;
+                stereoWindowStartMs_ = now;
+            }
         }
     }
 
@@ -297,7 +354,8 @@ public final class MicStats {
      * ("delay": a piece's length plus its wait for the sending, what the voice
      * spends in JazzPlay; "lost": pieces dropped when the sending fell behind;
      * "hw": how often the Honda hands over a block of the microphone, a delay
-     * of its own before that)
+     * of its own before that; "mic-hw": the period the kernel granted and, with
+     * both channels recorded, each one's level)
      * "mic-evt open 22:03:10 | close 22:02:40 (8 s, peak -21 dB)" (newest first).
      */
     public static String report() {
@@ -333,6 +391,18 @@ public final class MicStats {
             text.append(" | ").append(config_).append(capture_);
             if (!voiceMode_.isEmpty()) {
                 text.append(" | vr ").append(voiceMode_);
+            }
+            if (open_ && (!alsa_.isEmpty() || leftRms_ >= 0)) {
+                text.append("\nmic-hw ");
+                if (!alsa_.isEmpty()) {
+                    text.append(alsa_);
+                }
+                if (leftRms_ >= 0) {
+                    if (!alsa_.isEmpty()) {
+                        text.append(" | ");
+                    }
+                    text.append("L ").append(decibels(leftRms_)).append(" R ").append(decibels(rightRms_)).append(" rms");
+                }
             }
             text.append("\nmic-evt ");
             if (events_.isEmpty()) {

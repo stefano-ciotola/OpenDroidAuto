@@ -554,14 +554,25 @@ public class Settings {
         public final static int VOICE_GAIN_DB_DEFAULT_VALUE = 0;
 
         // Record the microphone at 48 kHz and bring it down to Android Auto's
-        // rate in the app (AudioInput, Decimator): the Honda hands it over in
-        // fixed 4096-byte blocks, 128 ms at 16 kHz mono, about 43 ms at 48 kHz,
-        // and a word can leave only once its block came. A test: off by default.
+        // rate in the app (AudioInput, Decimator). A test, off by default: it
+        // helps only if the kernel's minimum capture period is counted in
+        // frames; the statistics (hw, mic-hw) show the real block.
         public final static String MIC_FAST_CAPTURE = "mic_fast_capture";
         public final static boolean MIC_FAST_CAPTURE_DEFAULT_VALUE = false;
 
         public boolean micFastCapture() {
             return SP.getBoolean(MIC_FAST_CAPTURE, MIC_FAST_CAPTURE_DEFAULT_VALUE);
+        }
+
+        // The Honda captures the microphone in two channels (hw:0,1, 16 kHz
+        // stereo); asked for mono, ALSA averages them. A test: record both,
+        // show each one's level in the statistics, and send their average or
+        // one of them (AudioInput.MIC_*). 0 = mono as before.
+        public final static String MIC_CHANNEL = "mic_channel";
+        public final static int MIC_CHANNEL_DEFAULT_VALUE = 0;
+
+        public int micChannel() {
+            return SP.getInt(MIC_CHANNEL, MIC_CHANNEL_DEFAULT_VALUE);
         }
 
         public int voiceGainDb() {

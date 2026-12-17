@@ -6,9 +6,10 @@ package it.smg.hu.projection;
  * {@code factor}. The filter keeps what was cut off at the end of the last
  * piece, so pieces join without a seam.
  *
- * Why record faster at all: the Honda's driver hands the microphone over in
- * blocks of a fixed 4096 bytes whatever the format, 128 ms at 16 kHz mono and
- * about 43 ms at 48 kHz mono, and a word can be sent only once its block came.
+ * Why record faster at all, a test (Avanzate > Honda): if the capture's
+ * minimum ALSA period is counted in frames, a higher rate makes the Honda hand
+ * the microphone over more often. Its hardware stays at 16 kHz (asound.conf),
+ * so the HAL's own request is no shorter; the statistics (mic-hw) tell.
  */
 final class Decimator {
 
