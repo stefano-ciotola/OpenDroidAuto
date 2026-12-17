@@ -69,6 +69,9 @@ public final class MicStats {
     private static int levelPeak_ = -1;
     private static double levelRms_ = -1;
     private static int sessionPeak_;
+    /** The session that ended last: its loudest sample and its length; -1 before any. */
+    private static int lastSessionPeak_ = -1;
+    private static long lastSessionMs_;
     private static long silentSinceMs_ = -1;
 
     /** The pieces the voice leaves in, and how long they wait for the sending (AudioInput, MicQueue). */
@@ -115,6 +118,13 @@ public final class MicStats {
             if (!voiceMode_.equals("off") && !voiceMode_.endsWith(" ok")) {
                 addEvent("vr " + voiceMode_ + " " + time(clock_.nowMs()));
             }
+        }
+    }
+
+    /** What the voice mode did at the last opening ("off", "ecnc ok"...); empty before any. */
+    public static String voiceMode() {
+        synchronized (lock_) {
+            return voiceMode_;
         }
     }
 
@@ -383,6 +393,42 @@ public final class MicStats {
         }
     }
 
+    /**
+     * The microphone's device was lost after it had opened (closed while
+     * suspended): taken until the head unit restarts, like a stuck opening.
+     */
+    public static void onDeviceLost(String why) {
+        synchronized (lock_) {
+            stuck_ = true;
+            addEvent("lost (" + why + ") " + time(clock_.nowMs()));
+        }
+    }
+
+    /**
+     * The loudest sample of the opening that ended last (0 to 32767), -1 if
+     * none has ended yet: what a test of the microphone goes by, whatever
+     * the phone made of it.
+     */
+    public static int lastSessionPeak() {
+        synchronized (lock_) {
+            return lastSessionPeak_;
+        }
+    }
+
+    /** How long that opening lasted, ms. */
+    public static long lastSessionMs() {
+        synchronized (lock_) {
+            return lastSessionMs_;
+        }
+    }
+
+    /** True while no recording can have the microphone until the head unit restarts. */
+    public static boolean blocked() {
+        synchronized (lock_) {
+            return stuck_ && !open_;
+        }
+    }
+
     /** The phone closed the microphone (or the session ended). */
     public static void onClosed() {
         synchronized (lock_) {
@@ -391,6 +437,8 @@ public final class MicStats {
             }
             final long now = clock_.nowMs();
             open_ = false;
+            lastSessionPeak_ = sessionPeak_;
+            lastSessionMs_ = now - openedAtMs_;
             addEvent("close " + time(now) + " (" + duration(now - openedAtMs_) + ", peak "
                     + decibels(sessionPeak_) + ")");
         }
@@ -532,6 +580,8 @@ public final class MicStats {
             levelPeak_ = -1;
             levelRms_ = -1;
             sessionPeak_ = 0;
+            lastSessionPeak_ = -1;
+            lastSessionMs_ = 0;
             silentSinceMs_ = -1;
             echo_ = "";
             events_.clear();

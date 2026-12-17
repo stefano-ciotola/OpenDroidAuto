@@ -12,8 +12,9 @@ import it.smg.hu.config.Settings;
 
 /**
  * Audio: the voice of Siri and of the navigator on the Honda (the silence
- * before it, its volume on the driver's speaker) and the microphone. The
- * tests on them (echo canceller, answers to the phone...) are in Prove.
+ * before it, its volume on the driver's speaker) and the microphone (the
+ * Honda's voice mode, its source, its gain). The tests on them (the
+ * microphone by itself, the echo canceller...) are in Prove.
  */
 public class AudioFragment extends BaseSettingsFragment {
 
@@ -42,6 +43,10 @@ public class AudioFragment extends BaseSettingsFragment {
         // Read at each opening of the microphone: a change counts from the next Siri or call.
         Spinner micSource = view.findViewById(R.id.mic_source);
         initSpinner(micSource, R.array.mic_source_labels, R.array.mic_source_values, settings.audio, Settings.Audio.MIC_SOURCE, Settings.Audio.MIC_SOURCE_DEFAULT_VALUE);
+
+        // The same value the microphone test in Prove goes round; read at each opening too.
+        Spinner micGain = view.findViewById(R.id.mic_gain);
+        initSpinner(micGain, R.array.mic_gain_labels, R.array.mic_gain_values, settings.audio, Settings.Audio.MIC_GAIN_DB, Settings.Audio.MIC_GAIN_DB_DEFAULT_VALUE);
 
         return view;
     }

@@ -260,4 +260,19 @@
         <!--<item>MODEMGR KEY CALLBACK</item>-->
     </string-array>
 
+    <!-- The microphone's gain (MicGain), dB. -->
+    <integer-array name="mic_gain_values">
+        <item>0</item>
+        <item>6</item>
+        <item>12</item>
+        <item>18</item>
+        <item>24</item>
+    </integer-array>
+    <string-array name="mic_gain_labels" translatable="false">
+        <item>0 dB</item>
+        <item>+6 dB</item>
+        <item>+12 dB</item>
+        <item>+18 dB</item>
+        <item>+24 dB</item>
+    </string-array>
 </resources>

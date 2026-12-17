@@ -35,5 +35,12 @@
             <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/mic_source" android:text="@string/advanced_settings_mic_source" />
             <Spinner android:id="@+id/mic_source" style="@style/SettingsFieldValue" />
         </LinearLayout>
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/mic_gain" android:text="@string/advanced_settings_mic_gain" />
+            <Spinner android:id="@+id/mic_gain" style="@style/SettingsFieldValue" />
+        </LinearLayout>
+        <TextView style="@style/SettingsHint" android:tag="hint" android:paddingTop="0dp" android:paddingBottom="12dp"
+            android:text="@string/audio_mic_gain_hint" />
     </LinearLayout>
 </LinearLayout>

@@ -278,16 +278,19 @@ public class Settings {
         // Off by default too: the session starts from the app's home screen.
         public final static String VIDEO_SHOW_START_POPUP = "video_show_start_popup";
         public final static String VIDEO_STATS_OVERLAY = "video_stats_overlay";
-        // A test (Video, diagnostics): tells the Nvidia decoder to hand out each
-        // picture as soon as it is decoded (its "no DPB" switch) on top of the
-        // fixed setup. Without it the decoder keeps a picture until the next
-        // one arrives - "dec" in the statistics equals the time between
-        // frames, 33 ms in motion and 200 ms on a still screen. The switch had
-        // been tried alone on 8 December (preset G) with no gain, because
-        // there the picture then waited in Android's own callback; the fixed
-        // setup removed that wait (early release) but had not kept the switch.
+        // Tells the Nvidia decoder to hand out each picture as soon as it is
+        // decoded (its "no DPB" switch) on top of the fixed setup. Without it
+        // the decoder keeps a picture until the next one arrives - "dec" in
+        // the statistics equals the time between frames, 33 ms in motion and
+        // 200 ms on a still screen. The switch had been tried alone on 8
+        // December (preset G) with no gain, because there the picture then
+        // waited in Android's own callback; the fixed setup removed that wait
+        // (early release) but had not kept the switch. Together ("F+") they
+        // were driven for fifty minutes on 17 December: 2 ms from arrival to
+        // screen where it was 50, a clean picture, no frame dropped. On by
+        // default since; the switch stays to go back.
         public final static String VIDEO_DECODER_SHOW_AT_ONCE = "video_decoder_show_at_once";
-        public final static boolean VIDEO_DECODER_SHOW_AT_ONCE_DEFAULT_VALUE = false;
+        public final static boolean VIDEO_DECODER_SHOW_AT_ONCE_DEFAULT_VALUE = true;
         // Statistics overlay: the section its card shows (video, honda or mic),
         // whether the card is open or only the status pill shows, and the
         // corner it sits in (0 top left, 1 top right, 2 bottom right, 3 bottom left).
@@ -620,6 +623,15 @@ public class Settings {
 
         public boolean micEchoCancel() {
             return SP.getBoolean(MIC_ECHO_CANCEL, MIC_ECHO_CANCEL_DEFAULT_VALUE);
+        }
+
+        // A plain gain on the microphone, dB (MicGain: 0 to 24 in steps of
+        // 6), for a capture that comes in low. Read at each opening.
+        public final static String MIC_GAIN_DB = "mic_gain_db";
+        public final static int MIC_GAIN_DB_DEFAULT_VALUE = 0;
+
+        public int micGainDb() {
+            return SP.getInt(MIC_GAIN_DB, MIC_GAIN_DB_DEFAULT_VALUE);
         }
 
         // The delay it found in the last call, ms (-1: none yet): the next

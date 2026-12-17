@@ -25,6 +25,7 @@ import it.smg.hu.manager.ConnectionManager;
 import it.smg.hu.manager.ConnectionState;
 import it.smg.hu.manager.USBManager;
 import it.smg.hu.manager.WIFIManager;
+import it.smg.hu.projection.MicCheck;
 import it.smg.hu.service.ODAService;
 import it.smg.hu.ui.MainActivity;
 import it.smg.hu.ui.SettingsActivity;
@@ -47,6 +48,7 @@ public class HomeFragment extends Fragment {
     private TextView homeVersion_;
     private TextView statusTitle_;
     private TextView statusDetail_;
+    private TextView micWarning_;
     private TextView usbStatus_;
     private TextView wifiStatus_;
     private TextView videoStatus_;
@@ -118,6 +120,7 @@ public class HomeFragment extends Fragment {
         homeVersion_ = view.findViewById(R.id.homeVersion);
         statusTitle_ = view.findViewById(R.id.statusTitle);
         statusDetail_ = view.findViewById(R.id.statusDetail);
+        micWarning_ = view.findViewById(R.id.micWarning);
         usbStatus_ = view.findViewById(R.id.usbStatus);
         wifiStatus_ = view.findViewById(R.id.wifiStatus);
         videoStatus_ = view.findViewById(R.id.videoStatus);
@@ -263,6 +266,7 @@ public class HomeFragment extends Fragment {
         homeVersion_.setTextColor(p.muted);
         statusTitle_.setTextColor(p.text);
         statusDetail_.setTextColor(p.body);
+        micWarning_.setTextColor(p.waiting);
         usbStatus_.setTextColor(p.text);
         wifiStatus_.setTextColor(p.text);
         videoStatus_.setTextColor(p.text);
@@ -286,7 +290,27 @@ public class HomeFragment extends Fragment {
         button.setTextColor(palette_.text);
     }
 
+    /**
+     * The Honda's microphone that cannot be had until the head unit restarts
+     * is said here, before a call finds it out: on 17 December 2026 a whole
+     * evening went by with nobody hearing the driver and nothing on screen
+     * to say why. Looked at whenever the screen is drawn; it reads one line
+     * of /proc.
+     */
+    private void renderMicWarning() {
+        boolean blocked = false;
+        try {
+            blocked = MicCheck.microphoneBlocked();
+        } catch (RuntimeException e) {
+            // Nothing known: nothing said.
+        }
+        micWarning_.setVisibility(blocked ? View.VISIBLE : View.GONE);
+        // Room for it under the state's own words.
+        statusDetail_.setMaxLines(blocked ? 2 : 3);
+    }
+
     private void renderState(ConnectionState state, String message, String mode) {
+        renderMicWarning();
         ConnectionState previous = renderedState_;
         renderedState_ = state;
         renderedMode_ = mode;

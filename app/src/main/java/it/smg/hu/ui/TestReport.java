@@ -17,10 +17,10 @@ import it.smg.hu.config.TestGuide;
 import it.smg.hu.config.TestProfiles;
 import it.smg.hu.manager.StartTimeline;
 import it.smg.hu.projection.AudioStats;
+import it.smg.hu.projection.MicCheck;
 import it.smg.hu.projection.MicStats;
 import it.smg.hu.projection.OMXVideoOutput;
 import it.smg.hu.projection.VideoOutput;
-import it.smg.hu.projection.VoiceChannelTest;
 import it.smg.libs.common.Log;
 
 /**
@@ -56,10 +56,11 @@ public final class TestReport {
     }
 
     /**
-     * The profile, the silence before the voice, whether Android Auto last
-     * started with other switches than these (a profile set since, which
-     * counts from the next start), the last beeps, and every step's answer,
-     * one per line.
+     * The profile, the microphone's and the voice's settings as they are
+     * now, whether Android Auto last started with other switches than these
+     * (a profile set since, which counts from the next start), the Honda's
+     * sound devices as the kernel tells them, the last test of the
+     * microphone, and every step's answer, one per line.
      */
     public static String section() {
         try {
@@ -67,9 +68,10 @@ public final class TestReport {
             if (store == null) {
                 return "-";
             }
-            return profileWord() + " | silence " + Settings.instance().audio.voiceLeadInMs() + " ms"
+            return profileWord() + " | " + TestGuide.Conditions.of(store).describe()
                     + (TestProfiles.restartNeeded(store) ? " | NOT STARTED WITH THESE SWITCHES" : "")
-                    + "\n" + VoiceChannelTest.lastRun()
+                    + "\n" + MicCheck.devices()
+                    + "\n" + MicCheck.lastRun()
                     + "\n" + TestGuide.summary(store, null);
         } catch (RuntimeException e) {
             return "-";

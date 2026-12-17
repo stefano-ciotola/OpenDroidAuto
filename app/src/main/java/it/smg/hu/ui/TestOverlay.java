@@ -14,16 +14,24 @@ import it.smg.hu.R;
 import it.smg.hu.config.Settings;
 import it.smg.hu.config.TestGuide;
 import it.smg.hu.config.TestProfiles;
-import it.smg.hu.projection.VoiceChannelTest;
+import it.smg.hu.projection.MicCheck;
 import it.smg.libs.common.Log;
 
 /**
  * The guided tests over the projection: the Prove tab of the statistics card.
  * One step at a time (TestGuide): what to do, the button that sets its
- * profile, the beeps where the step has them, and the answers. The test is
+ * profile, what the step can run or change (the microphone test, the
+ * Honda's voice mode, the microphone's gain), and the answers. The test is
  * done in CarPlay and answered here, without leaving the projection; an
  * answer is kept, saved with the statistics of that moment (TestReport), and
  * the next step comes up.
+ *
+ * One line under the step's text says what the driver cannot know
+ * otherwise: that the Honda's microphone is blocked until the head unit
+ * restarts, what the microphone test measured, how loud the microphone's
+ * last opening by the phone was. On 17 December 2026 a whole evening of
+ * tests was answered with a microphone that delivered silence and nothing
+ * on the screen to say so.
  *
  * A profile set here may change a switch that is read only when Android Auto
  * starts. Until it is started again what is on the screen is not what the
@@ -49,8 +57,8 @@ final class TestOverlay {
     static final String STEP = "test_step";
     /** An answer stays lit this long before the next step comes up; taps on the answers are ignored meanwhile. */
     private static final long SHOW_ANSWER_MS = 700;
-    /** Every low beep heard: the answer that ends the search for the silence. */
-    private static final int ALL_BEEPS = 4;
+    /** How long "the microphone is in use" stays after a test that could not start. */
+    private static final long REFUSED_MS = 4000;
 
     private static final int FILL = 0x33FFFFFF;
     private static final int FILL_CHOSEN = 0xFF26C6DA;
@@ -68,15 +76,24 @@ final class TestOverlay {
     private final TextView prev_;
     private final TextView next_;
     private final TextView set_;
-    private final TextView beep_;
-    private final TextView lead_;
-    private final TextView[] answers_ = new TextView[5];
+    private final View actions_;
+    private final TextView action_;
+    private final TextView option1_;
+    private final TextView option2_;
+    private final TextView[] answers_ = new TextView[3];
     private final Handler handler_ = new Handler(Looper.getMainLooper());
     private long lockedUntil_;
     private boolean shown_;
     private boolean released_;
-    /** What the beeps are doing (VoiceChannelTest.Listener), DONE when none are playing. */
-    private int beepState_ = VoiceChannelTest.Listener.DONE;
+    /** What the microphone test is doing (MicCheck.Listener), DONE when none runs. */
+    private int micState_ = MicCheck.Listener.DONE;
+    /** What the microphone test of this screen found last; null before any, and once what it tested was changed. */
+    private MicCheck.Result micResult_;
+    /** Until when (uptime ms) the note says a test could not start; 0 when it could. */
+    private long micRefusedUntil_;
+    /** The note as drawn last: redrawn each second only when it changed. */
+    private String noteShown_ = "";
+    private int noteColorShown_;
 
     TestOverlay(Activity activity) {
         activity_ = activity;
@@ -87,30 +104,47 @@ final class TestOverlay {
         prev_ = activity.findViewById(R.id.statsTestPrev);
         next_ = activity.findViewById(R.id.statsTestNext);
         set_ = activity.findViewById(R.id.statsTestSet);
-        beep_ = activity.findViewById(R.id.statsTestBeep);
-        lead_ = activity.findViewById(R.id.statsTestLead);
+        actions_ = activity.findViewById(R.id.statsTestActions);
+        action_ = activity.findViewById(R.id.statsTestAction);
+        option1_ = activity.findViewById(R.id.statsTestOption1);
+        option2_ = activity.findViewById(R.id.statsTestOption2);
         answers_[0] = activity.findViewById(R.id.statsTestAnswer0);
         answers_[1] = activity.findViewById(R.id.statsTestAnswer1);
         answers_[2] = activity.findViewById(R.id.statsTestAnswer2);
-        answers_[3] = activity.findViewById(R.id.statsTestAnswer3);
-        answers_[4] = activity.findViewById(R.id.statsTestAnswer4);
 
         prev_.setText("<");
         next_.setText(">");
         prev_.setOnClickListener(v -> guarded(() -> move(-1)));
         next_.setOnClickListener(v -> guarded(() -> move(1)));
         set_.setOnClickListener(v -> guarded(this::setProfile));
-        beep_.setOnClickListener(v -> guarded(this::beep));
-        lead_.setOnClickListener(v -> guarded(this::nextLeadIn));
+        action_.setOnClickListener(v -> guarded(this::testMicrophone));
+        option1_.setOnClickListener(v -> guarded(() -> {
+            TestTexts.toggleVoiceMode(Settings.instance());
+            // What was measured was measured with the other setting.
+            micResult_ = null;
+            render();
+        }));
+        option2_.setOnClickListener(v -> guarded(() -> {
+            TestTexts.nextGain(Settings.instance());
+            micResult_ = null;
+            render();
+        }));
         for (int i = 0; i < answers_.length; i++) {
             final int answer = i;
             answers_[i].setOnClickListener(v -> guarded(() -> answer(answer)));
         }
     }
 
-    /** Shows or hides the panel; drawn when it comes up, and after each tap. */
+    /**
+     * Shows or hides the panel; drawn when it comes up and after each tap.
+     * Called once a second while the card is open: what the microphone did
+     * meanwhile shows without a tap.
+     */
     void show(boolean visible) {
         if (visible == shown_) {
+            if (visible) {
+                guarded(this::renderNote);
+            }
             return;
         }
         shown_ = visible;
@@ -148,10 +182,6 @@ final class TestOverlay {
         return TestGuide.steps().get(index(store));
     }
 
-    private static int leadInMs() {
-        return Settings.instance().audio.voiceLeadInMs();
-    }
-
     @SuppressWarnings("deprecation")
     private void render() {
         final TestProfiles.Store store = store();
@@ -187,36 +217,22 @@ final class TestOverlay {
             set_.setVisibility(View.VISIBLE);
         }
 
-        final boolean beeps = step.kind != TestGuide.PLAIN;
-        beep_.setVisibility(beeps ? View.VISIBLE : View.GONE);
-        if (beeps) {
-            final boolean idle = beepState_ == VoiceChannelTest.Listener.DONE;
-            beep_.setText(beepState_ == VoiceChannelTest.Listener.WAITING ? R.string.test_beep_waiting
-                    : beepState_ == VoiceChannelTest.Listener.PLAYING ? R.string.test_beep_playing : R.string.test_beep);
-            button(beep_, false);
-            beep_.setTextColor(idle ? TEXT : TEXT_ON);
-        }
-        if (step.kind == TestGuide.BEEP_LEAD) {
-            lead_.setText(activity_.getString(R.string.test_lead_value, leadInMs()));
-            button(lead_, false);
-            lead_.setVisibility(View.VISIBLE);
+        if (step.kind == TestGuide.MIC_CHECK) {
+            final boolean idle = micState_ == MicCheck.Listener.DONE;
+            action_.setText(TestTexts.micCheckLabel(micState_));
+            button(action_, false);
+            action_.setTextColor(idle ? TEXT : TEXT_ON);
+            option1_.setText(TestTexts.voiceModeText(activity_, Settings.instance()));
+            button(option1_, false);
+            option2_.setText(TestTexts.gainText(activity_, Settings.instance()));
+            button(option2_, false);
+            actions_.setVisibility(View.VISIBLE);
         } else {
-            lead_.setVisibility(View.GONE);
+            actions_.setVisibility(View.GONE);
         }
 
+        renderNote();
         final int given = TestGuide.answer(store, step);
-        if (restart) {
-            note_.setText(R.string.test_restart_now);
-            note_.setTextColor(TEXT_WAIT);
-            note_.setVisibility(View.VISIBLE);
-        } else if (index == steps.size() - 1 && given >= 0) {
-            // The last step answered: what is left to do is to save and send.
-            note_.setText(activity_.getString(R.string.test_all_done, TestGuide.answered(store), steps.size()));
-            note_.setTextColor(TEXT_ON);
-            note_.setVisibility(View.VISIBLE);
-        } else {
-            note_.setVisibility(View.GONE);
-        }
         for (int i = 0; i < answers_.length; i++) {
             if (!restart && i < step.answers()) {
                 answers_[i].setText(TestTexts.answerText(activity_, step, i));
@@ -225,6 +241,53 @@ final class TestOverlay {
             } else {
                 answers_[i].setVisibility(View.GONE);
             }
+        }
+    }
+
+    /**
+     * The line under the step's text, the first of these that applies:
+     * Android Auto has to be started again; the microphone is blocked; what
+     * the microphone test found; how the microphone's last opening went,
+     * on the steps that ask about it; the tests are done.
+     */
+    private void renderNote() {
+        final TestProfiles.Store store = store();
+        final List<TestGuide.Step> steps = TestGuide.steps();
+        final int index = index(store);
+        final TestGuide.Step step = steps.get(index);
+        String text = "";
+        int color = TEXT_WAIT;
+        if (TestProfiles.restartNeeded(store)) {
+            text = activity_.getString(R.string.test_restart_now);
+        } else if (MicCheck.microphoneBlocked()) {
+            text = activity_.getString(R.string.test_mic_blocked);
+        } else if (step.kind == TestGuide.MIC_CHECK) {
+            if (SystemClock.uptimeMillis() < micRefusedUntil_) {
+                text = activity_.getString(R.string.test_mic_in_use);
+            } else if (micResult_ != null && micState_ == MicCheck.Listener.DONE) {
+                text = TestTexts.micCheckResult(activity_, micResult_);
+                color = TestTexts.micCheckBad(micResult_) ? TEXT_WAIT : TEXT_ON;
+            }
+        } else if (!"siribox".equals(step.id)) {
+            text = TestTexts.lastOpening(activity_);
+            color = TestTexts.lastOpeningPoor() ? TEXT_WAIT : TEXT_ON;
+        }
+        if (text.isEmpty() && index == steps.size() - 1 && TestGuide.answer(store, step) >= 0) {
+            // The last step answered: what is left to do is to save and send.
+            text = activity_.getString(R.string.test_all_done, TestGuide.answered(store), steps.size());
+            color = TEXT_ON;
+        }
+        if (text.equals(noteShown_) && color == noteColorShown_) {
+            return;
+        }
+        noteShown_ = text;
+        noteColorShown_ = color;
+        if (text.isEmpty()) {
+            note_.setVisibility(View.GONE);
+        } else {
+            note_.setText(text);
+            note_.setTextColor(color);
+            note_.setVisibility(View.VISIBLE);
         }
     }
 
@@ -260,36 +323,30 @@ final class TestOverlay {
         render();
     }
 
-    private void beep() {
-        final TestGuide.Step step = step(store());
-        if (step.kind == TestGuide.PLAIN) {
+    /** Records four seconds and plays them back; the button and the note follow it. */
+    private void testMicrophone() {
+        if (step(store()).kind != TestGuide.MIC_CHECK || micState_ != MicCheck.Listener.DONE) {
             return;
         }
-        TestTexts.playBeeps(TestGuide.leadInMs(step, leadInMs()), state -> handler_.post(() -> guarded(() -> {
-            // From the test's thread: the button says what the beeps are doing.
-            beepState_ = state;
+        final boolean started = TestTexts.runMicCheck((state, result) -> handler_.post(() -> guarded(() -> {
+            // From the test's thread.
+            micState_ = state;
+            if (state == MicCheck.Listener.DONE) {
+                micResult_ = result;
+            }
             if (shown_ && !released_) {
                 render();
             }
         })));
-    }
-
-    /** The silence before the voice, one value on at each tap: it counts from the next sound. */
-    private void nextLeadIn() {
-        final int[] values = activity_.getResources().getIntArray(R.array.voice_lead_in_values);
-        if (values.length == 0) {
-            return;
+        if (started) {
+            micRefusedUntil_ = 0;
+            micResult_ = null;
+            // The listener says the rest; it cannot have said DONE yet, that comes through the handler.
+            micState_ = TestTexts.MIC_OPENING;
+        } else {
+            // The phone has the microphone, or a test runs already: said for a while.
+            micRefusedUntil_ = SystemClock.uptimeMillis() + REFUSED_MS;
         }
-        final int now = leadInMs();
-        int next = values[0];
-        for (int i = 0; i < values.length; i++) {
-            if (values[i] == now) {
-                next = values[(i + 1) % values.length];
-                break;
-            }
-        }
-        Settings.instance().audio.set(Settings.Audio.VOICE_LEAD_IN, next);
-        if (Log.isInfo()) Log.i(TAG, "silence before the voice " + next + " ms");
         render();
     }
 
@@ -312,18 +369,18 @@ final class TestOverlay {
             return;
         }
         final TestProfiles.Profile active = TestProfiles.active(store);
-        final int leadInMs = leadInMs();
-        TestGuide.answer(store, step, answer, System.currentTimeMillis(), active, leadInMs);
+        final TestGuide.Conditions conditions = TestGuide.Conditions.of(store);
+        TestGuide.answer(store, step, answer, System.currentTimeMillis(), active, conditions);
         if (Log.isInfo()) {
             Log.i(TAG, "test " + TestGuide.word(store, step) + ", profile " + (active != null ? active.id : "custom")
-                    + ", silence " + TestGuide.leadInMs(step, leadInMs) + " ms");
+                    + ", " + conditions.describe());
         }
-        // With the statistics of this moment: how the last voices began, the microphone, the decoder.
+        // With the statistics of this moment: the microphone, how the last voices began, the decoder.
         TestReport.save(activity_, false);
         render();
 
-        // The beeps after the silence, with one still missing: the step stays, for a longer silence.
-        final boolean again = step.kind == TestGuide.BEEP_LEAD && answer < ALL_BEEPS;
+        // The microphone test not passed: the step stays, to try the other voice mode or a gain.
+        final boolean again = step.kind == TestGuide.MIC_CHECK && answer != 0;
         if (again || index >= TestGuide.steps().size() - 1) {
             return;
         }

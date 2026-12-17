@@ -26,12 +26,23 @@ package it.smg.hu.projection;
  */
 final class MicOpener {
 
-    /** How long one opening may take. It is tens of milliseconds when all is well. */
-    static final long OPEN_TIMEOUT_MS = 3000;
+    /**
+     * How long one opening may take. In the car it took 80 to 170 ms (17
+     * December 2026, thirty openings), so one that is not back by now is
+     * stuck: the sooner it is freed, the less of what the driver says is lost.
+     */
+    static final long OPEN_TIMEOUT_MS = 1500;
     /** How long a stuck opening gets to come back once the sound server was asked to let go. */
-    static final long RELEASE_WAIT_MS = 1500;
-    /** Before the second try of an opening that was refused. */
-    static final long RETRY_PAUSE_MS = 200;
+    static final long RELEASE_WAIT_MS = 1000;
+    /**
+     * Before the second try of an opening that was refused. Long enough for
+     * the voice that starts with the microphone to have opened its own
+     * output (a quarter of a second after it starts, when its first sound
+     * has filled the track): an output that opens while a recording starts
+     * is the likeliest thing an opening hangs on (the one of 17 December
+     * did; it is not proven to be the cause).
+     */
+    static final long RETRY_PAUSE_MS = 450;
     /** After asking the sound server to release inputs, before trying again. */
     static final long SETTLE_MS = 100;
     /** Openings tried at most. */

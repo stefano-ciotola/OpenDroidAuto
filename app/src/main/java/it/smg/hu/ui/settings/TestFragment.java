@@ -26,6 +26,7 @@ import it.smg.hu.R;
 import it.smg.hu.config.Settings;
 import it.smg.hu.config.TestGuide;
 import it.smg.hu.config.TestProfiles;
+import it.smg.hu.projection.MicCheck;
 import it.smg.hu.ui.TestReport;
 import it.smg.hu.ui.TestTexts;
 import it.smg.hu.ui.Ui;
@@ -38,9 +39,11 @@ import it.smg.libs.common.Log;
  * depends on, so each test starts from a known state. Then the guided steps
  * (TestGuide), in the order they are done: each sets its profile with a
  * button, says what to do, and takes the answer with another; the answers go
- * to a file with the statistics of that moment (TestReport). Below, the
- * switches themselves, the logs and the statistics, for whoever wants a
- * combination of their own.
+ * to a file with the statistics of that moment (TestReport). The first step
+ * tests the microphone by itself (MicCheck): it records, plays back and
+ * says how loud it was, with the Honda's voice mode and the gain to compare
+ * beside it. Below, the switches themselves, the logs and the statistics,
+ * for whoever wants a combination of their own.
  *
  * The profiles and the steps are built in code after the base class has
  * styled the layout, so nothing here is restyled behind its back.
@@ -55,7 +58,11 @@ public class TestFragment extends BaseSettingsFragment {
     private LinearLayout profiles_;
     private LinearLayout steps_;
     private TextView note_;
-    private View leadInRow_;
+    /** What the microphone test is doing (MicCheck.Listener) and what it found last. */
+    private int micState_ = MicCheck.Listener.DONE;
+    private MicCheck.Result micResult_;
+    private boolean micRefused_;
+    private final android.os.Handler main_ = new android.os.Handler(android.os.Looper.getMainLooper());
     /** The profile chosen last changed a switch that is read only when Android Auto starts. */
     private boolean restartPending_;
     /** The switches are being set from a profile: their listeners do not redraw one by one. */
@@ -76,14 +83,6 @@ public class TestFragment extends BaseSettingsFragment {
         profiles_ = view.findViewById(R.id.test_profiles);
         steps_ = view.findViewById(R.id.test_steps);
         note_ = view.findViewById(R.id.test_profile_note);
-
-        // The silence before the voice goes under the beeps that tell its
-        // value. In the layout from now, so it is styled with the rest;
-        // renderSteps() puts it in its place.
-        leadInRow_ = inflater.inflate(R.layout.test_leadin_row, steps_, false);
-        steps_.addView(leadInRow_);
-        Spinner voiceLeadIn = leadInRow_.findViewById(R.id.voice_lead_in);
-        initSpinner(voiceLeadIn, R.array.voice_lead_in_labels, R.array.voice_lead_in_values, settings.audio, Settings.Audio.VOICE_LEAD_IN, Settings.Audio.VOICE_LEAD_IN_DEFAULT_VALUE);
 
         bindSwitches(view);
 
@@ -114,14 +113,6 @@ public class TestFragment extends BaseSettingsFragment {
         // The Honda's own voice mode for the microphone (also in Audio), read at each opening.
         CheckBox enableHondaMicVr = view.findViewById(R.id.enable_hondamicvr);
         initCheckBox(enableHondaMicVr, settings.advanced, Settings.Advanced.ADVANCED_ENABLE_HONDA_MIC_VR, Settings.Advanced.ADVANCED_ENABLE_HONDA_MIC_VR_DEFAULT_VALUE, changed_);
-
-        // Read at each request to open or close the microphone.
-        CheckBox micAnswerFirst = view.findViewById(R.id.mic_answer_first);
-        initCheckBox(micAnswerFirst, settings.audio, Settings.Audio.MIC_ANSWER_FIRST, Settings.Audio.MIC_ANSWER_FIRST_DEFAULT_VALUE, changed_);
-
-        // Read when Android Auto starts.
-        CheckBox matchAudioFocus = view.findViewById(R.id.match_audio_focus);
-        initCheckBox(matchAudioFocus, settings.car, Settings.Car.CAR_SETTINGS_MATCH_AUDIO_FOCUS, Settings.Car.CAR_SETTINGS_MATCH_AUDIO_FOCUS_DEFAULT_VALUE, changed_);
 
         // Read when the decoder starts: from the next Android Auto start.
         CheckBox showAtOnce = view.findViewById(R.id.videoShowAtOnce);
@@ -184,6 +175,14 @@ public class TestFragment extends BaseSettingsFragment {
             return;
         }
         restartPending_ = TestTexts.applyProfile(settings, profile);
+        redraw();
+    }
+
+    /** The switches read again from the preferences, then the profiles and the steps as they are now. */
+    private void redraw() {
+        if (root_ == null || palette_ == null) {
+            return;
+        }
         binding_ = true;
         try {
             bindSwitches(root_);
@@ -194,11 +193,38 @@ public class TestFragment extends BaseSettingsFragment {
         renderSteps();
     }
 
-    /** How many profiles go in the first row of buttons; the others in the second. */
+    /** Four seconds recorded and played back; the step's button and its line follow the test. */
+    private void testMicrophone() {
+        if (micState_ != MicCheck.Listener.DONE) {
+            return;
+        }
+        micRefused_ = !TestTexts.runMicCheck((state, result) -> main_.post(() -> {
+            // From the test's thread.
+            micState_ = state;
+            if (state == MicCheck.Listener.DONE) {
+                micResult_ = result;
+            }
+            try {
+                if (isAdded()) {
+                    renderSteps();
+                }
+            } catch (RuntimeException e) {
+                Log.e(TAG, "microphone test", e);
+            }
+        }));
+        micResult_ = null;
+        if (!micRefused_) {
+            // The listener says the rest; it cannot have said DONE yet, that comes through the handler.
+            micState_ = TestTexts.MIC_OPENING;
+        }
+        renderSteps();
+    }
+
+    /** How many profiles go in the first row of buttons; more would go in a second. */
     private static final int PROFILES_FIRST_ROW = 5;
 
     /**
-     * The profiles as two rows of buttons, the one that is on filled with the
+     * The profiles as a row of buttons, the one that is on filled with the
      * accent; under them what it sets and, when part of it waits for the
      * next start of Android Auto, the reminder to start it again.
      */
@@ -283,14 +309,55 @@ public class TestFragment extends BaseSettingsFragment {
                     actions.addView(set);
                 }
             }
-            if (step.kind != TestGuide.PLAIN) {
-                final Button beep = button(context, getString(R.string.test_beep), false);
-                beep.setOnClickListener(v -> TestTexts.playBeeps(
-                        TestGuide.leadInMs(step, settings.audio.voiceLeadInMs()), null));
-                actions.addView(beep);
-            }
             if (actions.getChildCount() > 0) {
                 card.addView(actions);
+            }
+            if (step.kind == TestGuide.MIC_CHECK) {
+                // What the test found, or why it cannot be had.
+                String found = "";
+                boolean bad = false;
+                if (MicCheck.microphoneBlocked()) {
+                    found = getString(R.string.test_mic_blocked);
+                    bad = true;
+                } else if (micRefused_) {
+                    found = getString(R.string.test_mic_in_use);
+                    bad = true;
+                } else if (micResult_ != null && micState_ == MicCheck.Listener.DONE) {
+                    found = TestTexts.micCheckResult(context, micResult_);
+                    bad = TestTexts.micCheckBad(micResult_);
+                }
+                if (!found.isEmpty()) {
+                    card.addView(label(context, found, 15, bad ? p.waiting : p.accent, true, 8));
+                }
+                final LinearLayout test = row(context);
+                final Button run = button(context, getString(TestTexts.micCheckLabel(micState_)), false);
+                run.setOnClickListener(v -> testMicrophone());
+                test.addView(run);
+                card.addView(test);
+                // What the test compares, on a row of its own: the three do not fit side by side here.
+                final LinearLayout options = row(context);
+                final Button voiceMode = button(context, TestTexts.voiceModeText(context, settings), false);
+                voiceMode.setOnClickListener(v -> {
+                    TestTexts.toggleVoiceMode(settings);
+                    // What was measured was measured with the other setting.
+                    micResult_ = null;
+                    redraw();
+                });
+                options.addView(voiceMode);
+                final Button gain = button(context, TestTexts.gainText(context, settings), false);
+                gain.setOnClickListener(v -> {
+                    TestTexts.nextGain(settings);
+                    micResult_ = null;
+                    renderSteps();
+                });
+                options.addView(gain);
+                card.addView(options);
+            } else if (!"siribox".equals(step.id)) {
+                // How the microphone's last opening by the phone went.
+                final String last = TestTexts.lastOpening(context);
+                if (!last.isEmpty()) {
+                    card.addView(label(context, last, 15, TestTexts.lastOpeningPoor() ? p.waiting : p.accent, true, 8));
+                }
             }
 
             final int given = TestGuide.answer(store_, step);
@@ -304,24 +371,21 @@ public class TestFragment extends BaseSettingsFragment {
             card.addView(answers);
 
             steps_.addView(card, cardParams);
-            if (step.kind == TestGuide.BEEP_LEAD) {
-                steps_.addView(leadInRow_);
-            }
         }
     }
 
     /** An answer tapped: kept with its time and profile, or taken back when it was the one already given. */
     private void answer(TestGuide.Step step, int answer) {
         final TestProfiles.Profile active = TestProfiles.active(store_);
-        final int leadInMs = Settings.instance().audio.voiceLeadInMs();
+        final TestGuide.Conditions conditions = TestGuide.Conditions.of(store_);
         if (TestGuide.answer(store_, step) == answer) {
             TestGuide.forget(store_, step);
         } else {
-            TestGuide.answer(store_, step, answer, System.currentTimeMillis(), active, leadInMs);
+            TestGuide.answer(store_, step, answer, System.currentTimeMillis(), active, conditions);
         }
         if (Log.isInfo()) {
             Log.i(TAG, "test " + TestGuide.word(store_, step) + ", profile " + (active != null ? active.id : "custom")
-                    + ", silence " + TestGuide.leadInMs(step, leadInMs) + " ms");
+                    + ", " + conditions.describe());
         }
         final Context context = getContext();
         if (context != null) {

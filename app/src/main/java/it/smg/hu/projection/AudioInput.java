@@ -15,6 +15,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 import it.smg.hu.R;
 import it.smg.hu.config.Settings;
 import it.smg.hu.manager.HondaConnectManager;
+import it.smg.hu.manager.HondaPlatform;
 import it.smg.hu.ui.UserNotice;
 import it.smg.libs.common.AudioServerRepair;
 import it.smg.libs.common.Log;
@@ -59,6 +60,8 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
     private final AtomicInteger stops_ = new AtomicInteger();
     /** What answersFirst() last told the native side, for the statistics. */
     private volatile boolean answeredFirst_;
+    /** The gain of this opening, dB (MicGain; Impostazioni > Prove). */
+    private volatile int gainDb_;
     private int pieceBytes_;
 
     public AudioInput(){
@@ -159,6 +162,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
     private void recordLoop(AudioRecord record, MicQueue queue, int factor, int channels, int pick) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
         final byte[] piece = new byte[pieceBytes_];
+        final int gainDb = gainDb_;
         // The echo canceller, when asked for (Avanzate > Honda): opened and
         // closed by this thread, the only one that uses it.
         final EchoCanceller.Session echo = openEchoCanceller();
@@ -231,6 +235,10 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
                     // Takes what JazzPlay is playing out of the piece, in
                     // place; on any trouble it leaves the piece as it is.
                     echo.process(piece, length);
+                }
+                if (gainDb != 0 && sampleSize_ == 16) {
+                    // After the echo canceller, which wants the sound as it came.
+                    MicGain.apply(piece, length, gainDb);
                 }
                 queue.put(piece, length, now);
             }
@@ -387,6 +395,13 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
 
         @Override
         public boolean release(int span) {
+            final MicDevice.Pcm held = new Devices().microphone();
+            if (!MicGuard.mayRelease(held)) {
+                // The Honda's driver does not close a suspended device, it
+                // loses it: released now, the microphone would be gone for good.
+                if (Log.isWarn()) Log.w(TAG, "not asking the sound server to release its inputs: the microphone is " + held.describe());
+                return false;
+            }
             final int newest = AudioServerRepair.releaseInputs(span);
             if (Log.isWarn()) Log.w(TAG, "asked the sound server to release its inputs, " + span + " handles back from " + newest);
             return newest > 0;
@@ -403,6 +418,54 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             record.release();
         } catch (Throwable ignored) {
         }
+    }
+
+    /** The Honda's sound devices and its sound server, for MicGuard. */
+    private static final class Devices implements MicGuard.Probe {
+        // Device 1 is the microphone on the Honda; on another head unit the
+        // numbers mean something else, and nothing is decided on them.
+        private final boolean honda_ = HondaPlatform.isAvailable();
+
+        @Override
+        public MicDevice.Pcm microphone() {
+            return honda_ ? MicDevice.microphone() : MicDevice.Pcm.unknown();
+        }
+
+        @Override
+        public MicDevice.Pcm fallback() {
+            return honda_ ? MicDevice.fallback() : MicDevice.Pcm.unknown();
+        }
+
+        @Override
+        public boolean release() {
+            final int newest = AudioServerRepair.releaseInputs(MicOpener.WIDE_SPAN);
+            if (Log.isWarn()) {
+                Log.w(TAG, "the microphone is held by a recording that never ended: asked the sound server to release its inputs, "
+                        + MicOpener.WIDE_SPAN + " handles back from " + newest);
+            }
+            return newest > 0;
+        }
+
+        @Override
+        public void pause(long ms) {
+            SystemClock.sleep(ms);
+        }
+    }
+
+    /**
+     * The microphone cannot be had until the head unit restarts: said in the
+     * statistics, in the log and on screen, because nothing else would tell
+     * the driver why nobody hears him.
+     */
+    private void microphoneLost(String why) {
+        MicStats.onOpenFailed(why, true);
+        Log.e(TAG, "no microphone: " + why + ". Only a restart of the head unit frees it.");
+        UserNotice.show(R.string.mic_blocked_toast);
+    }
+
+    /** The gain of the current (or last) opening, dB. */
+    int gainDb() {
+        return gainDb_;
     }
 
     /**
@@ -433,9 +496,13 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             stop();
         }
 
-        // The source is read at each opening (Avanzate > Honda), so a change is
+        // The phone comes before a test of the microphone that is recording (MicCheck).
+        MicCheck.giveWayTo(this);
+
+        // The source and the gain are read at each opening, so a change is
         // tried at the next Siri or call without reconnecting.
         sourceType_ = settings_.audio.micSource();
+        gainDb_ = MicGain.valid(settings_.audio.micGainDb());
         MicStats.configure(sourceType_, sampleRate_, channelConfig_, sampleSize_);
         if (pieceBytes_ <= 0 && !open()) {
             // The session always opens before it starts; without the sizes there is nothing to record into.
@@ -452,6 +519,20 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         // Android Auto was told stereo; otherwise mono, ALSA averaging them.
         final int pick = channelConfig_ == 2 ? MicChannels.BOTH : settings_.audio.micChannel();
         final int channels = channelConfig_ == 2 || pick != MicChannels.MONO ? 2 : 1;
+        // The Honda's microphone has to be free: while something holds it, a
+        // recording is not refused but put on a device without a microphone,
+        // which brings silence and slows the voice output down (MicDevice).
+        final MicGuard.Probe devices = new Devices();
+        final MicGuard.Before before = MicGuard.before(devices);
+        if (before.verdict != MicGuard.Before.FREE && Log.isInfo()) {
+            Log.i(TAG, "microphone device before opening: " + before.device + ", verdict " + before.verdict
+                    + ", waited " + before.waitedMs + " ms");
+        }
+        if (before.blocked()) {
+            microphoneLost(before.describe());
+            stop();
+            return false;
+        }
         // Opened under watch: on this head unit a start can hang for ever, or
         // be refused because one that hung earlier is still there (MicOpener).
         final int stopsBefore = stops_.get();
@@ -478,6 +559,14 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             microphone.close(opened.recorder);
             return false;
         }
+        if (MicGuard.after(devices) == MicGuard.ON_FALLBACK) {
+            // Recording, but not the microphone: closed at once, before the
+            // voice output opens against it.
+            microphone.close(opened.recorder);
+            microphoneLost("opened on the default device, the microphone is " + devices.microphone().describe());
+            stop();
+            return false;
+        }
         final AudioRecord record = ((Recorder) opened.recorder).record;
         final int factor = ((Recorder) opened.recorder).factor;
         MicStats.onCaptureRate(sampleRate_ * factor);
@@ -491,7 +580,8 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         } finally {
             recordLock_.writeLock().unlock();
         }
-        MicStats.onOpened(opened.describe());
+        MicStats.onOpened(before.verdict == MicGuard.Before.FREED && opened.describe().isEmpty()
+                ? before.describe() : opened.describe());
         MicStats.onPieces(PIECE_MS);
         // Siri is listening (or a call is on): the voice channel stays open for its answer.
         VoiceHold.microphone(true);
@@ -515,6 +605,8 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
                 // Closed in the meantime: that stop came before the voice mode was on.
                 hondaManager.stopMicSession();
             }
+        } else {
+            MicStats.onVoiceMode("off");
         }
         final long took = SystemClock.uptimeMillis() - startedAt;
         MicStats.onAnswer(answeredFirst_, took);
@@ -534,6 +626,14 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
 
         stops_.incrementAndGet();
         boolean wasActive = isActive_;
+        if (wasActive && audioRecord_ != null && !MicGuard.beforeClose(new Devices())) {
+            // The head unit slept with this recording open and the reads did
+            // not wake the device: closed as it is, the Honda's driver leaves
+            // it taken until the head unit restarts.
+            MicStats.onDeviceLost("closed suspended");
+            Log.e(TAG, "the microphone is suspended and did not wake: it will stay taken until the head unit restarts");
+            UserNotice.show(R.string.mic_blocked_toast);
+        }
         isActive_ = false;
         final MicQueue queue = queue_;
         if (queue != null) {

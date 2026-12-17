@@ -60,251 +60,243 @@ public class TestProfilesTest {
     }
 
     @Test
-    public void theProfilesAreTheSevenOfTheScreenInItsOrder() {
-        final String[] ids = {TestProfiles.BASE, TestProfiles.ANSWER, TestProfiles.FOCUS, TestProfiles.BOTH,
-                TestProfiles.VIDEO, TestProfiles.ECHO, TestProfiles.NORMAL};
+    public void theProfilesAreTheThreeOfTheScreenInItsOrder() {
+        final String[] ids = {TestProfiles.BASE, TestProfiles.ECHO, TestProfiles.NORMAL};
         assertEquals(ids.length, TestProfiles.all().size());
         for (int i = 0; i < ids.length; i++) {
             assertEquals(ids[i], TestProfiles.all().get(i).id);
             assertEquals(i, TestProfiles.indexOf(TestProfiles.all().get(i)));
         }
         assertNull(TestProfiles.byId("nothing"));
+        // The profiles of the tests that changed nothing in the car are gone.
+        assertNull(TestProfiles.byId("answer"));
+        assertNull(TestProfiles.byId("focus"));
+        assertNull(TestProfiles.byId("video"));
         assertEquals(-1, TestProfiles.indexOf(null));
     }
 
     @Test
-    public void theAppsOwnDefaultsAreBaseButForTheHondasVoiceMode() {
-        // Logs and statistics on, every test off, but the Honda's voice mode
-        // for the microphone is off until a profile (or the build) sets it.
-        assertNull(TestProfiles.active(store_));
-        store_.putBoolean(Settings.Advanced.ADVANCED_ENABLE_HONDA_MIC_VR, true);
+    public void theAppsOwnDefaultsAreBase() {
+        // Logs and statistics on, each frame shown as soon as it is decoded, the tests off.
         assertSame(profile(TestProfiles.BASE), TestProfiles.active(store_));
     }
 
     @Test
-    public void baseSetsEverySwitchAndTheTestProfilesChangeOneOfThem() {
+    public void baseSetsEverySwitchAndTheEchoProfileChangesOne() {
         TestProfiles.apply(store_, profile(TestProfiles.BASE));
         assertEquals(Boolean.TRUE, store_.values.get(Settings.Advanced.ADVANCED_ENABLED_DEBUG));
         assertEquals(Boolean.TRUE, store_.values.get(Settings.Video.VIDEO_STATS_OVERLAY));
+        // What the drive of 17 December settled: the decoder's switch on, the two tests for Siri off.
+        assertEquals(Boolean.TRUE, store_.values.get(Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE));
         assertEquals(Boolean.FALSE, store_.values.get(Settings.Audio.MIC_ANSWER_FIRST));
         assertEquals(Boolean.FALSE, store_.values.get(Settings.Car.CAR_SETTINGS_MATCH_AUDIO_FOCUS));
-        assertEquals(Boolean.FALSE, store_.values.get(Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE));
         assertEquals(Boolean.FALSE, store_.values.get(Settings.Audio.MIC_ECHO_CANCEL));
         assertEquals(Boolean.FALSE, store_.values.get(Settings.Audio.MIC_FAST_CAPTURE));
         assertEquals(Integer.valueOf(0), store_.values.get(Settings.Audio.MIC_CHANNEL));
         assertEquals(Integer.valueOf(4), store_.values.get(Settings.Advanced.ADVANCED_LOG_LEVEL));
-        assertEquals(Boolean.TRUE, store_.values.get(Settings.Advanced.ADVANCED_ENABLE_HONDA_MIC_VR));
         final Map<String, Object> base = new HashMap<>(store_.values);
 
-        final String[][] oneChange = {
-                {TestProfiles.ANSWER, Settings.Audio.MIC_ANSWER_FIRST},
-                {TestProfiles.FOCUS, Settings.Car.CAR_SETTINGS_MATCH_AUDIO_FOCUS},
-                {TestProfiles.VIDEO, Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE},
-                {TestProfiles.ECHO, Settings.Audio.MIC_ECHO_CANCEL},
-        };
-        for (String[] change : oneChange) {
-            TestProfiles.apply(store_, profile(change[0]));
-            final Map<String, Object> expected = new HashMap<>(base);
-            expected.put(change[1], Boolean.TRUE);
-            assertEquals(change[0], expected, store_.values);
-            assertSame(profile(change[0]), TestProfiles.active(store_));
-        }
-
-        TestProfiles.apply(store_, profile(TestProfiles.BOTH));
-        final Map<String, Object> both = new HashMap<>(base);
-        both.put(Settings.Audio.MIC_ANSWER_FIRST, Boolean.TRUE);
-        both.put(Settings.Car.CAR_SETTINGS_MATCH_AUDIO_FOCUS, Boolean.TRUE);
-        assertEquals(both, store_.values);
-        assertSame(profile(TestProfiles.BOTH), TestProfiles.active(store_));
+        TestProfiles.apply(store_, profile(TestProfiles.ECHO));
+        final Map<String, Object> expected = new HashMap<>(base);
+        expected.put(Settings.Audio.MIC_ECHO_CANCEL, Boolean.TRUE);
+        assertEquals(expected, store_.values);
+        assertSame(profile(TestProfiles.ECHO), TestProfiles.active(store_));
 
         TestProfiles.apply(store_, profile(TestProfiles.BASE));
         assertEquals(base, store_.values);
     }
 
     @Test
-    public void normalUseWritesNothingAndDrawsNothingAndLeavesTheTestsForSiriAlone() {
-        TestProfiles.apply(store_, profile(TestProfiles.BOTH));
+    public void whatTheMicrophoneTestChoosesIsNoProfilesToUndo() {
+        // The Honda's voice mode, the gain and the silence before the voice
+        // are chosen by ear in the car: no profile reads or writes them.
+        store_.putBoolean(TestProfiles.VOICE_MODE, true);
+        store_.putInt(TestProfiles.MIC_GAIN, 12);
+        store_.putInt(TestProfiles.LEAD_IN, 300);
+        assertSame(profile(TestProfiles.BASE), TestProfiles.active(store_));
+        for (TestProfiles.Profile profile : TestProfiles.all()) {
+            TestProfiles.apply(store_, profile);
+            assertEquals(Boolean.TRUE, store_.values.get(TestProfiles.VOICE_MODE));
+            assertEquals(Integer.valueOf(12), store_.values.get(TestProfiles.MIC_GAIN));
+            assertEquals(Integer.valueOf(300), store_.values.get(TestProfiles.LEAD_IN));
+        }
+        // The names are the settings' own.
+        assertEquals(Settings.Advanced.ADVANCED_ENABLE_HONDA_MIC_VR, TestProfiles.VOICE_MODE);
+        assertEquals(Settings.Audio.MIC_GAIN_DB, TestProfiles.MIC_GAIN);
+        assertEquals(Settings.Audio.VOICE_LEAD_IN, TestProfiles.LEAD_IN);
+    }
+
+    @Test
+    public void normalUseWritesNothingAndDrawsNothingAndKeepsWhatTheCarSettled() {
+        TestProfiles.apply(store_, profile(TestProfiles.ECHO));
+        store_.putBoolean(Settings.Audio.MIC_ANSWER_FIRST, true);
+        store_.putBoolean(Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE, false);
         TestProfiles.apply(store_, profile(TestProfiles.NORMAL));
         assertEquals(Boolean.FALSE, store_.values.get(Settings.Advanced.ADVANCED_ENABLED_DEBUG));
         assertEquals(Integer.valueOf(6), store_.values.get(Settings.Advanced.ADVANCED_LOG_LEVEL));
         assertEquals(Boolean.FALSE, store_.values.get(Settings.Video.VIDEO_STATS_OVERLAY));
+        assertEquals(Boolean.TRUE, store_.values.get(Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE));
+        assertEquals(Boolean.FALSE, store_.values.get(Settings.Audio.MIC_ANSWER_FIRST));
+        assertEquals(Boolean.FALSE, store_.values.get(Settings.Car.CAR_SETTINGS_MATCH_AUDIO_FOCUS));
+        // The echo canceller stays as the test left it: it has not been through a real call.
         assertEquals(Boolean.TRUE, store_.values.get(Settings.Audio.MIC_ECHO_CANCEL));
-        assertEquals(Boolean.TRUE, store_.values.get(Settings.Advanced.ADVANCED_ENABLE_HONDA_MIC_VR));
-        // Not its business: they stay as the tests left them.
-        assertEquals(Boolean.TRUE, store_.values.get(Settings.Audio.MIC_ANSWER_FIRST));
-        assertEquals(Boolean.TRUE, store_.values.get(Settings.Car.CAR_SETTINGS_MATCH_AUDIO_FOCUS));
         assertSame(profile(TestProfiles.NORMAL), TestProfiles.active(store_));
-        assertTrue(profile(TestProfiles.NORMAL).size() < profile(TestProfiles.BASE).size());
     }
 
     @Test
     public void aSwitchChangedByHandLeavesNoProfileActive() {
-        TestProfiles.apply(store_, profile(TestProfiles.ANSWER));
+        TestProfiles.apply(store_, profile(TestProfiles.BASE));
         store_.putBoolean(Settings.Audio.MIC_FAST_CAPTURE, true);
         assertNull(TestProfiles.active(store_));
-        assertFalse(TestProfiles.matches(store_, profile(TestProfiles.ANSWER)));
         store_.putBoolean(Settings.Audio.MIC_FAST_CAPTURE, false);
-        assertSame(profile(TestProfiles.ANSWER), TestProfiles.active(store_));
+        assertSame(profile(TestProfiles.BASE), TestProfiles.active(store_));
     }
 
     @Test
     public void applyingSaysWhenAndroidAutoHasToStartAgain() {
-        // From the defaults Base changes nothing that is read at the start.
-        assertFalse(TestProfiles.apply(store_, profile(TestProfiles.BASE)));
-        // The microphone's answer and the echo canceller count at once.
-        assertFalse(TestProfiles.apply(store_, profile(TestProfiles.ANSWER)));
+        TestProfiles.apply(store_, profile(TestProfiles.BASE));
+        // The echo canceller is read each time the microphone opens.
         assertFalse(TestProfiles.apply(store_, profile(TestProfiles.ECHO)));
-        // The audio focus answer and the decoder are read when the session starts.
-        assertTrue(TestProfiles.apply(store_, profile(TestProfiles.FOCUS)));
-        assertFalse("the same profile again changes nothing", TestProfiles.apply(store_, profile(TestProfiles.FOCUS)));
-        assertTrue("leaving it too", TestProfiles.apply(store_, profile(TestProfiles.BASE)));
-        assertTrue(TestProfiles.apply(store_, profile(TestProfiles.VIDEO)));
-        assertTrue("the statistics over the projection as well", TestProfiles.apply(store_, profile(TestProfiles.NORMAL)));
-        assertTrue(profile(TestProfiles.FOCUS).touchesSession());
+        assertFalse(TestProfiles.apply(store_, profile(TestProfiles.BASE)));
+        // The statistics over the projection are drawn, or not, when it starts.
+        assertTrue(TestProfiles.apply(store_, profile(TestProfiles.NORMAL)));
+        assertFalse(TestProfiles.apply(store_, profile(TestProfiles.NORMAL)));
+        assertTrue(TestProfiles.apply(store_, profile(TestProfiles.BASE)));
+        assertTrue(profile(TestProfiles.BASE).touchesSession());
+        assertTrue(profile(TestProfiles.NORMAL).touchesSession());
     }
 
     @Test
-    public void theBuildsOwnProfileIsAppliedOnceForEachNumber() {
-        store_.putBoolean(Settings.Audio.MIC_ECHO_CANCEL, true);
-        store_.putBoolean(Settings.Video.VIDEO_STATS_OVERLAY, false);
+    public void theBuildsProfileIsAppliedOnceWithWhatItStartsFrom() {
+        // The preferences of the build before: the voice mode on, a silence, a gain, a step, an answer.
+        store_.putBoolean(TestProfiles.VOICE_MODE, true);
+        store_.putInt(TestProfiles.LEAD_IN, 600);
+        store_.putInt(TestProfiles.MIC_GAIN, 6);
+        store_.putInt("test_step", 4);
+        store_.putInt(TestProfiles.APPLIED_VERSION, 1);
+        final TestGuide.Step mic = TestGuide.step("mic");
+        TestGuide.answer(store_, mic, 0, 0, null, new TestGuide.Conditions(600, true, 0));
+        store_.putBoolean(Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE, false);
 
-        assertTrue(TestProfiles.applyOnce(store_, TestProfiles.BASE, 1));
+        assertTrue(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
         assertSame(profile(TestProfiles.BASE), TestProfiles.active(store_));
+        assertEquals(Boolean.TRUE, store_.values.get(Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE));
+        assertEquals(Boolean.FALSE, store_.values.get(TestProfiles.VOICE_MODE));
+        assertEquals(Integer.valueOf(0), store_.values.get(TestProfiles.LEAD_IN));
+        assertEquals(Integer.valueOf(0), store_.values.get(TestProfiles.MIC_GAIN));
+        assertEquals(Integer.valueOf(0), store_.values.get("test_step"));
+        assertEquals(-1, TestGuide.answer(store_, mic));
+        assertEquals(0, TestGuide.answered(store_));
 
-        // Changed by hand afterwards: the same build leaves it alone at the next start.
-        store_.putBoolean(Settings.Audio.MIC_ECHO_CANCEL, true);
-        assertFalse(TestProfiles.applyOnce(store_, TestProfiles.BASE, 1));
-        assertEquals(Boolean.TRUE, store_.values.get(Settings.Audio.MIC_ECHO_CANCEL));
+        // What the driver chooses afterwards stays at the next starts.
+        store_.putBoolean(TestProfiles.VOICE_MODE, true);
+        TestProfiles.apply(store_, profile(TestProfiles.ECHO));
+        assertFalse(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
+        assertEquals(Boolean.TRUE, store_.values.get(TestProfiles.VOICE_MODE));
+        assertSame(profile(TestProfiles.ECHO), TestProfiles.active(store_));
 
-        // A later build with a higher number applies its own.
-        assertTrue(TestProfiles.applyOnce(store_, TestProfiles.NORMAL, 2));
-        assertSame(profile(TestProfiles.NORMAL), TestProfiles.active(store_));
-        assertFalse(TestProfiles.applyOnce(store_, TestProfiles.NORMAL, 2));
-
-        // An unknown profile changes nothing but is not tried again either.
-        final Map<String, Object> before = new HashMap<>(store_.values);
-        assertFalse(TestProfiles.applyOnce(store_, "nothing", 3));
-        before.put(TestProfiles.APPLIED_VERSION, 3);
-        assertEquals(before, store_.values);
-    }
-
-    @Test
-    public void thisBuildStartsOnAProfileThatExists() {
-        assertNotNull(TestProfiles.byId(TestProfiles.BUILD_PROFILE));
-        assertTrue(TestProfiles.BUILD_VERSION >= 1);
+        // A profile that does not exist is not applied, and not asked again.
+        final MapStore other = new MapStore();
+        assertFalse(TestProfiles.applyOnce(other, "nothing", 3));
+        assertEquals(Integer.valueOf(3), other.values.get(TestProfiles.APPLIED_VERSION));
+        assertFalse(TestProfiles.applyOnce(other, TestProfiles.BASE, 3));
+        assertTrue(TestProfiles.BUILD_VERSION >= 2);
     }
 
     @Test
     public void aProfileSetWhileAndroidAutoRunsNeedsANewStartOnlyForWhatIsReadThen() {
         // Before the first start nothing is running with other values.
         TestProfiles.apply(store_, profile(TestProfiles.BASE));
-        assertTrue(TestProfiles.apply(store_, profile(TestProfiles.FOCUS)));
-        TestProfiles.apply(store_, profile(TestProfiles.BASE));
+        assertFalse(TestProfiles.restartNeeded(store_));
 
         TestProfiles.sessionStarted(store_);
         assertFalse(TestProfiles.restartNeeded(store_));
 
-        // A: read each time the microphone opens.
-        TestProfiles.apply(store_, profile(TestProfiles.ANSWER));
-        assertFalse(TestProfiles.restartNeeded(store_));
-        // The echo canceller too.
+        // The echo canceller: read each time the microphone opens.
         TestProfiles.apply(store_, profile(TestProfiles.ECHO));
         assertFalse(TestProfiles.restartNeeded(store_));
 
-        // B: the answer to the audio focus is read when Android Auto starts...
-        TestProfiles.apply(store_, profile(TestProfiles.FOCUS));
+        // The statistics over the projection: read when it starts...
+        TestProfiles.apply(store_, profile(TestProfiles.NORMAL));
         assertTrue(TestProfiles.restartNeeded(store_));
         // ...and going back to what it started with needs nothing.
         TestProfiles.apply(store_, profile(TestProfiles.BASE));
         assertFalse(TestProfiles.restartNeeded(store_));
 
-        // Started again with B: A + B changes only what counts at once.
-        TestProfiles.apply(store_, profile(TestProfiles.FOCUS));
-        TestProfiles.sessionStarted(store_);
-        assertFalse(TestProfiles.restartNeeded(store_));
-        TestProfiles.apply(store_, profile(TestProfiles.BOTH));
-        assertFalse(TestProfiles.restartNeeded(store_));
-
         // The decoder's switch is read at the start as well.
-        TestProfiles.apply(store_, profile(TestProfiles.VIDEO));
+        store_.putBoolean(Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE, false);
         assertTrue(TestProfiles.restartNeeded(store_));
         TestProfiles.sessionStarted(store_);
         assertFalse(TestProfiles.restartNeeded(store_));
     }
 
     @Test
-    public void theStepsThatNeedANewStartComeLastAndTogether() {
-        // Done in order from Base, Android Auto is started again as few times as the tests allow.
+    public void theGuidedStepsNeedNoNewStartOfAndroidAuto() {
+        // Done in order from Base, nothing a step sets is read only at the start.
         TestProfiles.apply(store_, profile(TestProfiles.BASE));
         TestProfiles.sessionStarted(store_);
-        int starts = 0;
         for (TestGuide.Step step : TestGuide.steps()) {
             if (step.profile == null) {
                 continue;
             }
             TestProfiles.apply(store_, profile(step.profile));
-            if (TestProfiles.restartNeeded(store_)) {
-                starts++;
-                TestProfiles.sessionStarted(store_);
-            }
+            assertFalse(step.id, TestProfiles.restartNeeded(store_));
         }
-        assertEquals(2, starts);
     }
 
     @Test
     public void theGuidedStepsNameProfilesThatExistAndKeepTheirAnswers() {
-        assertEquals(11, TestGuide.steps().size());
-        for (TestGuide.Step step : TestGuide.steps()) {
+        final String[] ids = {"mictest", "mic", "call", "echo", "siribox"};
+        assertEquals(ids.length, TestGuide.steps().size());
+        for (int i = 0; i < ids.length; i++) {
+            final TestGuide.Step step = TestGuide.steps().get(i);
+            assertEquals(ids[i], step.id);
             if (step.profile != null) {
                 assertNotNull(step.id, TestProfiles.byId(step.profile));
             }
             assertTrue(step.id, step.answers() >= 2);
             assertEquals(-1, TestGuide.answer(store_, step));
-            assertEquals("-", step.word(-1));
-            assertEquals("-", step.word(step.answers()));
         }
+        // The microphone is tested by the head unit alone before anything is asked of the phone.
+        assertEquals(TestGuide.MIC_CHECK, TestGuide.steps().get(0).kind);
+        assertEquals(TestGuide.PLAIN, TestGuide.step("mic").kind);
+        assertNull(TestGuide.step("nothing"));
         assertEquals(0, TestGuide.answered(store_));
 
-        final TestGuide.Step siriA = TestGuide.step("siriA");
-        assertEquals(6, TestGuide.steps().indexOf(siriA));
-        assertEquals(TestProfiles.ANSWER, siriA.profile);
-        assertNull(TestGuide.step("nothing"));
-        // 19:52 UTC on 17 December 2026.
+        final TestGuide.Step call = TestGuide.step("call");
+        assertEquals("call=-", TestGuide.word(store_, call));
+        // 2026-12-17 19:52 UTC.
         final long at = 1797537120000L;
-        TestGuide.answer(store_, siriA, 1, at, profile(TestProfiles.ANSWER), 600);
-        assertEquals(1, TestGuide.answer(store_, siriA));
-        assertEquals("siriA=cut", TestGuide.word(store_, siriA));
-        assertEquals(1, TestGuide.answered(store_));
+        TestGuide.answer(store_, call, 1, at, profile(TestProfiles.BASE), new TestGuide.Conditions(0, false, 6));
+        assertEquals(1, TestGuide.answer(store_, call));
+        assertEquals("call=late", TestGuide.word(store_, call));
 
-        // The plain beeps have no silence before them, whatever is chosen for the voice.
-        final TestGuide.Step beeps = TestGuide.step("beep0");
-        assertEquals(TestGuide.BEEP_PLAIN, beeps.kind);
-        assertEquals(5, beeps.answers());
-        TestGuide.answer(store_, beeps, 2, at + 180000L, null, 600);
-        final TestGuide.Step beepsAfter = TestGuide.step("beep1");
-        assertEquals(TestGuide.BEEP_LEAD, beepsAfter.kind);
-        TestGuide.answer(store_, beepsAfter, 4, at + 240000L, null, 900);
-        assertEquals(0, TestGuide.leadInMs(beeps, 600));
-        assertEquals(900, TestGuide.leadInMs(beepsAfter, 900));
-        assertEquals(0, TestGuide.leadInMs(siriA, -5));
+        final TestGuide.Step micTest = TestGuide.step("mictest");
+        TestGuide.answer(store_, micTest, 0, at + 180000L, null, new TestGuide.Conditions(0, true, 12));
+        assertEquals(2, TestGuide.answered(store_));
 
-        // An answer that does not exist is not kept.
-        TestGuide.answer(store_, siriA, 7, at, null, 0);
-        assertEquals(1, TestGuide.answer(store_, siriA));
+        // An answer the step does not have is not kept.
+        final TestGuide.Step mic = TestGuide.step("mic");
+        TestGuide.answer(store_, mic, 7, at, null, new TestGuide.Conditions(0, false, 0));
+        assertEquals(-1, TestGuide.answer(store_, mic));
 
-        final String summary = TestGuide.summary(store_, TimeZone.getTimeZone("UTC"));
-        final String[] lines = summary.split("\n");
-        assertEquals(11, lines.length);
-        assertEquals("mic=-", lines[0]);
-        // The echo canceller's call follows the plain one, before the steps that need a new start.
-        assertEquals("echo=-", lines[2]);
-        assertEquals("beep0=2 (custom, 0 ms, 19:55)", lines[3]);
-        assertEquals("beep1=4 (custom, 900 ms, 19:56)", lines[4]);
-        assertEquals("siriA=cut (answer, 600 ms, 19:52)", lines[6]);
-        assertEquals("video=-", lines[10]);
+        final String[] lines = TestGuide.summary(store_, TimeZone.getTimeZone("UTC")).split("\n");
+        assertEquals(ids.length, lines.length);
+        assertEquals("mictest=ok (custom, vr on, gain 12 dB, silence 0 ms, 19:55)", lines[0]);
+        assertEquals("mic=-", lines[1]);
+        assertEquals("call=late (base, vr off, gain 6 dB, silence 0 ms, 19:52)", lines[2]);
+        assertEquals("echo=-", lines[3]);
+        assertEquals("siribox=-", lines[4]);
 
+        // The settings of the moment are read from the same store.
+        store_.putBoolean(TestProfiles.VOICE_MODE, true);
+        store_.putInt(TestProfiles.MIC_GAIN, 18);
+        store_.putInt(TestProfiles.LEAD_IN, 300);
+        assertEquals("vr on, gain 18 dB, silence 300 ms", TestGuide.Conditions.of(store_).describe());
+
+        TestGuide.forget(store_, call);
+        assertEquals(-1, TestGuide.answer(store_, call));
         TestGuide.clear(store_);
         assertEquals(0, TestGuide.answered(store_));
-        assertEquals("siriA=-", TestGuide.word(store_, siriA));
     }
 }
