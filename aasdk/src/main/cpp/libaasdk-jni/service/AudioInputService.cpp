@@ -175,7 +175,11 @@ void AudioInputService::onAudioInputDataReady(aasdk::common::Data data)
     sendPromise->then(std::bind(&AudioInputService::readAudioInput, this->shared_from_this()),
                       std::bind(&AudioInputService::onChannelError, this->shared_from_this(), std::placeholders::_1));
 
-    auto timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now().time_since_epoch());
+    // Microseconds, as Android Auto's media timestamps are (aasdk upstream and
+    // HeadUnit Revived send the microphone's that way). This fork sent
+    // milliseconds: to a receiver that paces or judges lateness by them the
+    // voice looked a thousand times slower than real time.
+    auto timestamp = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch());
     channel_->sendAVMediaWithTimestampIndication(timestamp.count(), std::move(data), std::move(sendPromise));
 }
 
