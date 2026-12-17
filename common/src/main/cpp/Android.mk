@@ -28,4 +28,30 @@ LOCAL_ARM_NEON := true
 
 include $(BUILD_SHARED_LIBRARY)
 
+# The echo canceller for calls (aec/aec.h), a library of its own: it is loaded
+# only when the option is on (it.smg.libs.common.SpeexEcho), and if it ever
+# failed to load, common - which the whole app needs - would not be touched.
+# Plain C, no STL. ARM code at -O2: it is all arithmetic in loops.
+include $(CLEAR_VARS)
+
+LOCAL_MODULE    := jazzaec
+
+LOCAL_SRC_FILES := aec/aec.c \
+                   aec/aec_jni.c \
+                   aec/speexdsp/mdf.c \
+                   aec/speexdsp/preprocess.c \
+                   aec/speexdsp/fftwrap.c \
+                   aec/speexdsp/smallft.c \
+                   aec/speexdsp/filterbank.c
+
+LOCAL_C_INCLUDES := $(LOCAL_PATH)/aec \
+                    $(LOCAL_PATH)/aec/speexdsp
+
+LOCAL_CFLAGS := -DHAVE_CONFIG_H -O2 -fvisibility=hidden
+LOCAL_ARM_MODE := arm
+LOCAL_ARM_NEON := true
+
+LOCAL_LDLIBS := -lm
+
+include $(BUILD_SHARED_LIBRARY)
 

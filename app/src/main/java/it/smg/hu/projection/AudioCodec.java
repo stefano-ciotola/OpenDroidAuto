@@ -304,6 +304,21 @@ public class AudioCodec implements IAudioCodec, Runnable {
         }
     }
 
+    /**
+     * True when the track has played all that was written to it: what comes
+     * next starts as soon as it is written, not after the sound before it.
+     */
+    private static boolean trackEmpty(AudioTrack track, long framesWritten) {
+        if (framesWritten <= 0) {
+            return true;
+        }
+        try {
+            return (track.getPlaybackHeadPosition() & 0xFFFFFFFFL) >= framesWritten;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     private void play(int streamType, int fallback) {
         // The AudioTrack is owned by this thread alone. It used to be a field, so
         // a playback thread that outlived its stop() (the join below is bounded)
@@ -363,6 +378,10 @@ public class AudioCodec implements IAudioCodec, Runnable {
         if (Log.isInfo()) Log.i(TAG, "initialized");
 
         final int frameBytes = Math.max(1, channelConfig_ * Math.max(1, sampleSize_ / 8));
+        // While the microphone is open with the echo canceller on, it is told
+        // of everything written to the track (EchoCanceller); null for a
+        // format it does not take, and one volatile read per write otherwise.
+        final EchoCanceller.Tap echo = EchoCanceller.app().tap(sampleRate_, channelConfig_, sampleSize_);
         final byte[] silence = new byte[VoiceHold.silenceBytes(SILENCE_PIECE_MS, sampleRate_, channelConfig_, sampleSize_)];
         final long silenceAheadFrames = (long) sampleRate_ * SILENCE_AHEAD_MS / 1000L;
         long framesWritten = 0;
@@ -384,6 +403,9 @@ public class AudioCodec implements IAudioCodec, Runnable {
             // unit's fade passes on it instead of on the first words.
             final int leadInBytes = VoiceHold.silenceBytes(leadInMs_, sampleRate_, channelConfig_, sampleSize_);
             if (leadInBytes > 0) {
+                if (echo != null && echo.listening()) {
+                    echo.silence(leadInBytes, true);
+                }
                 final int written = audioTrack.write(new byte[leadInBytes], 0, leadInBytes);
                 if (written > 0) {
                     framesWritten += written / frameBytes;
@@ -415,6 +437,9 @@ public class AudioCodec implements IAudioCodec, Runnable {
                     VoiceVolume.apply(data, data.length, VoiceVolume.app().gain());
                 }
                 if (data != null){
+                    if (echo != null && echo.listening()) {
+                        echo.played(data, data.length, gain, trackEmpty(audioTrack, framesWritten));
+                    }
                     int written = audioTrack.write(data, 0, data.length);
                     if (written < 0) {
                         Log.e(TAG, "AudioTrack.write failed: " + written);
@@ -434,6 +459,9 @@ public class AudioCodec implements IAudioCodec, Runnable {
                     // ahead at all times, not a whole buffer of it.
                     final long played = audioTrack.getPlaybackHeadPosition() & 0xFFFFFFFFL;
                     if (silence.length > 0 && framesWritten - played < silenceAheadFrames) {
+                        if (echo != null && echo.listening()) {
+                            echo.silence(silence.length, framesWritten <= played);
+                        }
                         final int written = audioTrack.write(silence, 0, silence.length);
                         if (written > 0) {
                             framesWritten += written / frameBytes;

@@ -164,6 +164,7 @@
 	<string name="mic_channel_both">Both, averaged</string>
 	<string name="mic_channel_left">Left only</string>
 	<string name="mic_channel_right">Right only</string>
+	<string name="advanced_settings_mic_echo_cancel">Echo canceller in calls: takes the caller\'s own voice out of the microphone (test)</string>
 	<string name="advanced_settings_enablehondaimid">Enable Honda iMid</string>
 	<string name="advanced_settings_honda_keep_source">Android Auto is the audio source while it is on screen: the steering wheel keys go to it and the radio goes quiet</string>
 	<string name="advanced_settings_honda_return_to_projection">Return to Android Auto after calls, reverse camera and Honda voice</string>

@@ -83,6 +83,8 @@ public final class MicStats {
     private static long stereoWindowStartMs_;
     private static double leftRms_ = -1;
     private static double rightRms_ = -1;
+    /** The echo canceller's own line (EchoCanceller.Session.describe), empty while it is not asked for. */
+    private static String echo_ = "";
 
     private static final ArrayDeque<String> events_ = new ArrayDeque<>();
 
@@ -224,6 +226,17 @@ public final class MicStats {
         }
     }
 
+    /**
+     * What the echo canceller is doing ("aec delay 384 ms | echo -16 dB..."),
+     * or why it is not ("aec OFF: ..."); empty when the option is off. Kept
+     * after the microphone closes, so a call can be read afterwards.
+     */
+    public static void onEcho(String text) {
+        synchronized (lock_) {
+            echo_ = text != null ? text : "";
+        }
+    }
+
     /** The pieces the voice leaves in (AudioInput.PIECE_MS), at each opening. */
     public static void onPieces(int pieceMs) {
         synchronized (lock_) {
@@ -355,7 +368,8 @@ public final class MicStats {
      * spends in JazzPlay; "lost": pieces dropped when the sending fell behind;
      * "hw": how often the Honda hands over a block of the microphone, a delay
      * of its own before that; "mic-hw": the period the kernel granted and, with
-     * both channels recorded, each one's level)
+     * both channels recorded, each one's level; "mic-aec": the echo canceller,
+     * when asked for, see EchoCanceller.Session.describe)
      * "mic-evt open 22:03:10 | close 22:02:40 (8 s, peak -21 dB)" (newest first).
      */
     public static String report() {
@@ -403,6 +417,9 @@ public final class MicStats {
                     }
                     text.append("L ").append(decibels(leftRms_)).append(" R ").append(decibels(rightRms_)).append(" rms");
                 }
+            }
+            if (!echo_.isEmpty()) {
+                text.append("\nmic-").append(echo_);
             }
             text.append("\nmic-evt ");
             if (events_.isEmpty()) {
@@ -473,6 +490,7 @@ public final class MicStats {
             levelRms_ = -1;
             sessionPeak_ = 0;
             silentSinceMs_ = -1;
+            echo_ = "";
             events_.clear();
         }
     }

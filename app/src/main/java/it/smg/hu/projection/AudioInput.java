@@ -146,6 +146,9 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
     private void recordLoop(AudioRecord record, MicQueue queue, int factor, int channels, int pick) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
         final byte[] piece = new byte[pieceBytes_];
+        // The echo canceller, when asked for (Avanzate > Honda): opened and
+        // closed by this thread, the only one that uses it.
+        final EchoCanceller.Session echo = openEchoCanceller();
         // Both channels recorded while Android Auto gets one: twice the bytes,
         // then each one's level for the statistics and the one picked (MicChannels).
         final int sendChannels = Math.max(1, channelConfig_);
@@ -211,10 +214,51 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
                     MicStats.onStereo(recorded, length);
                     length = MicChannels.toMono(recorded, length, pick, piece);
                 }
+                if (echo != null) {
+                    // Takes what JazzPlay is playing out of the piece, in
+                    // place; on any trouble it leaves the piece as it is.
+                    echo.process(piece, length);
+                }
                 queue.put(piece, length, now);
             }
         } finally {
             queue.close();
+            if (echo != null) {
+                echo.close();
+            }
+        }
+    }
+
+    /**
+     * The echo canceller for this opening of the microphone, or null: the
+     * option is off, or it cannot run here (the statistics say why). Never
+     * throws: a call must go on without it.
+     */
+    private EchoCanceller.Session openEchoCanceller() {
+        try {
+            if (!settings_.audio.micEchoCancel()) {
+                MicStats.onEcho("");
+                return null;
+            }
+            final EchoCanceller canceller = EchoCanceller.app();
+            final EchoCanceller.Session session = canceller.open(EchoCanceller.speex(), new EchoCanceller.DelayStore() {
+                @Override
+                public int delayMs() {
+                    return settings_.audio.micEchoDelayMs();
+                }
+
+                @Override
+                public void delayMs(int delayMs) {
+                    settings_.audio.micEchoDelayMs(delayMs);
+                }
+            }, sampleRate_, Math.max(1, channelConfig_), sampleSize_);
+            MicStats.onEcho(session != null ? session.describe() : "aec OFF: " + canceller.refusal());
+            if (Log.isInfo()) Log.i(TAG, session != null ? "echo canceller on" : "echo canceller off: " + canceller.refusal());
+            return session;
+        } catch (Throwable e) {
+            Log.e(TAG, "the echo canceller did not open", e);
+            MicStats.onEcho("aec OFF: open " + e.getClass().getSimpleName());
+            return null;
         }
     }
 

@@ -574,6 +574,29 @@ public class Settings {
             return SP.getInt(MIC_CHANNEL, MIC_CHANNEL_DEFAULT_VALUE);
         }
 
+        // The echo canceller for calls (EchoCanceller): takes what JazzPlay
+        // plays out of the microphone before it goes to the phone. A test,
+        // off by default: tried on made-up signals, not yet in the car.
+        // Read at each opening of the microphone.
+        public final static String MIC_ECHO_CANCEL = "mic_echo_cancel";
+        public final static boolean MIC_ECHO_CANCEL_DEFAULT_VALUE = false;
+
+        public boolean micEchoCancel() {
+            return SP.getBoolean(MIC_ECHO_CANCEL, MIC_ECHO_CANCEL_DEFAULT_VALUE);
+        }
+
+        // The delay it found in the last call, ms (-1: none yet): the next
+        // one starts from it instead of searching from scratch.
+        public final static String MIC_ECHO_DELAY_MS = "mic_echo_delay_ms";
+
+        public int micEchoDelayMs() {
+            return SP.getInt(MIC_ECHO_DELAY_MS, -1);
+        }
+
+        public void micEchoDelayMs(int delayMs) {
+            SP.edit().putInt(MIC_ECHO_DELAY_MS, delayMs).apply();
+        }
+
         public int voiceGainDb() {
             return SP.getInt(VOICE_GAIN_DB, VOICE_GAIN_DB_DEFAULT_VALUE);
         }
