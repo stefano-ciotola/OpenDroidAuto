@@ -243,17 +243,6 @@
 	<string name="settings_section_vehicle">VEICOLO</string>
 	<string name="settings_section_projection">PROIEZIONE</string>
 	<string name="settings_section_background">IN BACKGROUND</string>
-	<string name="settings_section_video_presets">PROVA VIDEO</string>
-	<string name="video_presets_hint">Il decoder è fisso sul preset F, il migliore delle prove. Resta da vedere se a 60 fotogrammi al secondo è più fluido: tocca una riga, esci e riavvia la proiezione, poi confronta RX e LAT nella scheda Video delle statistiche e premi Salva.</string>
-	<string name="video_preset_applied">Preset %1$s attivo: vale dal prossimo avvio di Android Auto</string>
-	<string-array name="video_preset_names">
-		<item>F · 30 fps (consigliato)</item>
-		<item>F60 · 60 fps (prova)</item>
-	</string-array>
-	<string-array name="video_preset_descriptions">
-		<item>Nvidia, un fotogramma alla volta, patch SPS e livello 3.1, spinta e uscita rapida</item>
-		<item>Lo stesso a 60 fotogrammi al secondo: più fluido se il box li manda e il chip regge</item>
-	</string-array>
 	<string name="settings_section_diagnostics">DIAGNOSTICA</string>
 	<string name="settings_section_wireless">WIRELESS</string>
 	<string name="theme_title">Tema</string>

@@ -252,17 +252,6 @@
 	<string name="settings_section_vehicle">VEHICLE</string>
 	<string name="settings_section_projection">PROJECTION</string>
 	<string name="settings_section_background">IN THE BACKGROUND</string>
-	<string name="settings_section_video_presets">VIDEO TEST</string>
-	<string name="video_presets_hint">The decoder is fixed to preset F, the best of the tests. What is left is whether 60 frames per second is smoother: tap a row, leave and restart the projection, then compare RX and LAT in the Video tab of the statistics and press Save.</string>
-	<string name="video_preset_applied">Preset %1$s on: it applies from the next Android Auto start</string>
-	<string-array name="video_preset_names">
-		<item>F · 30 fps (recommended)</item>
-		<item>F60 · 60 fps (test)</item>
-	</string-array>
-	<string-array name="video_preset_descriptions">
-		<item>Nvidia, one frame at a time, SPS patch and level 3.1, push and early release</item>
-		<item>The same at 60 frames per second: smoother if the box sends them and the chip keeps up</item>
-	</string-array>
 	<string name="settings_section_diagnostics">DIAGNOSTICS</string>
 	<string name="settings_section_bluetooth" translatable="false">BLUETOOTH</string>
 	<string name="settings_section_log" translatable="false">LOG</string>

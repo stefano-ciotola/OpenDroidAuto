@@ -17,7 +17,10 @@
 //   OUT  frames the decoder returned
 //   SHOW frames queued to the native window
 //
-// plus arrival->display latency, queue/decoder depth, drops and CPU usage.
+// plus arrival->display latency, the time each frame spends with the decoder
+// ("dec": from OMXCodec taking it to the picture coming back), queue/decoder
+// depth, drops, CPU usage and, where the kernel lets an app read them, the
+// clocks the Tegra's video decoder is running at ("CLK").
 // Every hook is a single branch while the collector is stopped.
 class VideoStats {
 public:
@@ -106,6 +109,7 @@ private:
     };
 
     static constexpr uint32_t kArrivalRing = 128;
+    static constexpr uint32_t kFedRing = 32;
     static constexpr int kReportIntervalMs = 2000;
     static constexpr int64_t kOffsetBucketNs = 15000000000LL;
 
@@ -126,6 +130,10 @@ private:
     int64_t lastStampUs_ = 0;
     int64_t lastStampArrivalNs_ = 0;
     size_t queueLength_ = 0;
+    // When each frame still with the decoder was handed to it, oldest first.
+    int64_t fedAtNs_[kFedRing] = {};
+    uint32_t fedHead_ = 0;
+    uint32_t fedTail_ = 0;
     uint64_t fedTotal_ = 0;
     uint64_t decodedTotal_ = 0;
     uint64_t droppedTotal_ = 0;

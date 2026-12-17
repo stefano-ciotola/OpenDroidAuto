@@ -13,6 +13,7 @@ import androidx.annotation.Keep;
 import java.io.File;
 import java.nio.ByteBuffer;
 
+import it.smg.hu.manager.StartTimeline;
 import it.smg.hu.R;
 import it.smg.hu.config.ODALog;
 import it.smg.hu.config.Settings;
@@ -138,6 +139,8 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
             videoCodec_ = codec;
             configured_ = true;
             running_ = true;
+            firstFrame_ = true;
+            StartTimeline.app().mark(StartTimeline.DECODER, android.os.SystemClock.elapsedRealtime());
             setActive(this);
             pollHandler_.removeCallbacks(overloadPoll_);
             if ((options & OMXVideoCodec.OPTION_SOFTWARE) != 0) {
@@ -148,11 +151,16 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
     }
 
     private int decoderOptions() {
-        activePreset_ = it.smg.hu.config.VideoPresets.currentId(settings_);
+        activePreset_ = PRESET;
         return decoderOptions(settings_);
     }
 
     // The video preset the running decoder was started with, for the statistics.
+    /** True until the first frame after the decoder started has come. */
+    private volatile boolean firstFrame_;
+
+    /** The fixed video setup (Settings.Video), as the saved statistics name it. */
+    static final String PRESET = "F";
     private static volatile String activePreset_ = "-";
 
     /** The letter of the video preset the decoder started with ("-": none matched). */
@@ -324,6 +332,11 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
         // still arriving.
         OMXVideoCodec videoCodec = videoCodec_;
         if (configured_ && running_ && videoCodec != null) {
+            if (firstFrame_) {
+                // The first one after the decoder started: the end of a start (StartTimeline).
+                firstFrame_ = false;
+                StartTimeline.app().mark(StartTimeline.FRAME, android.os.SystemClock.elapsedRealtime());
+            }
             if (Log.isVerbose()) Log.v(TAG, "video message size: " + data.limit());
             videoCodec.mediaDecode(timestamp, data, data.limit());
         }

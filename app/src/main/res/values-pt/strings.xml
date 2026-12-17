@@ -228,17 +228,6 @@
     <string name="settings_section_vehicle">VEÍCULO</string>
     <string name="settings_section_projection">PROJEÇÃO</string>
     <string name="settings_section_background">EM SEGUNDO PLANO</string>
-    <string name="settings_section_video_presets">TESTE DE VÍDEO</string>
-    <string name="video_presets_hint">O decodificador está fixo no preset F, o melhor dos testes. Falta ver se 60 quadros por segundo é mais fluido: toque numa linha, saia e reinicie a projeção, depois compare RX e LAT na aba Vídeo das estatísticas e toque em Salvar.</string>
-    <string name="video_preset_applied">Predefinição %1$s ativa: vale a partir do próximo início do Android Auto</string>
-    <string-array name="video_preset_names">
-        <item>F · 30 fps (recomendado)</item>
-        <item>F60 · 60 fps (teste)</item>
-    </string-array>
-    <string-array name="video_preset_descriptions">
-        <item>Nvidia, um quadro por vez, patch SPS e nível 3.1, empurrão e saída rápida</item>
-        <item>O mesmo a 60 quadros por segundo: mais fluido se o box os enviar e o chip aguentar</item>
-    </string-array>
     <string name="settings_section_diagnostics">DIAGNÓSTICO</string>
     <string name="settings_section_wireless">SEM FIO</string>
     <string name="theme_title">Tema</string>

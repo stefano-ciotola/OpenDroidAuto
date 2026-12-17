@@ -34,6 +34,50 @@ void appendTiming(char* text, std::size_t capacity, const char* name, uint32_t c
              static_cast<int>(maxTenths / 10), static_cast<int>(maxTenths % 10));
 }
 
+// "CLK vde 250 bsev 250 sclk 120 avp.sclk 40 emc 400 avp.emc 100 MHz": the
+// clocks of the Tegra's video decoder, from the kernel's debugfs, which this
+// head unit mounts and, on its kernel, leaves readable to apps. The decoder's
+// own library (libnvmmlite_video.so) raises and lowers them by how many
+// picture buffers it has free: "vde" is the decoding hardware, "bsev" its
+// bitstream engine, "sclk" what the AVP (the small processor that parses the
+// stream) runs at and "avp.sclk" what the decoder asked for it, "emc" the
+// memory and "avp.emc" the decoder's floor for it. "CLK n/a" when none can be
+// read; a rate of 0 is a clock that is switched off.
+std::string tegraClocks() {
+    static const char* const kNames[] = {"vde", "bsev", "sclk", "avp.sclk", "emc", "avp.emc"};
+    std::string line = "CLK";
+    bool any = false;
+    for (const char* name : kNames) {
+        char path[96];
+        snprintf(path, sizeof(path), "/sys/kernel/debug/clock/%s/rate", name);
+        FILE* file = fopen(path, "r");
+        if (file == nullptr) {
+            continue;
+        }
+        unsigned long long rate = 0;
+        const bool read = fscanf(file, "%llu", &rate) == 1;
+        fclose(file);
+        if (!read) {
+            continue;
+        }
+        // Switched off (its state file says 0, or "off"): shown as 0.
+        snprintf(path, sizeof(path), "/sys/kernel/debug/clock/%s/state", name);
+        file = fopen(path, "r");
+        if (file != nullptr) {
+            char state[8] = "";
+            if (fscanf(file, "%7s", state) == 1 && (strcmp(state, "0") == 0 || strcmp(state, "off") == 0)) {
+                rate = 0;
+            }
+            fclose(file);
+        }
+        char text[48];
+        snprintf(text, sizeof(text), " %s %llu", name, (rate + 500000ULL) / 1000000ULL);
+        line += text;
+        any = true;
+    }
+    return any ? line + " MHz" : line + " n/a";
+}
+
 using Clock = std::chrono::steady_clock;
 
 int64_t nowNs() {
@@ -387,6 +431,8 @@ void VideoStats::resetLocked() {
     lastStampUs_ = 0;
     lastStampArrivalNs_ = 0;
     queueLength_ = 0;
+    fedHead_ = 0;
+    fedTail_ = 0;
     fedTotal_ = 0;
     decodedTotal_ = 0;
     droppedTotal_ = 0;
@@ -542,7 +588,16 @@ void VideoStats::onFed(bool hasSlice) {
     if (!enabled() || !hasSlice) {
         return;
     }
+    const int64_t now = nowNs();
     std::lock_guard<std::mutex> lock(mutex_);
+    if (fedTotal_ <= decodedTotal_) {
+        // Nothing with the decoder: whatever is left in the list never came out.
+        fedTail_ = fedHead_;
+    }
+    if (fedHead_ - fedTail_ >= kFedRing) {
+        ++fedTail_;
+    }
+    fedAtNs_[fedHead_++ % kFedRing] = now;
     ++window_.fedFrames;
     ++fedTotal_;
     const int64_t depth = static_cast<int64_t>(fedTotal_) - static_cast<int64_t>(decodedTotal_);
@@ -554,9 +609,19 @@ void VideoStats::onDecoded() {
     if (!enabled()) {
         return;
     }
+    const int64_t now = nowNs();
     std::lock_guard<std::mutex> lock(mutex_);
     ++window_.decodedFrames;
     ++decodedTotal_;
+    if (fedTail_ != fedHead_) {
+        // The hardware decoder gives pictures back in the order it took the
+        // frames: this one is the oldest still with it. (The software
+        // decoder times itself, onDecodeTime, and never calls onFed.)
+        const int64_t spent = now - fedAtNs_[fedTail_++ % kFedRing];
+        ++window_.decodeCount;
+        window_.decodeSumNs += spent;
+        window_.decodeMaxNs = std::max(window_.decodeMaxNs, spent);
+    }
 }
 
 void VideoStats::benchReset() {
@@ -716,6 +781,10 @@ void VideoStats::run() {
         // Time the output thread waited to hand a frame back to OMXCodec, in
         // milliseconds with one decimal: about 0 when nothing holds the codec's
         // lock, about one frame interval when a callback waits in read().
+        // "dec": how long a frame was with the decoder, from OMXCodec taking
+        // it from OMXSource to the picture coming back (the copy, two binder
+        // calls and the decoding itself); what is left of LAT was spent
+        // waiting to be taken, and showing.
         char release[96] = "";
         appendTiming(release, sizeof(release), "rel", window.releaseCount, window.releaseSumNs, window.releaseMaxNs);
         appendTiming(release, sizeof(release), "dec", window.decodeCount, window.decodeSumNs, window.decodeMaxNs);
@@ -734,6 +803,10 @@ void VideoStats::run() {
         const std::string cpuLine = cpu.sample();
         if (!cpuLine.empty()) {
             report += "\n" + cpuLine;
+        }
+        const std::string clockLine = tegraClocks();
+        if (!clockLine.empty()) {
+            report += "\n" + clockLine;
         }
         if (!summary.empty()) {
             report += "\n" + summary;

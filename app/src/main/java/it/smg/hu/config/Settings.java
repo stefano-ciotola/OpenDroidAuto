@@ -294,11 +294,10 @@ public class Settings {
             SP.edit().putInt(VIDEO_RESOLUTION, res).apply();
         }
 
+        // Fixed at 30 fps since 17 December: asked for 60 (the old F60 test),
+        // the box went on sending 30. A 60 saved by that test is ignored.
         public int fps(){
-            return SP.getInt(VIDEO_FPS,VIDEO_FPS_DEFAULT_VALUE);
-        }
-        public void fps(int fps){
-            SP.edit().putInt(VIDEO_FPS, fps).apply();
+            return VIDEO_FPS_DEFAULT_VALUE;
         }
 
         public int dpi() {
@@ -379,8 +378,8 @@ public class Settings {
         // tests, the one that went best: the Tegra's hardware decoder (Nvidia
         // OMX) fed one frame at a time, the SPS patch with the declared level
         // raised to 3.1 (the box declares 1.0), the push while the screen is
-        // still and the early release of decoded frames. Only the frame rate is
-        // left to choose (VideoPresets: F at 30 fps, F60 at 60). The software
+        // still and the early release of decoded frames, at 30 fps (the box
+        // sends 30 even when asked for 60, so that choice is gone too). The software
         // decoder, the RGBX surface, the other Nvidia options, the old dropping
         // of late frames and the stream recording stay in the code but are no
         // longer offered, and values saved by their old switches are ignored.

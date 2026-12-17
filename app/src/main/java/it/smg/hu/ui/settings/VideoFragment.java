@@ -24,7 +24,6 @@ public class VideoFragment extends BaseSettingsFragment {
 
     private static final String TAG = "VideoFragment";
 
-    private final java.util.List<CheckBox> presetRows_ = new java.util.ArrayList<>();
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -109,8 +108,6 @@ public class VideoFragment extends BaseSettingsFragment {
         initCheckBox(statsOverlay, settings.video, Settings.Video.VIDEO_STATS_OVERLAY, Settings.Video.VIDEO_STATS_OVERLAY_DEFAULT_VALUE);
         view.findViewById(R.id.systemExport).setOnClickListener(v -> startSystemExport());
 
-        initPresets(view);
-
         return view;
 
     }
@@ -118,51 +115,6 @@ public class VideoFragment extends BaseSettingsFragment {
     @Override
     protected String tag() {
         return TAG;
-    }
-
-    // One row per video preset (F at 30 fps, F60 at 60), under the hint: a
-    // tap sets the frame rate, the lit row is the one in use.
-    private void initPresets(View view) {
-        final android.widget.LinearLayout group = view.findViewById(R.id.videoPresets);
-        final String[] names = getResources().getStringArray(R.array.video_preset_names);
-        final String[] descriptions = getResources().getStringArray(R.array.video_preset_descriptions);
-        presetRows_.clear();
-        for (int i = 0; i < it.smg.hu.config.VideoPresets.ALL.size(); i++) {
-            final it.smg.hu.config.VideoPresets.Preset preset = it.smg.hu.config.VideoPresets.ALL.get(i);
-            final View divider = new View(getActivity());
-            divider.setTag("divider");
-            group.addView(divider, new android.widget.LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
-            final CheckBox row = new CheckBox(getActivity());
-            final android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder(names[i]);
-            final int descriptionStart = text.length() + 1;
-            text.append('\n').append(descriptions[i]);
-            text.setSpan(new android.text.style.RelativeSizeSpan(0.8f), descriptionStart, text.length(),
-                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            row.setText(text);
-            row.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17);
-            row.setMinHeight(dp(56));
-            row.setOnClickListener(v -> applyPreset(preset));
-            group.addView(row, new android.widget.LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            presetRows_.add(row);
-        }
-        refreshPresets();
-    }
-
-    private void applyPreset(it.smg.hu.config.VideoPresets.Preset preset) {
-        it.smg.hu.config.VideoPresets.apply(it.smg.hu.config.VideoPresets.store(settings), preset);
-        refreshPresets();
-        Toast.makeText(getActivity(), getString(R.string.video_preset_applied, preset.id), Toast.LENGTH_LONG).show();
-    }
-
-    private Void refreshPresets() {
-        final it.smg.hu.config.VideoPresets.Preset current = it.smg.hu.config.VideoPresets.current(
-                it.smg.hu.config.VideoPresets.store(settings));
-        for (int i = 0; i < presetRows_.size(); i++) {
-            presetRows_.get(i).setChecked(it.smg.hu.config.VideoPresets.ALL.get(i) == current);
-        }
-        return null;
     }
 
     // Copies the head unit's readable system files to the USB stick

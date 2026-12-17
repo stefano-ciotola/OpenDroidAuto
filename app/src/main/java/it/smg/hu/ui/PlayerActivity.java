@@ -35,6 +35,7 @@ import it.smg.hu.config.AppLocale;
 import it.smg.hu.config.Settings;
 import it.smg.hu.manager.HondaConnectManager;
 import it.smg.hu.manager.ConnectionManager;
+import it.smg.hu.manager.StartTimeline;
 import it.smg.hu.projection.InputDevice;
 import it.smg.hu.projection.AudioStats;
 import it.smg.hu.projection.MicStats;
@@ -251,7 +252,8 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
 
         lastSummary_ = StatsSummary.plain(items);
         lastVideo_ = "preset " + OMXVideoOutput.activePreset() + "\n"
-                + (report != null ? report : getString(R.string.video_stats_waiting));
+                + (report != null ? report : getString(R.string.video_stats_waiting))
+                + "\n" + StartTimeline.app().report();
         lastHonda_ = hondaSection(steering);
         lastMic_ = (honda != null ? "honda audio pwr " + honda.audioPowerStatus() + " | " + honda.volumeStatus() + "\n" : "")
                 + AudioStats.report() + "\n" + MicStats.report()

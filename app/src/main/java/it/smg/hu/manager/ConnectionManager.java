@@ -123,6 +123,7 @@ public final class ConnectionManager {
 
     private void publish(String message) {
         lastMessage_ = message;
+        StartTimeline.app().state(policy_.state().name(), android.os.SystemClock.elapsedRealtime());
         Intent intent = new Intent(ACTION_STATE_CHANGED);
         intent.putExtra(EXTRA_STATE, policy_.state().name());
         intent.putExtra(EXTRA_MODE, policy_.mode());
