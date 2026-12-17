@@ -1,0 +1,56 @@
+package it.smg.hu.ui;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.widget.Toast;
+
+import it.smg.libs.common.Log;
+
+/**
+ * A line said on screen from wherever the app notices something the driver
+ * has to know and nothing else would tell (the microphone blocked by the
+ * head unit, for one). From any thread; the same text at most once a minute,
+ * so a phone that keeps asking does not fill the screen.
+ */
+public final class UserNotice {
+
+    private static final long SAME_TEXT_EVERY_MS = 60000;
+
+    private static Context context_;
+    private static Handler mainHandler_;
+    private static int lastText_;
+    private static long lastAtMs_;
+
+    private UserNotice() {
+    }
+
+    public static synchronized void init(Context context) {
+        context_ = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        mainHandler_ = new Handler(Looper.getMainLooper());
+    }
+
+    public static void show(final int textId) {
+        final Context context;
+        final Handler handler;
+        synchronized (UserNotice.class) {
+            context = context_;
+            handler = mainHandler_;
+            final long now = SystemClock.uptimeMillis();
+            if (context == null || handler == null
+                    || (textId == lastText_ && lastAtMs_ != 0 && now - lastAtMs_ < SAME_TEXT_EVERY_MS)) {
+                return;
+            }
+            lastText_ = textId;
+            lastAtMs_ = now;
+        }
+        handler.post(() -> {
+            try {
+                Toast.makeText(context, textId, Toast.LENGTH_LONG).show();
+            } catch (Throwable e) {
+                Log.e("UserNotice", "could not show the notice", e);
+            }
+        });
+    }
+}

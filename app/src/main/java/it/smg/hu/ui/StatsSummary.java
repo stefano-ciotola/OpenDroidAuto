@@ -104,7 +104,7 @@ final class StatsSummary {
         }
 
         final String mic = micSummary != null && !micSummary.isEmpty() ? micSummary : "mic -";
-        final Level micLevel = mic.contains("SILENT") ? Level.BAD
+        final Level micLevel = mic.contains("SILENT") || mic.contains("BLOCKED") ? Level.BAD
                 : mic.startsWith("mic open") ? Level.GOOD
                 : mic.startsWith("mic failed") ? Level.WARN : Level.NONE;
         items.add(new Item(micLevel, "mic", mic));

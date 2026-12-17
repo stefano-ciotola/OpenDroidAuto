@@ -44,6 +44,10 @@ jobs:
       # how fast an optimised build runs.
       - name: Echo canceller tests
         run: bash tools/native/aec_test.sh --bench
+      # The library that frees a recording stuck in the Honda's sound server
+      # (common/src/main/cpp/audiofix), against a stand-in libmedia.so.
+      - name: Stuck recording release test
+        run: bash tools/native/audiofix_test.sh
       # Builds common's native output first so aasdk's prefab import resolves.
       - name: Build native dependencies for lint
         run: ./gradlew :common:build
@@ -127,7 +131,7 @@ jobs:
       - name: Check the APK's native libraries
         run: |
           unzip -l app/build/outputs/apk/release/HondaAppCenter_A1.apk | grep 'lib/' || true
-          for library in libcommon.so libjazzaec.so libaasdk-jni.so libc++_shared.so; do
+          for library in libcommon.so libjazzaec.so libjazzaudiofix.so libaasdk-jni.so libc++_shared.so; do
             unzip -l app/build/outputs/apk/release/HondaAppCenter_A1.apk | grep -q "lib/armeabi-v7a/$library" \
               || { echo "missing from the APK: $library"; exit 1; }
           done

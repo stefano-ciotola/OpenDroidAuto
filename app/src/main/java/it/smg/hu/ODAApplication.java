@@ -89,6 +89,7 @@ public class ODAApplication extends MultiDexApplication {
         WIFIManager.init(getApplicationContext());
         NotificationFactory.init(getApplicationContext());
         AppBadge.init(getApplicationContext());
+        it.smg.hu.ui.UserNotice.init(getApplicationContext());
         if (Settings.instance().advanced.hondaIntegrationEnabled()) {
             HondaConnectManager.init(getApplicationContext());
         }

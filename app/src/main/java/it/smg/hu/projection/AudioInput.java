@@ -9,10 +9,14 @@ import androidx.annotation.Keep;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
+import it.smg.hu.R;
 import it.smg.hu.config.Settings;
 import it.smg.hu.manager.HondaConnectManager;
+import it.smg.hu.ui.UserNotice;
+import it.smg.libs.common.AudioServerRepair;
 import it.smg.libs.common.Log;
 
 public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
@@ -46,6 +50,13 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
     private volatile MicQueue queue_;
     /** AudioRecord's minimum buffer, for its own buffer. */
     private int minBuffer_;
+    /**
+     * Counts the stop() calls: an opening can take seconds when the Honda's
+     * sound server stumbles (MicOpener), and the session may end meanwhile
+     * from another thread. One that finds a stop came while it was opening
+     * closes what it opened.
+     */
+    private final AtomicInteger stops_ = new AtomicInteger();
     private int pieceBytes_;
 
     public AudioInput(){
@@ -271,54 +282,118 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         return Math.max(1, FAST_CAPTURE_RATE / sampleRate_);
     }
 
-    /** Why the last openRecord failed ("config", "init", "start", "state 1"...). */
-    private String openFailure_ = "";
+    /** A recorder that is recording, and how many times faster than Android Auto's rate. */
+    private static final class Recorder {
+        final AudioRecord record;
+        final int factor;
+
+        Recorder(AudioRecord record, int factor) {
+            this.record = record;
+            this.factor = factor;
+        }
+    }
 
     /**
-     * An AudioRecord at this rate, recording; null if the Honda refuses it
-     * (openFailure_ says how), with nothing left open.
+     * An AudioRecord at this rate, recording, or why the Honda refuses it
+     * ("config", "init", "start", "state 1"...), with nothing left open.
+     * Called on MicOpener's thread: the start may never return.
      */
-    private AudioRecord openRecord(int rate, int channels) {
+    private MicOpener.Outcome openRecord(int rate, int channels, int factor) {
         final int minBuffer = AudioRecord.getMinBufferSize(rate, channels2num(channels), sampleSizeFromInt(sampleSize_));
         if (minBuffer <= 0) {
-            openFailure_ = "min buffer " + minBuffer + " at " + rate;
-            return null;
+            return MicOpener.Outcome.failed("min buffer " + minBuffer + " at " + rate);
         }
-        final AudioRecord record;
+        final int sampleBytes = Math.max(1, sampleSize_ / 8);
+        final int bigBuffer = MicOpener.recordBufferBytes(minBuffer, rate, channels, sampleBytes);
+        AudioRecord record = null;
+        int buffer = bigBuffer;
         try {
-            // Its own buffer is only a margin now: the recording thread empties it as it fills.
-            record = new AudioRecord(sourceType_, rate, channels2num(channels), sampleSizeFromInt(sampleSize_), minBuffer * 4);
+            record = new AudioRecord(sourceType_, rate, channels2num(channels), sampleSizeFromInt(sampleSize_), buffer);
+            if (record.getState() != AudioRecord.STATE_INITIALIZED && bigBuffer > minBuffer * 4) {
+                // Not with the big buffer (no memory for it in the sound
+                // server?): the size it always had.
+                release(record);
+                buffer = minBuffer * 4;
+                record = new AudioRecord(sourceType_, rate, channels2num(channels), sampleSizeFromInt(sampleSize_), buffer);
+            }
         } catch (IllegalArgumentException e) {
             Log.e(TAG, "Invalid AudioRecord configuration at " + rate + " Hz", e);
-            openFailure_ = "config";
-            return null;
+            if (record != null) {
+                release(record);
+            }
+            return MicOpener.Outcome.failed("config");
         }
         if (Log.isDebug()) Log.d(TAG, "State: " + record.getState() + ", recording state: " + record.getRecordingState());
         if (record.getState() != AudioRecord.STATE_INITIALIZED) {
-            openFailure_ = "init";
             release(record);
-            return null;
+            return MicOpener.Outcome.failed("init");
         }
         try {
             record.startRecording();
         } catch (IllegalStateException e) {
             Log.e(TAG, "Unable to start microphone recording at " + rate + " Hz", e);
-            openFailure_ = "start";
             release(record);
-            return null;
+            return MicOpener.Outcome.failed("start");
         }
         if (record.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
-            Log.e(TAG, "wrong recording state " + record.getRecordingState() + " at " + rate + " Hz");
-            openFailure_ = "state " + record.getRecordingState();
+            final String why = "state " + record.getRecordingState();
+            Log.e(TAG, "wrong recording " + why + " at " + rate + " Hz");
             try {
                 record.stop();
             } catch (IllegalStateException ignored) {
             }
             release(record);
-            return null;
+            return MicOpener.Outcome.failed(why);
         }
-        if (Log.isInfo()) Log.i(TAG, "recording at " + rate + " Hz, " + channels + " ch, buffer " + (minBuffer * 4) + " B");
-        return record;
+        if (Log.isInfo()) Log.i(TAG, "recording at " + rate + " Hz, " + channels + " ch, buffer " + buffer + " B");
+        return MicOpener.Outcome.recording(new Recorder(record, factor));
+    }
+
+    /** The microphone and the sound server, for MicOpener. */
+    private final class Microphone implements MicOpener.Device {
+        private final int channels_;
+        private final int fastFactor_;
+        /** Set by the first opening: asked at 48 kHz, the Honda refused. */
+        volatile String fastRefusal_ = "";
+
+        Microphone(int channels, int fastFactor) {
+            channels_ = channels;
+            fastFactor_ = fastFactor;
+        }
+
+        @Override
+        public MicOpener.Outcome open() {
+            if (fastFactor_ > 1 && fastRefusal_.isEmpty()) {
+                final MicOpener.Outcome fast = openRecord(sampleRate_ * fastFactor_, channels_, fastFactor_);
+                if (fast.recorder != null) {
+                    return fast;
+                }
+                fastRefusal_ = fast.failure;
+            }
+            return openRecord(sampleRate_, channels_, 1);
+        }
+
+        @Override
+        public void close(Object recorder) {
+            final AudioRecord record = ((Recorder) recorder).record;
+            try {
+                record.stop();
+            } catch (IllegalStateException ignored) {
+            }
+            AudioInput.release(record);
+        }
+
+        @Override
+        public boolean release(int span) {
+            final int newest = AudioServerRepair.releaseInputs(span);
+            if (Log.isWarn()) Log.w(TAG, "asked the sound server to release its inputs, " + span + " handles back from " + newest);
+            return newest > 0;
+        }
+
+        @Override
+        public void pause(long ms) {
+            SystemClock.sleep(ms);
+        }
     }
 
     private static void release(AudioRecord record) {
@@ -345,13 +420,6 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             return false;
         }
 
-        // The Honda's voice mode (Avanzate > Honda, off by default) before the
-        // recording, waited for: its echo canceller has to be on first.
-        HondaConnectManager hondaManager = hondaManager();
-        if (hondaManager != null) {
-            MicStats.onVoiceMode(hondaManager.startMicSessionAndWait(VOICE_MODE_WAIT_MS));
-        }
-
         // At 48 kHz when asked (Avanzate > Honda) and Android Auto's rate divides
         // it, a test: the capture hardware stays at 16 kHz (asound.conf), so it
         // can only help if the kernel's minimum period is counted in frames; the
@@ -361,28 +429,34 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         // Android Auto was told stereo; otherwise mono, ALSA averaging them.
         final int pick = channelConfig_ == 2 ? MicChannels.BOTH : settings_.audio.micChannel();
         final int channels = channelConfig_ == 2 || pick != MicChannels.MONO ? 2 : 1;
-        final int fastFactor = fastCaptureFactor();
-        AudioRecord record = null;
-        int factor = 1;
-        if (fastFactor > 1) {
-            record = openRecord(sampleRate_ * fastFactor, channels);
-            if (record != null) {
-                factor = fastFactor;
-            } else {
-                MicStats.onFastCaptureRefused(openFailure_);
-            }
+        // Opened under watch: on this head unit a start can hang for ever, or
+        // be refused because one that hung earlier is still there (MicOpener).
+        final int stopsBefore = stops_.get();
+        final Microphone microphone = new Microphone(channels, fastCaptureFactor());
+        final MicOpener.Result opened = new MicOpener(microphone).open();
+        if (!microphone.fastRefusal_.isEmpty()) {
+            MicStats.onFastCaptureRefused(microphone.fastRefusal_);
         }
-        if (record == null) {
-            record = openRecord(sampleRate_, channels);
-        }
-        if (record == null) {
-            MicStats.onOpenFailed(openFailure_);
-            if (hondaManager != null) {
-                hondaManager.stopMicSession();
+        if (opened.recorder == null) {
+            MicStats.onOpenFailed(opened.describe(), opened.stuck);
+            Log.e(TAG, "the microphone did not open: " + opened.describe());
+            if (opened.stuck || MicOpener.worthRetrying(opened.failure)) {
+                // Hung, or refused three times with the stuck inputs released
+                // in between: nothing but a restart of the head unit is left,
+                // and without a word the calls would just be mute.
+                UserNotice.show(R.string.mic_blocked_toast);
             }
             stop();
             return false;
         }
+        if (stops_.get() != stopsBefore) {
+            // Closed while it was opening (the session ended): nobody is left to close this one.
+            if (Log.isWarn()) Log.w(TAG, "the microphone was closed while it opened");
+            microphone.close(opened.recorder);
+            return false;
+        }
+        final AudioRecord record = ((Recorder) opened.recorder).record;
+        final int factor = ((Recorder) opened.recorder).factor;
         MicStats.onCaptureRate(sampleRate_ * factor);
 
         final MicQueue queue = new MicQueue(pieceBytes_, Math.max(1, MAX_WAIT_MS / PIECE_MS));
@@ -394,12 +468,27 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         } finally {
             recordLock_.writeLock().unlock();
         }
-        MicStats.onOpened();
+        MicStats.onOpened(opened.describe());
         MicStats.onPieces(PIECE_MS);
         final AudioRecord started = record;
         final int captureFactor = factor;
         final Thread recorder = new Thread(() -> recordLoop(started, queue, captureFactor, channels, pick), "ODA-Mic");
         recorder.start();
+
+        // The Honda's voice mode (Avanzate > Honda, off by default) only now,
+        // with the recording running, as the original app did. Switched on
+        // before it (9 to 17 December) the Honda's sound chip was changing
+        // mode while the recording started, the first reads brought nothing
+        // and the start could hang for good. A recording that is already
+        // running just loses a moment of sound.
+        final HondaConnectManager hondaManager = hondaManager();
+        if (hondaManager != null) {
+            MicStats.onVoiceMode(hondaManager.startMicSessionAndWait(VOICE_MODE_WAIT_MS));
+            if (stops_.get() != stopsBefore) {
+                // Closed in the meantime: that stop came before the voice mode was on.
+                hondaManager.stopMicSession();
+            }
+        }
         return true;
     }
 
@@ -408,6 +497,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
     public void stop() {
         if (Log.isInfo()) Log.i(TAG, "stop -> isActive= " + isActive_);
 
+        stops_.incrementAndGet();
         boolean wasActive = isActive_;
         isActive_ = false;
         final MicQueue queue = queue_;

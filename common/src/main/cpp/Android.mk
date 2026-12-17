@@ -55,3 +55,18 @@ LOCAL_LDLIBS := -lm
 
 include $(BUILD_SHARED_LIBRARY)
 
+# AudioServerRepair (audiofix/audiofix_jni.c): frees a recording stuck in the
+# Honda's sound server. A library of its own for the same reason as jazzaec:
+# loaded only when a microphone opening is refused or hangs, and if it could
+# not load, nothing else would be touched. Plain C.
+include $(CLEAR_VARS)
+
+LOCAL_MODULE    := jazzaudiofix
+
+LOCAL_SRC_FILES := audiofix/audiofix_jni.c
+
+LOCAL_CFLAGS := -Os -fvisibility=hidden
+
+LOCAL_LDLIBS := -ldl
+
+include $(BUILD_SHARED_LIBRARY)

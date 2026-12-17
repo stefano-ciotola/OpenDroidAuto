@@ -1,6 +1,7 @@
 package it.smg.hu.ui;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -59,6 +60,10 @@ public class StatsSummaryTest {
         assertEquals("WWGNG", levels(items));
         items = StatsSummary.items(VIDEO, HONDA, true, false, "mic failed", "audio -");
         assertEquals('W', levels(items).charAt(4));
+        // Stuck in the head unit's sound server: nothing works until it restarts.
+        items = StatsSummary.items(VIDEO, HONDA, true, false, "mic BLOCKED", "audio -");
+        assertEquals('B', levels(items).charAt(4));
+        assertTrue(StatsSummary.plain(items).endsWith("mic BLOCKED"));
     }
 
     @Test

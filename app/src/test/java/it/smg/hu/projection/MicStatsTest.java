@@ -150,6 +150,34 @@ public class MicStatsTest {
     }
 
     @Test
+    public void anOpeningThatTookMoreThanOneTrySaysSo() {
+        MicStats.onOpened("freed a stuck recording, 3rd try");
+        assertTrue(MicStats.report(), MicStats.report().contains("mic-evt open " + MicStats.time(now_)
+                + " (freed a stuck recording, 3rd try)"));
+        assertTrue(MicStats.summary(), MicStats.summary().startsWith("mic open"));
+    }
+
+    @Test
+    public void aMicrophoneStuckInTheHeadUnitIsSaidUntilItOpensAgain() {
+        MicStats.onOpenFailed("STUCK in the Honda's sound server", true);
+        assertEquals("mic BLOCKED", MicStats.summary());
+        assertTrue(MicStats.report(), MicStats.report().startsWith(
+                "mic BLOCKED: restart the head unit | opened x0 failed x1"));
+        assertTrue(MicStats.report(), MicStats.report().contains(
+                "mic-evt open failed (STUCK in the Honda's sound server) " + MicStats.time(now_)));
+
+        // A refusal after it is a plain failure again...
+        MicStats.onOpenFailed("state 1 x3, release x1");
+        assertEquals("mic failed", MicStats.summary());
+        // ...and an opening clears it all.
+        MicStats.onOpenFailed("stuck", true);
+        MicStats.onOpened();
+        assertTrue(MicStats.summary(), MicStats.summary().startsWith("mic open"));
+        MicStats.onClosed();
+        assertEquals("mic closed", MicStats.summary());
+    }
+
+    @Test
     public void keepsTheLastFourEventsNewestFirst() {
         for (int i = 0; i < 3; i++) {
             MicStats.onOpened();

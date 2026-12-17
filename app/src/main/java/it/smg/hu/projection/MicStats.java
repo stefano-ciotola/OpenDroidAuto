@@ -55,6 +55,8 @@ public final class MicStats {
     private static int sessions_;
     private static int failures_;
     private static boolean lastOpenFailed_;
+    /** The last opening hung inside the Honda's sound server and could not be freed (MicOpener). */
+    private static boolean stuck_;
     private static long bytes_;
     private static int readErrors_;
 
@@ -116,12 +118,21 @@ public final class MicStats {
 
     /** The phone asked for the microphone and the recording started. */
     public static void onOpened() {
+        onOpened("");
+    }
+
+    /**
+     * The same, saying what the opening took when it was not the first try
+     * ("2nd try", "freed a stuck recording, 2nd try": MicOpener.Result.describe).
+     */
+    public static void onOpened(String how) {
         synchronized (lock_) {
             final long now = clock_.nowMs();
             open_ = true;
             openedAtMs_ = now;
             sessions_++;
             lastOpenFailed_ = false;
+            stuck_ = false;
             bytes_ = 0;
             readErrors_ = 0;
             windowStartMs_ = 0;
@@ -132,15 +143,25 @@ public final class MicStats {
             levelRms_ = -1;
             sessionPeak_ = 0;
             silentSinceMs_ = -1;
-            addEvent("open " + time(now));
+            addEvent("open " + time(now) + (how == null || how.isEmpty() ? "" : " (" + how + ")"));
         }
     }
 
     /** The phone asked for the microphone, but the recording did not start. */
     public static void onOpenFailed(String why) {
+        onOpenFailed(why, false);
+    }
+
+    /**
+     * The same; {@code stuck}: the opening hung inside the Honda's sound
+     * server and could not be freed, so the microphone stays "in use" for
+     * everyone until the head unit restarts.
+     */
+    public static void onOpenFailed(String why, boolean stuck) {
         synchronized (lock_) {
             failures_++;
             lastOpenFailed_ = true;
+            stuck_ = stuck;
             addEvent("open failed (" + why + ") " + time(clock_.nowMs()));
         }
     }
@@ -395,6 +416,8 @@ public final class MicStats {
                     text.append(" | hw ").append(Math.round(blockMs_)).append(" ms");
                 }
                 text.append(" | err ").append(readErrors_);
+            } else if (stuck_) {
+                text.append("BLOCKED: restart the head unit");
             } else {
                 text.append(sessions_ == 0 ? "never opened" : "closed");
             }
@@ -445,6 +468,9 @@ public final class MicStats {
     public static String summary() {
         synchronized (lock_) {
             if (!open_) {
+                if (stuck_) {
+                    return "mic BLOCKED";
+                }
                 if (lastOpenFailed_) {
                     return "mic failed";
                 }
@@ -480,6 +506,7 @@ public final class MicStats {
             sessions_ = 0;
             failures_ = 0;
             lastOpenFailed_ = false;
+            stuck_ = false;
             bytes_ = 0;
             readErrors_ = 0;
             windowStartMs_ = 0;
@@ -515,7 +542,7 @@ public final class MicStats {
         return seconds < 120 ? seconds + " s" : (seconds / 60) + " min";
     }
 
-    private static String time(long ms) {
+    static String time(long ms) {
         return new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date(ms));
     }
 

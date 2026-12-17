@@ -117,6 +117,7 @@
 	<string name="stats_tab_honda">Honda</string>
 	<string name="stats_tab_mic">Audio</string>
 	<string name="honda_audio_off_toast">Audio della Honda spento: premi il tasto di accensione della radio</string>
+	<string name="mic_blocked_toast">Microfono bloccato nel sistema audio della Honda: riavvia l\'autoradio</string>
 	<string name="stats_tab_save">Salva</string>
 	<string name="stats_saved">Statistiche salvate: %1$s</string>
 	<string name="stats_save_failed">Non riesco a salvare le statistiche</string>
