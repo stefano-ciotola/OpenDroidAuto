@@ -13,6 +13,16 @@
         android:layout_height="match_parent"
         android:layout_gravity="center" />
 
+    <!-- The voice's volume after a steering wheel key (VoiceGainBar): shows at
+         once, follows each press and fades out; it takes no touches. -->
+    <it.smg.hu.ui.VoiceGainBar
+        android:id="@+id/voiceGainBar"
+        android:layout_width="300dp"
+        android:layout_height="40dp"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="10dp"
+        android:visibility="gone" />
+
     <!-- Statistics overlay (Settings > Video). Collapsed, a small status pill:
          a coloured dot each for latency, decoder, Honda source and microphone.
          Tapped, it opens a card with the sections (Video, Honda, Mic) and Save;

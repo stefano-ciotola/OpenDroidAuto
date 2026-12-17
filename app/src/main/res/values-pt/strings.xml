@@ -172,7 +172,8 @@
     <string name="advanced_settings_enablehondaintegration">Ativar integração Honda</string>
     <string name="advanced_settings_enablehondamicvr">Microfone Honda para comandos de voz (teste: o Android Auto pode não ouvir)</string>
     <string name="advanced_settings_usebtmicvr">Bluetooth Mic VR</string>
-    <string name="advanced_settings_mic_source">Fonte do microfone (teste: VOICE_COMMUNICATION pode ativar o cancelamento de eco do Android)</string>
+    <string name="advanced_settings_mic_source">Fonte do microfone</string>
+    <string name="advanced_settings_mic_fast_capture">Microfone gravado a 48 kHz: a voz sai mais cedo nas chamadas e com a Siri (teste)</string>
     <string name="advanced_settings_enablehondaimid">Enable Honda iMid</string>
     <string name="advanced_settings_honda_keep_source">O Android Auto é a fonte de áudio quando está na tela: as teclas do volante vão para ele e o rádio fica em silêncio</string>
     <string name="advanced_settings_honda_return_to_projection">Voltar ao Android Auto após chamadas, câmera de ré e comandos de voz Honda</string>
@@ -248,7 +249,7 @@
     <string name="conn_auto_start_hint">Uma vez a cada vez que o carro é ligado ou o box é conectado: depois de sair da projeção, não reinicia até desligar o carro ou reconectar o box.</string>
     <string name="advanced_settings_voice_all_speakers">Voz em todos os alto-falantes: Siri e navegador misturados à música, no seu volume, com a música mais baixa enquanto falam (com o rádio ligado ficam no alto-falante do motorista)</string>
     <string name="advanced_settings_voice_gain">Volume da voz no alto-falante do motorista (também com as teclas de volume do volante enquanto fala)</string>
-    <string name="voice_gain_toast">Volume da voz: %1$s dB</string>
+    <string name="voice_gain_label">Voz</string>
     <string name="advanced_settings_voice_lead_in">Silêncio antes da voz (teste: Siri e navegador sem palavras cortadas)</string>
     <string-array name="voice_lead_in_labels">
         <item>0 ms (como antes)</item>

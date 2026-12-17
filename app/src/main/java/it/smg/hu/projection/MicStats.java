@@ -47,6 +47,8 @@ public final class MicStats {
     private static Clock clock_ = SYSTEM_CLOCK;
 
     private static String config_ = "";
+    /** " rec 48000 Hz" when the microphone is recorded faster than it is sent (AudioInput). */
+    private static String capture_ = "";
     private static String voiceMode_ = "";
     private static boolean open_;
     private static long openedAtMs_;
@@ -65,6 +67,14 @@ public final class MicStats {
     private static int sessionPeak_;
     private static long silentSinceMs_ = -1;
 
+    /** The pieces the voice leaves in, and how long they wait for the sending (AudioInput, MicQueue). */
+    private static int pieceMs_;
+    private static double waitAvgMs_ = -1;
+    private static long waitMaxMs_;
+    private static long droppedPieces_;
+    /** How often the Honda hands over a block of the microphone, averaged. */
+    private static double blockMs_ = -1;
+
     private static final ArrayDeque<String> events_ = new ArrayDeque<>();
 
     private MicStats() {
@@ -75,6 +85,8 @@ public final class MicStats {
         synchronized (lock_) {
             config_ = sourceName(source) + " " + sampleRate + " Hz " + (channels == 2 ? "stereo" : "mono")
                     + (bits == 8 ? " 8 bit" : "");
+            sendRate_ = sampleRate;
+            capture_ = "";
         }
     }
 
@@ -203,6 +215,60 @@ public final class MicStats {
         }
     }
 
+    /** The pieces the voice leaves in (AudioInput.PIECE_MS), at each opening. */
+    public static void onPieces(int pieceMs) {
+        synchronized (lock_) {
+            pieceMs_ = pieceMs;
+            blockMs_ = -1;
+            waitAvgMs_ = -1;
+            waitMaxMs_ = 0;
+            droppedPieces_ = 0;
+        }
+    }
+
+    /**
+     * The session took what had gathered for a message: its oldest piece had
+     * waited {@code waitedMs}; {@code droppedPieces} so far went because the
+     * sending fell behind.
+     */
+    public static void onTaken(long waitedMs, long droppedPieces) {
+        synchronized (lock_) {
+            if (!open_) {
+                return;
+            }
+            final long waited = Math.max(0, waitedMs);
+            waitAvgMs_ = waitAvgMs_ < 0 ? waited : waitAvgMs_ + (waited - waitAvgMs_) / 8.0;
+            waitMaxMs_ = Math.max(waitMaxMs_, waited);
+            droppedPieces_ = droppedPieces;
+        }
+    }
+
+    private static int sendRate_;
+
+    /** The rate the recording runs at, set at each opening; shown when not Android Auto's. */
+    public static void onCaptureRate(int rate) {
+        synchronized (lock_) {
+            capture_ = rate != sendRate_ ? " rec " + rate + " Hz" : "";
+        }
+    }
+
+    /** Recording at 48 kHz was asked for and the Honda refused it: the usual rate was used. */
+    public static void onFastCaptureRefused(String why) {
+        synchronized (lock_) {
+            addEvent("48k refused (" + why + ") " + time(clock_.nowMs()));
+        }
+    }
+
+    /** A new block of the microphone came from the Honda, intervalMs after the last one. */
+    public static void onBlock(long intervalMs) {
+        synchronized (lock_) {
+            if (!open_ || intervalMs <= 0) {
+                return;
+            }
+            blockMs_ = blockMs_ < 0 ? intervalMs : blockMs_ + (intervalMs - blockMs_) / 8.0;
+        }
+    }
+
     /** A read failed while the microphone was open. */
     public static void onReadError() {
         synchronized (lock_) {
@@ -227,7 +293,11 @@ public final class MicStats {
 
     /**
      * Two lines for the overlay:
-     * "mic open 12 s | peak -18 dB rms -35 dB | 384 KB | err 0 | opened x3 | DEFAULT 16000 Hz mono"
+     * "mic open 12 s | peak -18 dB rms -35 dB | 384 KB | delay 26 ms max 64 | err 0 | opened x3 | DEFAULT 16000 Hz mono"
+     * ("delay": a piece's length plus its wait for the sending, what the voice
+     * spends in JazzPlay; "lost": pieces dropped when the sending fell behind;
+     * "hw": how often the Honda hands over a block of the microphone, a delay
+     * of its own before that)
      * "mic-evt open 22:03:10 | close 22:02:40 (8 s, peak -21 dB)" (newest first).
      */
     public static String report() {
@@ -242,6 +312,16 @@ public final class MicStats {
                     text.append(" | SILENT ").append(duration(now - silentSinceMs_));
                 }
                 text.append(" | ").append(bytes_ / 1024).append(" KB");
+                if (waitAvgMs_ >= 0) {
+                    text.append(" | delay ").append(pieceMs_ + Math.round(waitAvgMs_)).append(" ms max ")
+                            .append(pieceMs_ + waitMaxMs_);
+                }
+                if (droppedPieces_ > 0) {
+                    text.append(" | lost ").append(droppedPieces_ * pieceMs_).append(" ms");
+                }
+                if (blockMs_ >= 0) {
+                    text.append(" | hw ").append(Math.round(blockMs_)).append(" ms");
+                }
                 text.append(" | err ").append(readErrors_);
             } else {
                 text.append(sessions_ == 0 ? "never opened" : "closed");
@@ -250,7 +330,7 @@ public final class MicStats {
             if (failures_ > 0) {
                 text.append(" failed x").append(failures_);
             }
-            text.append(" | ").append(config_);
+            text.append(" | ").append(config_).append(capture_);
             if (!voiceMode_.isEmpty()) {
                 text.append(" | vr ").append(voiceMode_);
             }

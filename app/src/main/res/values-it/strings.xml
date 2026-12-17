@@ -156,7 +156,8 @@
 	<string name="advanced_settings_enablehondaintegration">Attiva l\'integrazione Honda</string>
 	<string name="advanced_settings_enablehondamicvr">Microfono Honda per i comandi vocali (prova: Android Auto potrebbe non sentirti)</string>
 	<string name="advanced_settings_usebtmicvr">Microfono Bluetooth per i comandi vocali</string>
-	<string name="advanced_settings_mic_source">Sorgente del microfono (prova: VOICE_COMMUNICATION può attivare l\'antieco di Android)</string>
+	<string name="advanced_settings_mic_source">Sorgente del microfono</string>
+	<string name="advanced_settings_mic_fast_capture">Microfono registrato a 48 kHz: la voce parte prima nelle chiamate e con Siri (prova)</string>
 	<string name="advanced_settings_enablehondaimid">Attiva l\'i-MID Honda</string>
 	<string name="advanced_settings_honda_keep_source">Android Auto è la sorgente audio quando è a schermo: i tasti al volante vanno a lui e la radio tace</string>
 	<string name="advanced_settings_honda_return_to_projection">Torna ad Android Auto dopo chiamate, retrocamera e comandi vocali Honda</string>
@@ -263,7 +264,7 @@
 	<string name="conn_auto_start_hint">Una volta a ogni accensione dell\'auto o collegamento del box: se esci dalla proiezione non riparte finché non spegni l\'auto o ricolleghi il box.</string>
 	<string name="advanced_settings_voice_all_speakers">Voce su tutte le casse: Siri e navigatore mescolati alla musica, al suo volume, con la musica che si abbassa mentre parlano (con la radio accesa restano sulla cassa del guidatore)</string>
 	<string name="advanced_settings_voice_gain">Volume della voce sulla cassa del guidatore (anche con i tasti del volume al volante mentre parla)</string>
-	<string name="voice_gain_toast">Volume voce: %1$s dB</string>
+	<string name="voice_gain_label">Voce</string>
 	<string name="advanced_settings_voice_lead_in">Silenzio prima della voce (prova: Siri e navigatore senza parole tagliate)</string>
 	<string-array name="voice_lead_in_labels">
 		<item>0 ms (come prima)</item>

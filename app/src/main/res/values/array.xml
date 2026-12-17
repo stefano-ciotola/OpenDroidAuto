@@ -75,25 +75,57 @@
     <!-- VoiceVolume: MIN_DB to MAX_DB in STEP_DB. -->
     <integer-array name="voice_gain_values">
         <item>-12</item>
+        <item>-11</item>
+        <item>-10</item>
         <item>-9</item>
+        <item>-8</item>
+        <item>-7</item>
         <item>-6</item>
+        <item>-5</item>
+        <item>-4</item>
         <item>-3</item>
+        <item>-2</item>
+        <item>-1</item>
         <item>0</item>
+        <item>1</item>
+        <item>2</item>
         <item>3</item>
+        <item>4</item>
+        <item>5</item>
         <item>6</item>
+        <item>7</item>
+        <item>8</item>
         <item>9</item>
+        <item>10</item>
+        <item>11</item>
         <item>12</item>
     </integer-array>
 
     <string-array name="voice_gain_labels" translatable="false">
         <item>−12 dB</item>
+        <item>−11 dB</item>
+        <item>−10 dB</item>
         <item>−9 dB</item>
+        <item>−8 dB</item>
+        <item>−7 dB</item>
         <item>−6 dB</item>
+        <item>−5 dB</item>
+        <item>−4 dB</item>
         <item>−3 dB</item>
+        <item>−2 dB</item>
+        <item>−1 dB</item>
         <item>0 dB</item>
+        <item>+1 dB</item>
+        <item>+2 dB</item>
         <item>+3 dB</item>
+        <item>+4 dB</item>
+        <item>+5 dB</item>
         <item>+6 dB</item>
+        <item>+7 dB</item>
+        <item>+8 dB</item>
         <item>+9 dB</item>
+        <item>+10 dB</item>
+        <item>+11 dB</item>
         <item>+12 dB</item>
     </string-array>
 

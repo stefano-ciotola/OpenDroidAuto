@@ -11,7 +11,7 @@ package it.smg.hu.projection;
  */
 final class VoiceVolume {
 
-    static final int STEP_DB = 3;
+    static final int STEP_DB = 1;
     static final int MIN_DB = -12;
     static final int MAX_DB = 12;
     static final long KEY_WINDOW_MS = 4000L;

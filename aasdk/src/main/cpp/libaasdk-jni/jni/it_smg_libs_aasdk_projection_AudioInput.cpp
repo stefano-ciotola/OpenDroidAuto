@@ -91,39 +91,28 @@ uint32_t JAudioInput::getBufferSize() {
 void JAudioInput::read(projection::IAudioInput::ReadPromise::Pointer promise) {
     JNIEnv* env = getJniEnv();
 
-    jclass byteBufferClass = env->FindClass("java/nio/ByteBuffer");
-    jmethodID orderID = env->GetMethodID(byteBufferClass, "order", "(Ljava/nio/ByteOrder;)Ljava/nio/ByteBuffer;");
-
-    jclass byteOrderClass = env->FindClass("java/nio/ByteOrder");
-    jmethodID nativeOrderID = env->GetStaticMethodID(byteOrderClass, "nativeOrder", "()Ljava/nio/ByteOrder;");
-
-    jobject nativeByteOrderObj = env->CallStaticObjectMethod(byteOrderClass, nativeOrderID);
-
+    // Java sets the buffer's byte order itself and fills only part of it:
+    // what its recording thread gathered since the last message, whole pieces
+    // (AudioInput, MicQueue). Only that part goes to the phone: the rest of
+    // the buffer would be silence. No class or method lookups here, it runs
+    // for every message.
     aasdk::common::Data data(bufferSize_);
-    aasdk::common::DataBuffer buffer(data);
+    jint read = -1;
+    jobject byteBuffer = env->NewDirectByteBuffer(data.data(), data.size());
+    if (byteBuffer) {
+        read = env->CallIntMethod(androidClass_, readMethodId_, byteBuffer);
+        env->DeleteLocalRef(byteBuffer);
+        byteBuffer = nullptr;
+    }
+    if (env->ExceptionCheck()) {
+        // Left pending, it would break every later call into Java on this thread.
+        env->ExceptionClear();
+        read = -1;
+    }
 
-    jobject byteBuffer = env->NewDirectByteBuffer(buffer.data, buffer.size);
-
-    jobject me = env->CallObjectMethod(byteBuffer, orderID, nativeByteOrderObj);
-    env->DeleteLocalRef(me);
-    me = nullptr;
-
-    jint read = env->CallIntMethod(androidClass_, readMethodId_, byteBuffer);
-
-    env->DeleteLocalRef(byteBuffer);
-    byteBuffer = nullptr;
-
-    env->DeleteLocalRef(nativeByteOrderObj);
-    nativeByteOrderObj = nullptr;
-
-    env->DeleteLocalRef(byteBufferClass);
-    byteBufferClass = nullptr;
-
-    env->DeleteLocalRef(byteOrderClass);
-    byteOrderClass = nullptr;
-
-    if (read >= 0){
-        promise->resolve(data);
+    if (read > 0 && static_cast<size_t>(read) <= data.size()) {
+        data.resize(static_cast<size_t>(read));
+        promise->resolve(std::move(data));
     } else {
         promise->reject();
     }

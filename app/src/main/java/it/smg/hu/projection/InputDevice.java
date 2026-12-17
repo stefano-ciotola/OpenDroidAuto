@@ -21,6 +21,7 @@ import it.smg.hu.config.Settings;
 import it.smg.hu.manager.HondaConnectManager;
 import it.smg.hu.manager.steering.HondaKeys;
 import it.smg.hu.manager.steering.SteeringKeyRouter;
+import it.smg.hu.ui.VoiceGainBar;
 import it.smg.hu.ui.settings.KeymapFragment;
 import it.smg.libs.common.Log;
 
@@ -326,18 +327,22 @@ public class InputDevice extends it.smg.libs.aasdk.projection.InputDevice implem
         }
     }
 
-    /** A short note on screen: the voice's volume after a key. */
+    /** The voice's volume after a key: the bar over the projection (VoiceGainBar), no toast. */
     private static void showVoiceGain(int db) {
-        final Context context;
+        final SurfaceView surface;
         synchronized (ACTIVE_LOCK) {
-            context = active_ != null ? active_.context_ : null;
+            surface = active_ != null ? active_.surfaceView_ : null;
         }
-        if (context == null) {
+        if (surface == null) {
             return;
         }
-        final String value = db > 0 ? "+" + db : String.valueOf(db);
-        new Handler(Looper.getMainLooper()).post(() ->
-                Toast.makeText(context, context.getString(R.string.voice_gain_toast, value), Toast.LENGTH_SHORT).show());
+        new Handler(Looper.getMainLooper()).post(() -> {
+            // Detached (projection closed), the root is the surface itself: nothing found.
+            final View bar = surface.getRootView().findViewById(R.id.voiceGainBar);
+            if (bar instanceof VoiceGainBar) {
+                ((VoiceGainBar) bar).show(db);
+            }
+        });
     }
 
     private void logButton(int keyCode, int action, int button) {

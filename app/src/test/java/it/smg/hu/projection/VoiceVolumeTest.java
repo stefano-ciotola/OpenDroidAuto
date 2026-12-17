@@ -36,17 +36,32 @@ public class VoiceVolumeTest {
 
     @Test
     public void theKeysMoveTheVoiceOnlyWhileItIsHeardOrJustAfter() {
+        final int step = VoiceVolume.STEP_DB;
         final VoiceVolume volume = new VoiceVolume();
         volume.setGainDb(0);
         assertNull(volume.onVolumeKey(true, 1_000));
         volume.voiceHeard(2_000);
-        assertEquals(Integer.valueOf(3), volume.onVolumeKey(true, 2_500));
-        assertEquals(Integer.valueOf(6), volume.onVolumeKey(true, 2_600));
+        assertEquals(Integer.valueOf(step), volume.onVolumeKey(true, 2_500));
+        assertEquals(Integer.valueOf(2 * step), volume.onVolumeKey(true, 2_600));
         volume.voiceHeard(3_000);
-        assertEquals(Integer.valueOf(3), volume.onVolumeKey(false, 3_000 + VoiceVolume.KEY_WINDOW_MS - 1));
+        assertEquals(Integer.valueOf(step), volume.onVolumeKey(false, 3_000 + VoiceVolume.KEY_WINDOW_MS - 1));
         // Each press keeps the window open a little longer.
         assertEquals(Integer.valueOf(0), volume.onVolumeKey(false, 3_000 + 2 * VoiceVolume.KEY_WINDOW_MS - 2));
         assertNull(volume.onVolumeKey(false, 3_000 + 3 * VoiceVolume.KEY_WINDOW_MS));
+    }
+
+    @Test
+    public void onePressIsOneDecibel() {
+        // 3 dB a press was too coarse in the car.
+        assertEquals(1, VoiceVolume.STEP_DB);
+        final VoiceVolume volume = new VoiceVolume();
+        volume.setGainDb(0);
+        volume.voiceHeard(0);
+        int db = 0;
+        for (int press = 0; press < 30; press++) {
+            db = volume.onVolumeKey(true, 1);
+        }
+        assertEquals(VoiceVolume.MAX_DB, db);
     }
 
     @Test
