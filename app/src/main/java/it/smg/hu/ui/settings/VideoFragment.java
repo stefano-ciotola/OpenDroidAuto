@@ -102,16 +102,6 @@ public class VideoFragment extends BaseSettingsFragment {
         CheckBox showStartPopup = view.findViewById(R.id.showStartPopup);
         initCheckBox(showStartPopup, settings.video, Settings.Video.VIDEO_SHOW_START_POPUP, Settings.Video.VIDEO_SHOW_START_POPUP_DEFAULT_VALUE);
 
-        // Diagnostics: the statistics, read when a session starts, and the
-        // export of the Honda's files. The decoder setup is fixed (Settings.Video).
-        CheckBox statsOverlay = view.findViewById(R.id.videoStatsOverlay);
-        initCheckBox(statsOverlay, settings.video, Settings.Video.VIDEO_STATS_OVERLAY, Settings.Video.VIDEO_STATS_OVERLAY_DEFAULT_VALUE);
-
-        // Read when the decoder starts: from the next Android Auto start.
-        CheckBox showAtOnce = view.findViewById(R.id.videoShowAtOnce);
-        initCheckBox(showAtOnce, settings.video, Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE, Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE_DEFAULT_VALUE);
-        view.findViewById(R.id.systemExport).setOnClickListener(v -> startSystemExport());
-
         return view;
 
     }
@@ -119,62 +109,5 @@ public class VideoFragment extends BaseSettingsFragment {
     @Override
     protected String tag() {
         return TAG;
-    }
-
-    // Copies the head unit's readable system files to the USB stick
-    // (SystemExport) behind a progress dialog with a Stop button; the result
-    // in a dialog.
-    private void startSystemExport() {
-        final android.app.Activity activity = getActivity();
-        if (activity == null) {
-            return;
-        }
-        if (it.smg.hu.ui.SystemExport.stickFolder() == null) {
-            android.widget.Toast.makeText(activity, R.string.system_export_no_stick, android.widget.Toast.LENGTH_LONG).show();
-            return;
-        }
-        final java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean();
-        final android.app.ProgressDialog progress = new android.app.ProgressDialog(activity);
-        progress.setCancelable(false);
-        progress.setIndeterminate(true);
-        progress.setMessage(getString(R.string.system_export_progress, 0, 0));
-        progress.setButton(android.content.DialogInterface.BUTTON_NEGATIVE, getString(R.string.system_export_stop),
-                (dialog, which) -> stop.set(true));
-        progress.show();
-        final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
-        new Thread(() -> it.smg.hu.ui.SystemExport.run(new it.smg.hu.ui.SystemExport.Listener() {
-            @Override
-            public void onProgress(int files, long bytes) {
-                main.post(() -> progress.setMessage(activity.getString(R.string.system_export_progress,
-                        files, (int) (bytes >> 20))));
-            }
-
-            @Override
-            public void onDone(java.io.File folder, int files, long bytes, int skipped, String error) {
-                main.post(() -> {
-                    try {
-                        progress.dismiss();
-                    } catch (RuntimeException ignored) {
-                    }
-                    if (activity.isFinishing()) {
-                        return;
-                    }
-                    final String message;
-                    if (error == null) {
-                        message = activity.getString(R.string.system_export_done, files, (int) (bytes >> 20),
-                                folder.getAbsolutePath(), skipped);
-                    } else if (it.smg.hu.ui.SystemExport.STOPPED.equals(error) && folder != null) {
-                        message = activity.getString(R.string.system_export_stopped, files, (int) (bytes >> 20),
-                                folder.getAbsolutePath());
-                    } else {
-                        message = activity.getString(R.string.system_export_failed, error);
-                    }
-                    new android.app.AlertDialog.Builder(activity)
-                            .setMessage(message)
-                            .setPositiveButton(android.R.string.ok, null)
-                            .show();
-                });
-            }
-        }, stop), "ODA-system-export").start();
     }
 }

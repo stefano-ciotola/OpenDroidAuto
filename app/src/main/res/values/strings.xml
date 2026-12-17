@@ -287,4 +287,78 @@
 		<item>900 ms</item>
 		<item>1200 ms</item>
 	</string-array>
+
+	<!-- The settings' sections and the tests (Prove), 17 December -->
+	<string name="settings_nav_audio">Audio</string>
+	<string name="settings_nav_honda" translatable="false">Honda</string>
+	<string name="settings_nav_tests">Tests</string>
+	<string name="honda_settings" translatable="false">Honda Connect</string>
+	<string name="test_settings">Tests</string>
+	<string name="settings_section_voice">VOICE</string>
+	<string name="settings_section_microphone">MICROPHONE</string>
+	<string name="settings_section_integration">INTEGRATION</string>
+	<string name="settings_section_indexes">INDEXES</string>
+	<string name="honda_indexes_hint">They only change for another model of head unit: on the Jazz leave them as they are.</string>
+	<string name="audio_voice_lead_in_hint">The beeps in Tests tell which value is enough.</string>
+	<string name="test_section_profile">PROFILE</string>
+	<string name="test_section_guide">GUIDED TESTS</string>
+	<string name="test_section_switches">TEST SWITCHES</string>
+	<string name="test_section_logs">LOGS AND STATISTICS</string>
+	<string name="test_guide_hint">Follow the steps in order. Each one has its profile: press its button, do the test in CarPlay, come back here and tap what you heard. Every answer is saved on the USB stick with the statistics of that moment; tap an answer again to take it back.</string>
+	<string name="test_switches_hint">The same switches the profiles set: move them by hand only for a combination of your own.</string>
+	<string name="test_profile_base" translatable="false">Base</string>
+	<string name="test_profile_base_about">Tests off, logs and statistics on. Start from here.</string>
+	<string name="test_profile_answer" translatable="false">A</string>
+	<string name="test_profile_answer_about">Base, plus the box is answered before the microphone opens.</string>
+	<string name="test_profile_focus" translatable="false">B</string>
+	<string name="test_profile_focus_about">Base, plus the box gets the sound the way a factory head unit gives it.</string>
+	<string name="test_profile_both" translatable="false">A + B</string>
+	<string name="test_profile_both_about">Base, plus A and B together.</string>
+	<string name="test_profile_video">Video F+</string>
+	<string name="test_profile_video_about">Base, plus each frame shown as soon as it is decoded.</string>
+	<string name="test_profile_echo">Echo canceller</string>
+	<string name="test_profile_echo_about">Base, plus the echo canceller in calls.</string>
+	<string name="test_profile_normal">Normal use</string>
+	<string name="test_profile_normal_about">No logs and no statistics on screen, echo canceller on: for driving.</string>
+	<string name="test_profile_active">Profile %1$s: %2$s</string>
+	<string name="test_profile_restart">Close Android Auto (the head unit\'s Back key while it is on screen, or Exit in JazzPlay) and start it again: part of the profile counts only from the next start.</string>
+	<string name="test_profile_custom">No profile is active: a switch was changed by hand.</string>
+	<string name="test_prepare">Set «%1$s»</string>
+	<string name="test_prepared">«%1$s» is on</string>
+	<string name="test_beep">Play the beeps</string>
+	<string name="test_save">Save the results on the stick</string>
+	<string name="test_clear">Clear the answers</string>
+	<string name="test_step_mic">Microphone with Siri</string>
+	<string name="test_step_mic_text">Ask Siri «What time is it?». If «Microphone blocked» appears, restart the head unit by holding its power key for more than 10 seconds, then try again.</string>
+	<string name="test_step_call">Microphone in a call</string>
+	<string name="test_step_call_text">Call someone and ask whether they hear you.</string>
+	<string name="test_step_beep0">Beeps without silence</string>
+	<string name="test_step_beep0_text">Four low beeps, then four high ones. How many low ones do you hear? Each one missing is a quarter of a second the Honda cuts.</string>
+	<string name="test_step_beep1">Beeps with the chosen silence</string>
+	<string name="test_step_beep1_text">The same beeps after the silence set here below. If the low ones are not four, raise the value and play them again.</string>
+	<string name="test_step_siri0">Siri, profile Base</string>
+	<string name="test_step_siri0_text">In CarPlay tap a message to answer it. Does «What do you want to say?» begin from its first word?</string>
+	<string name="test_step_siri_a">Siri, profile A</string>
+	<string name="test_step_siri_a_text">The same test as before.</string>
+	<string name="test_step_siri_b">Siri, profile B</string>
+	<string name="test_step_siri_b_text">Close Android Auto with the Back key, start it again and repeat the same test.</string>
+	<string name="test_step_siri_ab">Siri, profile A + B</string>
+	<string name="test_step_siri_ab_text">Only if neither A nor B is enough. Close Android Auto with the Back key, start it again and repeat.</string>
+	<string name="test_step_nav">Navigator</string>
+	<string name="test_step_nav_text">With music playing, listen to one direction: does it begin from its first word?</string>
+	<string name="test_step_video">Video F+</string>
+	<string name="test_step_video_text">Close Android Auto with the Back key, start it again and watch the map move for a minute.</string>
+	<string name="test_step_echo">Echo canceller in a call</string>
+	<string name="test_step_echo_text">Call someone: after the first seconds, do they still hear their own voice coming back?</string>
+	<string name="test_answer_understood">It understands me</string>
+	<string name="test_answer_not_understood">It does not</string>
+	<string name="test_answer_heard">They hear me</string>
+	<string name="test_answer_not_heard">They do not</string>
+	<string name="test_answer_whole">Whole</string>
+	<string name="test_answer_cut">Cut</string>
+	<string name="test_answer_clean">Clean</string>
+	<string name="test_answer_broken">It breaks up</string>
+	<string name="test_answer_no_echo">No echo</string>
+	<string name="test_answer_echo">Echo</string>
+	<string name="test_answer_bad">They hear me badly</string>
 </resources>

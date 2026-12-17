@@ -260,4 +260,72 @@
         <item>900 ms</item>
         <item>1200 ms</item>
     </string-array>
+
+    <!-- As seções das configurações e os testes, 17 de dezembro -->
+    <string name="settings_nav_audio">Áudio</string>
+    <string name="settings_nav_tests">Testes</string>
+    <string name="test_settings">Testes</string>
+    <string name="settings_section_voice">VOZ</string>
+    <string name="settings_section_microphone">MICROFONE</string>
+    <string name="settings_section_integration">INTEGRAÇÃO</string>
+    <string name="settings_section_indexes">ÍNDICES</string>
+    <string name="honda_indexes_hint">Só mudam para outro modelo de rádio: no Jazz, deixe como estão.</string>
+    <string name="audio_voice_lead_in_hint">Os bipes em Testes dizem qual valor basta.</string>
+    <string name="test_section_profile">PERFIL</string>
+    <string name="test_section_guide">TESTES GUIADOS</string>
+    <string name="test_section_switches">CHAVES DE TESTE</string>
+    <string name="test_section_logs">LOGS E ESTATÍSTICAS</string>
+    <string name="test_guide_hint">Siga os passos em ordem. Cada um tem o seu perfil: toque no botão dele, faça o teste no CarPlay, volte aqui e toque no que ouviu. Cada resposta é salva no pendrive com as estatísticas daquele momento; toque de novo numa resposta para retirá-la.</string>
+    <string name="test_switches_hint">São as mesmas chaves que os perfis definem: mexa nelas à mão só para uma combinação sua.</string>
+    <string name="test_profile_base_about">Testes desligados, logs e estatísticas ligados. Comece por aqui.</string>
+    <string name="test_profile_answer_about">Base, mais a resposta à box antes de abrir o microfone.</string>
+    <string name="test_profile_focus_about">Base, mais o som dado à box como um rádio de fábrica dá.</string>
+    <string name="test_profile_both_about">Base, mais A e B juntos.</string>
+    <string name="test_profile_video">Vídeo F+</string>
+    <string name="test_profile_video_about">Base, mais cada quadro mostrado assim que é decodificado.</string>
+    <string name="test_profile_echo">Anti-eco</string>
+    <string name="test_profile_echo_about">Base, mais o anti-eco nas chamadas.</string>
+    <string name="test_profile_normal">Uso normal</string>
+    <string name="test_profile_normal_about">Sem logs e sem estatísticas na tela, anti-eco ligado: para dirigir.</string>
+    <string name="test_profile_active">Perfil %1$s: %2$s</string>
+    <string name="test_profile_restart">Feche o Android Auto (tecla Voltar do rádio com ele na tela, ou Sair no JazzPlay) e inicie de novo: uma parte do perfil só vale a partir do próximo início.</string>
+    <string name="test_profile_custom">Nenhum perfil ativo: uma chave foi mudada à mão.</string>
+    <string name="test_prepare">Definir «%1$s»</string>
+    <string name="test_prepared">«%1$s» está ativo</string>
+    <string name="test_beep">Tocar os bipes</string>
+    <string name="test_save">Salvar os resultados no pendrive</string>
+    <string name="test_clear">Limpar as respostas</string>
+    <string name="test_step_mic">Microfone com a Siri</string>
+    <string name="test_step_mic_text">Pergunte à Siri «Que horas são?». Se aparecer «Microfone bloqueado», reinicie o rádio segurando a tecla de ligar por mais de 10 segundos e tente de novo.</string>
+    <string name="test_step_call">Microfone em chamada</string>
+    <string name="test_step_call_text">Ligue para alguém e pergunte se ouve você.</string>
+    <string name="test_step_beep0">Bipes sem silêncio</string>
+    <string name="test_step_beep0_text">Quatro bipes graves e depois quatro agudos. Quantos graves você ouve? Cada um que falta é um quarto de segundo cortado pelo Honda.</string>
+    <string name="test_step_beep1">Bipes com o silêncio escolhido</string>
+    <string name="test_step_beep1_text">Os mesmos bipes depois do silêncio definido aqui embaixo. Se os graves não forem quatro, aumente o valor e toque de novo.</string>
+    <string name="test_step_siri0">Siri, perfil Base</string>
+    <string name="test_step_siri0_text">No CarPlay toque numa mensagem para responder. «O que você quer dizer?» começa da primeira palavra?</string>
+    <string name="test_step_siri_a">Siri, perfil A</string>
+    <string name="test_step_siri_a_text">O mesmo teste de antes.</string>
+    <string name="test_step_siri_b">Siri, perfil B</string>
+    <string name="test_step_siri_b_text">Feche o Android Auto com a tecla Voltar, inicie de novo e repita o mesmo teste.</string>
+    <string name="test_step_siri_ab">Siri, perfil A + B</string>
+    <string name="test_step_siri_ab_text">Só se nem A nem B bastarem. Feche o Android Auto com a tecla Voltar, inicie de novo e repita.</string>
+    <string name="test_step_nav">Navegador</string>
+    <string name="test_step_nav_text">Com música tocando, ouça uma indicação: começa da primeira palavra?</string>
+    <string name="test_step_video">Vídeo F+</string>
+    <string name="test_step_video_text">Feche o Android Auto com a tecla Voltar, inicie de novo e veja o mapa se mover por um minuto.</string>
+    <string name="test_step_echo">Anti-eco em chamada</string>
+    <string name="test_step_echo_text">Ligue para alguém: depois dos primeiros segundos, a pessoa ainda ouve a própria voz voltando?</string>
+    <string name="test_answer_understood">Me entende</string>
+    <string name="test_answer_not_understood">Não me entende</string>
+    <string name="test_answer_heard">Me ouve</string>
+    <string name="test_answer_not_heard">Não me ouve</string>
+    <string name="test_answer_whole">Inteira</string>
+    <string name="test_answer_cut">Cortada</string>
+    <string name="test_answer_clean">Limpo</string>
+    <string name="test_answer_broken">Quebra</string>
+    <string name="test_answer_no_echo">Sem eco</string>
+    <string name="test_answer_echo">Ouve o eco</string>
+    <string name="test_answer_bad">Me ouve mal</string>
 </resources>

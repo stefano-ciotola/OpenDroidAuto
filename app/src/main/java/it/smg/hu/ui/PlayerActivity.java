@@ -251,7 +251,7 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
         statsPill_.setText(pillText(items, statsExpanded_));
 
         lastSummary_ = StatsSummary.plain(items);
-        lastVideo_ = "preset " + OMXVideoOutput.activePreset() + "\n"
+        lastVideo_ = "preset " + OMXVideoOutput.activePreset() + " | " + TestReport.profileWord() + "\n"
                 + (report != null ? report : getString(R.string.video_stats_waiting))
                 + "\n" + StartTimeline.app().report();
         lastHonda_ = hondaSection(steering);
@@ -321,7 +321,8 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
                 + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()) + "\n"
                 + lastSummary_ + "\n\n== Video ==\n" + lastVideo_
                 + "\n\n== Honda ==\n" + lastHonda_
-                + "\n\n== Audio ==\n" + lastMic_ + "\n";
+                + "\n\n== Audio ==\n" + lastMic_
+                + "\n\n== Prove ==\n" + TestReport.section() + "\n";
         final Context app = getApplicationContext();
         new Thread(() -> {
             final File file = StatsSnapshot.save(app, content);

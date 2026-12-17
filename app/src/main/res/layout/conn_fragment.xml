@@ -21,4 +21,12 @@
         <View style="@style/SettingsDivider" android:tag="divider" />
         <CheckBox android:id="@+id/enable_hfp" style="@style/SettingsSwitch" android:text="@string/conn_settings_enableHfp" />
     </LinearLayout>
+
+    <TextView style="@style/SettingsSection" android:tag="section" android:text="@string/settings_section_wireless" />
+
+    <LinearLayout style="@style/SettingsGroup" android:tag="group">
+        <CheckBox android:id="@+id/enable_wifi" style="@style/SettingsSwitch" android:text="@string/advanced_settings_enablewifi" />
+        <TextView style="@style/SettingsHint" android:tag="hint" android:paddingTop="0dp" android:paddingBottom="14dp"
+            android:text="@string/advanced_settings_enablewifi_hint" />
+    </LinearLayout>
 </LinearLayout>

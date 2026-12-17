@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Prove: everything a test in the car needs, in one place. The profiles
+     and the guided steps are built by TestFragment (TestProfiles, TestGuide);
+     the switches below are the ones the profiles set, for combinations of
+     one's own. Ids are the ones TestFragment binds. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="8dp">
+
+    <TextView style="@style/SettingsSection" android:tag="section" android:layout_marginTop="4dp"
+        android:text="@string/test_section_profile" />
+
+    <LinearLayout android:id="@+id/test_profiles" style="@style/SettingsGroup" android:tag="group" />
+
+    <TextView android:id="@+id/test_profile_note" style="@style/SettingsHint" android:tag="hint"
+        android:paddingLeft="4dp" android:paddingTop="8dp" />
+
+    <TextView style="@style/SettingsSection" android:tag="section" android:text="@string/test_section_guide" />
+
+    <TextView style="@style/SettingsHint" android:tag="hint" android:paddingLeft="4dp" android:paddingTop="0dp"
+        android:paddingBottom="10dp" android:text="@string/test_guide_hint" />
+
+    <LinearLayout
+        android:id="@+id/test_steps"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingTop="4dp">
+        <Button android:id="@+id/test_save" style="@style/SettingsSegment" android:layout_height="44dp"
+            android:layout_marginRight="8dp" android:text="@string/test_save" />
+        <Button android:id="@+id/test_clear" style="@style/SettingsSegment" android:layout_height="44dp"
+            android:text="@string/test_clear" />
+    </LinearLayout>
+
+    <TextView style="@style/SettingsSection" android:tag="section" android:text="@string/test_section_switches" />
+
+    <LinearLayout style="@style/SettingsGroup" android:tag="group">
+        <TextView style="@style/SettingsHint" android:tag="hint" android:text="@string/test_switches_hint" />
+        <CheckBox android:id="@+id/enable_hondamicvr" style="@style/SettingsSwitch" android:text="@string/advanced_settings_enablehondamicvr" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <CheckBox android:id="@+id/mic_answer_first" style="@style/SettingsSwitch" android:text="@string/advanced_settings_mic_answer_first" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <CheckBox android:id="@+id/match_audio_focus" style="@style/SettingsSwitch" android:text="@string/advanced_settings_match_audio_focus" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <CheckBox android:id="@+id/videoShowAtOnce" style="@style/SettingsSwitch" android:text="@string/video_decoder_show_at_once" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <CheckBox android:id="@+id/mic_echo_cancel" style="@style/SettingsSwitch" android:text="@string/advanced_settings_mic_echo_cancel" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <CheckBox android:id="@+id/mic_fast_capture" style="@style/SettingsSwitch" android:text="@string/advanced_settings_mic_fast_capture" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/mic_channel" android:text="@string/advanced_settings_mic_channel" />
+            <Spinner android:id="@+id/mic_channel" style="@style/SettingsFieldValue" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView style="@style/SettingsSection" android:tag="section" android:text="@string/test_section_logs" />
+
+    <LinearLayout style="@style/SettingsGroup" android:tag="group">
+        <CheckBox android:id="@+id/videoStatsOverlay" style="@style/SettingsSwitch" android:text="@string/video_stats_overlay" />
+        <TextView style="@style/SettingsHint" android:tag="hint" android:paddingTop="0dp" android:paddingBottom="12dp"
+            android:text="@string/video_settings_experimental_hint" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <CheckBox android:id="@+id/enable_debug" style="@style/SettingsSwitch" android:text="@string/advanced_settings_enabledebug" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/log_dir" android:text="@string/advanced_settings_logDir" />
+            <EditText android:id="@+id/log_dir" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="text" android:maxLines="1" />
+        </LinearLayout>
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/loglevel" android:text="@string/advanced_settings_logLevel" />
+            <Spinner android:id="@+id/loglevel" style="@style/SettingsFieldValue" />
+        </LinearLayout>
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <CheckBox android:id="@+id/logProtocol" style="@style/SettingsSwitch" android:text="@string/advanced_settings_logProtocol" />
+    </LinearLayout>
+
+    <Button android:id="@+id/systemExport" style="@style/SettingsSegment" android:layout_height="44dp"
+        android:layout_marginTop="12dp" android:text="@string/system_export_start" />
+</LinearLayout>

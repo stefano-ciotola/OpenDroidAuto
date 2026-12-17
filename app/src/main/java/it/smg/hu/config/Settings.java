@@ -970,6 +970,31 @@ public class Settings {
         }
     }
 
+    /** The preferences as the test profiles and the guided tests see them (TestProfiles, TestGuide). */
+    public TestProfiles.Store testStore() {
+        return new TestProfiles.Store() {
+            @Override
+            public boolean getBoolean(String key, boolean fallback) {
+                return SP.getBoolean(key, fallback);
+            }
+
+            @Override
+            public int getInt(String key, int fallback) {
+                return SP.getInt(key, fallback);
+            }
+
+            @Override
+            public void putBoolean(String key, boolean value) {
+                SP.edit().putBoolean(key, value).apply();
+            }
+
+            @Override
+            public void putInt(String key, int value) {
+                SP.edit().putInt(key, value).apply();
+            }
+        };
+    }
+
     public class Base {
         private Base(){}
 

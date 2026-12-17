@@ -275,4 +275,72 @@
 		<item>900 ms</item>
 		<item>1200 ms</item>
 	</string-array>
+
+	<!-- Le sezioni delle impostazioni e le prove, 17 dicembre -->
+	<string name="settings_nav_audio">Audio</string>
+	<string name="settings_nav_tests">Prove</string>
+	<string name="test_settings">Prove</string>
+	<string name="settings_section_voice">VOCE</string>
+	<string name="settings_section_microphone">MICROFONO</string>
+	<string name="settings_section_integration">INTEGRAZIONE</string>
+	<string name="settings_section_indexes">INDICI</string>
+	<string name="honda_indexes_hint">Cambiano solo per un altro modello di autoradio: sulla Jazz lasciali come sono.</string>
+	<string name="audio_voice_lead_in_hint">Quale valore basta lo dicono i bip in Prove.</string>
+	<string name="test_section_profile">PROFILO</string>
+	<string name="test_section_guide">PROVE GUIDATE</string>
+	<string name="test_section_switches">INTERRUTTORI DI PROVA</string>
+	<string name="test_section_logs">LOG E STATISTICHE</string>
+	<string name="test_guide_hint">Segui i passi in ordine. Ognuno ha il suo profilo: premi il suo tasto, fai la prova in CarPlay, torna qui e tocca cosa hai sentito. Ogni risposta viene salvata sulla chiavetta con le statistiche di quel momento; tocca di nuovo una risposta per toglierla.</string>
+	<string name="test_switches_hint">Sono gli stessi interruttori che i profili impostano: muovili a mano solo per una combinazione tua.</string>
+	<string name="test_profile_base_about">Prove spente, log e statistiche accesi. Si parte da qui.</string>
+	<string name="test_profile_answer_about">Base, più la risposta al box prima di aprire il microfono.</string>
+	<string name="test_profile_focus_about">Base, più l\'audio dato al box come lo dà un\'autoradio di serie.</string>
+	<string name="test_profile_both_about">Base, più A e B insieme.</string>
+	<string name="test_profile_video">Video F+</string>
+	<string name="test_profile_video_about">Base, più ogni fotogramma mostrato appena decodificato.</string>
+	<string name="test_profile_echo">Antieco</string>
+	<string name="test_profile_echo_about">Base, più l\'antieco nelle chiamate.</string>
+	<string name="test_profile_normal">Uso normale</string>
+	<string name="test_profile_normal_about">Niente log e niente statistiche a schermo, antieco acceso: per guidare.</string>
+	<string name="test_profile_active">Profilo %1$s: %2$s</string>
+	<string name="test_profile_restart">Chiudi Android Auto (tasto Indietro dell\'autoradio mentre è a schermo, oppure Esci in JazzPlay) e avvialo di nuovo: una parte del profilo vale solo dal prossimo avvio.</string>
+	<string name="test_profile_custom">Nessun profilo attivo: un interruttore è stato cambiato a mano.</string>
+	<string name="test_prepare">Imposta «%1$s»</string>
+	<string name="test_prepared">«%1$s» è attivo</string>
+	<string name="test_beep">Suona i bip</string>
+	<string name="test_save">Salva i risultati sulla chiavetta</string>
+	<string name="test_clear">Azzera le risposte</string>
+	<string name="test_step_mic">Microfono con Siri</string>
+	<string name="test_step_mic_text">Chiedi a Siri «Che ore sono?». Se compare «Microfono bloccato», riavvia l\'autoradio tenendo premuto il suo tasto di accensione per più di 10 secondi, poi riprova.</string>
+	<string name="test_step_call">Microfono in chiamata</string>
+	<string name="test_step_call_text">Chiama qualcuno e chiedigli se ti sente.</string>
+	<string name="test_step_beep0">Bip senza silenzio</string>
+	<string name="test_step_beep0_text">Quattro bip bassi e poi quattro alti. Quanti bassi senti? Ognuno che manca è un quarto di secondo tagliato dalla Honda.</string>
+	<string name="test_step_beep1">Bip con il silenzio scelto</string>
+	<string name="test_step_beep1_text">Gli stessi bip dopo il silenzio impostato qui sotto. Se i bassi non sono quattro, alza il valore e suonali di nuovo.</string>
+	<string name="test_step_siri0">Siri, profilo Base</string>
+	<string name="test_step_siri0_text">In CarPlay tocca un messaggio per rispondere. «Cosa vuoi dire?» comincia dalla prima parola?</string>
+	<string name="test_step_siri_a">Siri, profilo A</string>
+	<string name="test_step_siri_a_text">La stessa prova di prima.</string>
+	<string name="test_step_siri_b">Siri, profilo B</string>
+	<string name="test_step_siri_b_text">Chiudi Android Auto con il tasto Indietro, avvialo di nuovo e ripeti la stessa prova.</string>
+	<string name="test_step_siri_ab">Siri, profilo A + B</string>
+	<string name="test_step_siri_ab_text">Solo se né A né B bastano. Chiudi Android Auto con il tasto Indietro, avvialo di nuovo e ripeti.</string>
+	<string name="test_step_nav">Navigatore</string>
+	<string name="test_step_nav_text">Con la musica accesa ascolta un\'indicazione: comincia dalla prima parola?</string>
+	<string name="test_step_video">Video F+</string>
+	<string name="test_step_video_text">Chiudi Android Auto con il tasto Indietro, avvialo di nuovo e guarda la mappa muoversi per un minuto.</string>
+	<string name="test_step_echo">Antieco in chiamata</string>
+	<string name="test_step_echo_text">Chiama qualcuno: dopo i primi secondi sente ancora la propria voce tornare indietro?</string>
+	<string name="test_answer_understood">Mi capisce</string>
+	<string name="test_answer_not_understood">Non mi capisce</string>
+	<string name="test_answer_heard">Mi sente</string>
+	<string name="test_answer_not_heard">Non mi sente</string>
+	<string name="test_answer_whole">Intera</string>
+	<string name="test_answer_cut">Tagliata</string>
+	<string name="test_answer_clean">Pulito</string>
+	<string name="test_answer_broken">Si rompe</string>
+	<string name="test_answer_no_echo">Niente eco</string>
+	<string name="test_answer_echo">Sente l\'eco</string>
+	<string name="test_answer_bad">Mi sente male</string>
 </resources>

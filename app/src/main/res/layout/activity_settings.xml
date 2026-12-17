@@ -13,9 +13,9 @@
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:paddingLeft="12dp"
-        android:paddingTop="16dp"
+        android:paddingTop="12dp"
         android:paddingRight="12dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="8dp">
 
         <Button
             android:id="@+id/settingsBackBtn"
@@ -29,32 +29,58 @@
 
         <View
             android:layout_width="match_parent"
-            android:layout_height="12dp" />
+            android:layout_height="8dp" />
 
-        <TextView
-            android:id="@+id/car_settings"
-            style="@style/SettingsNavItem"
-            android:text="@string/settings_nav_car" />
+        <!-- Seven sections: they scroll when the head unit's own bars leave too little height. -->
+        <ScrollView
+            android:id="@+id/settingsNavScroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never"
+            android:scrollbars="none">
 
-        <TextView
-            android:id="@+id/video_settings"
-            style="@style/SettingsNavItem"
-            android:text="@string/settings_nav_video" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/conn_settings"
-            style="@style/SettingsNavItem"
-            android:text="@string/settings_nav_conn" />
+                <TextView
+                    android:id="@+id/car_settings"
+                    style="@style/SettingsNavItem"
+                    android:text="@string/settings_nav_car" />
 
-        <TextView
-            android:id="@+id/keymap_settings"
-            style="@style/SettingsNavItem"
-            android:text="@string/settings_nav_keys" />
+                <TextView
+                    android:id="@+id/video_settings"
+                    style="@style/SettingsNavItem"
+                    android:text="@string/settings_nav_video" />
 
-        <TextView
-            android:id="@+id/advanced_settings"
-            style="@style/SettingsNavItem"
-            android:text="@string/settings_nav_advanced" />
+                <TextView
+                    android:id="@+id/audio_settings"
+                    style="@style/SettingsNavItem"
+                    android:text="@string/settings_nav_audio" />
+
+                <TextView
+                    android:id="@+id/conn_settings"
+                    style="@style/SettingsNavItem"
+                    android:text="@string/settings_nav_conn" />
+
+                <TextView
+                    android:id="@+id/keymap_settings"
+                    style="@style/SettingsNavItem"
+                    android:text="@string/settings_nav_keys" />
+
+                <TextView
+                    android:id="@+id/honda_settings"
+                    style="@style/SettingsNavItem"
+                    android:text="@string/settings_nav_honda" />
+
+                <TextView
+                    android:id="@+id/test_settings"
+                    style="@style/SettingsNavItem"
+                    android:text="@string/settings_nav_tests" />
+            </LinearLayout>
+        </ScrollView>
     </LinearLayout>
 
     <View
@@ -108,10 +134,15 @@
             android:paddingRight="24dp"
             android:paddingBottom="20dp">
 
+            <!-- Takes the first focus itself: a text field further down the page would
+                 otherwise get it, scroll the page to itself and open the keyboard. -->
             <FrameLayout
                 android:id="@+id/main_content"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+                android:layout_height="wrap_content"
+                android:descendantFocusability="beforeDescendants"
+                android:focusable="true"
+                android:focusableInTouchMode="true" />
         </ScrollView>
     </LinearLayout>
 </LinearLayout>

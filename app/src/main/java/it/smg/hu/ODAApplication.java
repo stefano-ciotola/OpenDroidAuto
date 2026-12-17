@@ -9,6 +9,7 @@ import androidx.multidex.MultiDexApplication;
 import it.smg.hu.config.AppLocale;
 import it.smg.hu.config.ODALog;
 import it.smg.hu.config.Settings;
+import it.smg.hu.config.TestProfiles;
 import it.smg.hu.manager.HondaConnectManager;
 import it.smg.hu.manager.HondaPlatform;
 import it.smg.hu.manager.ConnectionManager;
@@ -44,6 +45,22 @@ public class ODAApplication extends MultiDexApplication {
         super.attachBaseContext(base);
 
         Settings.build(base);
+        // The profile this build starts from (TestProfiles), once: the app
+        // installs over the old one and keeps its preferences. Before the
+        // log is set up, which reads some of them.
+        try {
+            if (TestProfiles.applyOnce(Settings.instance().testStore(), TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION)) {
+                android.util.Log.i(TAG, "settings profile " + TestProfiles.BUILD_PROFILE + " applied (first start of this build)");
+                if (!TestProfiles.NORMAL.equals(TestProfiles.BUILD_PROFILE)) {
+                    // A build made for testing: the settings open on Prove the first time.
+                    Settings.instance().advanced.set(it.smg.hu.ui.SettingsActivity.LAST_SECTION,
+                            it.smg.hu.ui.SettingsActivity.SECTION_TESTS);
+                    Settings.instance().advanced.set(it.smg.hu.ui.SettingsActivity.LAST_SCROLL, 0);
+                }
+            }
+        } catch (RuntimeException e) {
+            android.util.Log.w(TAG, "settings profile not applied", e);
+        }
         AppLocale.apply(base);
 
         final Thread.UncaughtExceptionHandler previousHandler = Thread.getDefaultUncaughtExceptionHandler();

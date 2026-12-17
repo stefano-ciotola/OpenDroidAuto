@@ -30,11 +30,16 @@ final class StatsSnapshot {
 
     /** The file written, or null when no folder could take it. Off the main thread. */
     static File save(Context context, String text) {
+        return save(context, text, "stats");
+    }
+
+    /** The same, in a file whose name begins with prefix ("prove" for the guided tests' results). */
+    static File save(Context context, String text, String prefix) {
         final File folder = folder(context);
         if (folder == null) {
             return null;
         }
-        final File file = new File(folder, "stats-"
+        final File file = new File(folder, prefix + "-"
                 + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".txt");
         Writer out = null;
         try {

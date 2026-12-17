@@ -48,6 +48,10 @@ jobs:
       # (common/src/main/cpp/audiofix), against a stand-in libmedia.so.
       - name: Stuck recording release test
         run: bash tools/native/audiofix_test.sh
+      # A view looked up in a layout the screen does not inflate compiles and
+      # is null on the head unit: the screen crashes when it is opened.
+      - name: Screens look up views of their own layouts
+        run: python3 tools/ui_ids_check.py app/src/main
       # Builds common's native output first so aasdk's prefab import resolves.
       - name: Build native dependencies for lint
         run: ./gradlew :common:build

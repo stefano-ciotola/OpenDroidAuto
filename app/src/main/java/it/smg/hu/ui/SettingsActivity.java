@@ -8,6 +8,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.Button;
 import android.widget.TextView;
 
@@ -16,11 +18,14 @@ import androidx.fragment.app.FragmentActivity;
 
 import it.smg.hu.R;
 import it.smg.hu.config.AppLocale;
+import it.smg.hu.config.Settings;
 import it.smg.hu.projection.InputDevice;
-import it.smg.hu.ui.settings.AdvancedFragment;
+import it.smg.hu.ui.settings.AudioFragment;
 import it.smg.hu.ui.settings.CarFragment;
 import it.smg.hu.ui.settings.ConnectivityFragment;
+import it.smg.hu.ui.settings.HondaFragment;
 import it.smg.hu.ui.settings.KeymapFragment;
+import it.smg.hu.ui.settings.TestFragment;
 import it.smg.hu.ui.settings.VideoFragment;
 import it.smg.libs.common.Log;
 
@@ -28,18 +33,38 @@ import it.smg.libs.common.Log;
  * Settings with a labelled rail on the left, so the current section is always
  * named. Switching section is instant on purpose: it happens tens of times in
  * a row, and any transition would only make it feel slower.
+ *
+ * Seven sections: the car, the picture, the sound, the connection, the
+ * steering wheel keys, the Honda head unit, and the tests ("Prove"), which
+ * gather every test switch, the logs and the statistics in one place. The
+ * section left open and how far it was scrolled are kept while the app runs:
+ * a test goes back and forth between the projection and this screen.
  */
 public class SettingsActivity extends FragmentActivity implements InputDevice.OnKeyHolder {
     private static final String TAG = "SettingsActivity";
     private static final String SELECTED_NAVIGATION_ID = "selectedNavigationId";
     private static final int[] NAVIGATION_IDS = {
-            R.id.car_settings, R.id.video_settings, R.id.conn_settings,
-            R.id.keymap_settings, R.id.advanced_settings
+            R.id.car_settings, R.id.video_settings, R.id.audio_settings, R.id.conn_settings,
+            R.id.keymap_settings, R.id.honda_settings, R.id.test_settings
     };
     private static final int[] NAVIGATION_ICONS = {
-            R.drawable.car_settings, R.drawable.video_settings, R.drawable.connectivity_settings,
-            R.drawable.keymap_settings, R.drawable.advanced_settings
+            R.drawable.car_settings, R.drawable.video_settings, R.drawable.audio_settings,
+            R.drawable.connectivity_settings, R.drawable.keymap_settings, R.drawable.advanced_settings,
+            R.drawable.test_settings
     };
+    private static final int[] NAVIGATION_TITLES = {
+            R.string.car_settings, R.string.video_settings, R.string.audio_settings, R.string.conn_settings,
+            R.string.keymap_settings, R.string.honda_settings, R.string.test_settings
+    };
+    /**
+     * The section open when the screen was left, and how far down it was:
+     * where it opens again. In the preferences, because a test that restarts
+     * Android Auto with "Esci" ends the app's process too.
+     */
+    public static final String LAST_SECTION = "settings_last_section";
+    public static final String LAST_SCROLL = "settings_last_scroll";
+    /** The place of "Prove" in the rail: a test build opens the settings there the first time. */
+    public static final int SECTION_TESTS = 6;
     private View.OnKeyListener keyListener_;
     private int selectedNavigationId_ = R.id.car_settings;
     private Ui.Palette palette_;
@@ -53,32 +78,114 @@ public class SettingsActivity extends FragmentActivity implements InputDevice.On
         Button back = findViewById(R.id.settingsBackBtn);
         back.setOnClickListener(v -> onBackPressed());
         Ui.pressFeedback(back);
-        findViewById(R.id.car_settings).setOnClickListener(v -> showSettings(new CarFragment(), R.string.car_settings, R.id.car_settings));
-        findViewById(R.id.video_settings).setOnClickListener(v -> showSettings(new VideoFragment(), R.string.video_settings, R.id.video_settings));
-        findViewById(R.id.conn_settings).setOnClickListener(v -> showSettings(new ConnectivityFragment(), R.string.conn_settings, R.id.conn_settings));
-        findViewById(R.id.keymap_settings).setOnClickListener(v -> showSettings(new KeymapFragment(), R.string.keymap_settings, R.id.keymap_settings));
-        findViewById(R.id.advanced_settings).setOnClickListener(v -> showSettings(new AdvancedFragment(), R.string.advanced_settings, R.id.advanced_settings));
+        for (int i = 0; i < NAVIGATION_IDS.length; i++) {
+            final int section = i;
+            findViewById(NAVIGATION_IDS[i]).setOnClickListener(v -> showSection(section, 0));
+        }
 
         if (savedInstanceState != null) {
             selectedNavigationId_ = savedInstanceState.getInt(SELECTED_NAVIGATION_ID, R.id.car_settings);
         }
         applyTheme();
         if (savedInstanceState == null) {
-            showSettings(new CarFragment(), R.string.car_settings, R.id.car_settings);
+            // Where it was left: during a test this screen is opened again and again.
+            final Settings.Base store = Settings.instance().advanced;
+            int section = 0;
+            int scrollY = 0;
+            try {
+                section = store.get(LAST_SECTION, 0);
+                scrollY = store.get(LAST_SCROLL, 0);
+            } catch (RuntimeException e) {
+                // A preference of another type: the first section, from the top.
+            }
+            showSection(section >= 0 && section < NAVIGATION_IDS.length ? section : 0, Math.max(0, scrollY));
         } else {
             ((TextView) findViewById(R.id.settingsTitle)).setText(titleForNavigation(selectedNavigationId_));
             renderNavigation();
+            showSelectedInRail();
         }
     }
 
-    private void showSettings(Fragment fragment, int titleResource, int selectedNavigationId) {
-        selectedNavigationId_ = selectedNavigationId;
-        ((TextView) findViewById(R.id.settingsTitle)).setText(titleResource);
+    private static Fragment fragmentFor(int section) {
+        switch (section) {
+            case 1:
+                return new VideoFragment();
+            case 2:
+                return new AudioFragment();
+            case 3:
+                return new ConnectivityFragment();
+            case 4:
+                return new KeymapFragment();
+            case 5:
+                return new HondaFragment();
+            case SECTION_TESTS:
+                return new TestFragment();
+            default:
+                return new CarFragment();
+        }
+    }
+
+    private static int sectionOf(int navigationId) {
+        for (int i = 0; i < NAVIGATION_IDS.length; i++) {
+            if (NAVIGATION_IDS[i] == navigationId) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    private void showSection(final int section, final int scrollY) {
+        selectedNavigationId_ = NAVIGATION_IDS[section];
+        Settings.instance().advanced.set(LAST_SECTION, section);
+        ((TextView) findViewById(R.id.settingsTitle)).setText(NAVIGATION_TITLES[section]);
         renderNavigation();
-        findViewById(R.id.settingsScroll).scrollTo(0, 0);
+        showSelectedInRail();
+        final View scroll = findViewById(R.id.settingsScroll);
+        scroll.scrollTo(0, 0);
         getSupportFragmentManager().beginTransaction()
-                .replace(R.id.main_content, fragment)
+                .replace(R.id.main_content, fragmentFor(section))
                 .commit();
+        if (scrollY > 0) {
+            // Once the section is in and laid out: before, there is nothing to scroll.
+            final ViewGroup content = findViewById(R.id.main_content);
+            content.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+                private int passes_;
+
+                @Override
+                @SuppressWarnings("deprecation")
+                public void onGlobalLayout() {
+                    final boolean ready = content.getChildCount() > 0 && content.getHeight() > 0;
+                    if (ready || ++passes_ > 20) {
+                        content.getViewTreeObserver().removeGlobalOnLayoutListener(this);
+                    }
+                    if (ready && selectedNavigationId_ == NAVIGATION_IDS[section]) {
+                        scroll.scrollTo(0, scrollY);
+                    }
+                }
+            });
+        }
+    }
+
+    /** On a screen too low for the whole rail, the section that is open is scrolled into view. */
+    private void showSelectedInRail() {
+        final View rail = findViewById(R.id.settingsNavScroll);
+        rail.post(() -> {
+            final View item = findViewById(selectedNavigationId_);
+            if (item == null || rail.getHeight() <= 0) {
+                return;
+            }
+            if (item.getBottom() > rail.getScrollY() + rail.getHeight()) {
+                rail.scrollTo(0, item.getBottom() - rail.getHeight());
+            } else if (item.getTop() < rail.getScrollY()) {
+                rail.scrollTo(0, item.getTop());
+            }
+        });
+    }
+
+    @Override
+    protected void onPause() {
+        Settings.instance().advanced.set(LAST_SCROLL, findViewById(R.id.settingsScroll).getScrollY());
+        super.onPause();
     }
 
     @SuppressWarnings("deprecation")
@@ -126,11 +233,7 @@ public class SettingsActivity extends FragmentActivity implements InputDevice.On
     }
 
     private int titleForNavigation(int navigationId) {
-        if (navigationId == R.id.video_settings) return R.string.video_settings;
-        if (navigationId == R.id.conn_settings) return R.string.conn_settings;
-        if (navigationId == R.id.keymap_settings) return R.string.keymap_settings;
-        if (navigationId == R.id.advanced_settings) return R.string.advanced_settings;
-        return R.string.car_settings;
+        return NAVIGATION_TITLES[sectionOf(navigationId)];
     }
 
     @Override

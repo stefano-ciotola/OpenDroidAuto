@@ -1,37 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Audio: the voice of Siri and of the navigator, and the microphone.
+     Ids are the ones AudioFragment binds. The tests on them are in Prove. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@color/settings_surface"
-    android:layout_marginBottom="64dp">
-<!--
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="left|center_vertical"
-        android:labelFor="@id/audio_codec"
-        android:textColor="@color/settings_text_primary"
-        android:text="@string/audio_settings_audiocodec"/>
+    android:paddingBottom="8dp">
 
-    <Spinner
-        android:id="@+id/audio_codec"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:gravity="left|center_vertical"
-        android:textColor="@color/settings_text_primary"
-        android:textAlignment="viewStart"/>
+    <TextView style="@style/SettingsSection" android:tag="section" android:layout_marginTop="4dp"
+        android:text="@string/settings_section_voice" />
 
-    <CheckBox
-        android:id="@+id/enable_ad2p"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="52dp"
-        android:layout_gravity="left"
-        android:layout_marginTop="6dp"
-        android:text="@string/audio_settings_enableAd2p"
-        android:textColor="@color/settings_text_primary" />
--->
+    <LinearLayout style="@style/SettingsGroup" android:tag="group">
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/voice_lead_in" android:text="@string/advanced_settings_voice_lead_in" />
+            <Spinner android:id="@+id/voice_lead_in" style="@style/SettingsFieldValue" />
+        </LinearLayout>
+        <TextView style="@style/SettingsHint" android:tag="hint" android:paddingTop="0dp" android:paddingBottom="12dp"
+            android:text="@string/audio_voice_lead_in_hint" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/voice_gain" android:text="@string/advanced_settings_voice_gain" />
+            <Spinner android:id="@+id/voice_gain" style="@style/SettingsFieldValue" />
+        </LinearLayout>
+    </LinearLayout>
 
+    <TextView style="@style/SettingsSection" android:tag="section" android:text="@string/settings_section_microphone" />
+
+    <LinearLayout style="@style/SettingsGroup" android:tag="group">
+        <CheckBox android:id="@+id/enable_hondamicvr" style="@style/SettingsSwitch" android:text="@string/advanced_settings_enablehondamicvr" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <CheckBox android:id="@+id/enable_usebtmicvr" style="@style/SettingsSwitch" android:text="@string/advanced_settings_usebtmicvr" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/mic_source" android:text="@string/advanced_settings_mic_source" />
+            <Spinner android:id="@+id/mic_source" style="@style/SettingsFieldValue" />
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

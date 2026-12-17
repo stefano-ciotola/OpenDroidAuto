@@ -28,6 +28,9 @@ public class ConnectivityFragment extends BaseSettingsFragment {
         CheckBox enableHfp = view.findViewById(R.id.enable_hfp);
         initCheckBox(enableHfp, settings.connectivity, Settings.Connectivity.CONN_ENABLED_HFP, Settings.Connectivity.CONN_ENABLED_HFP_DEFAULT_VALUE);
 
+        CheckBox enableWifi = view.findViewById(R.id.enable_wifi);
+        initCheckBox(enableWifi, settings.advanced, Settings.Advanced.ADVANCED_ENABLE_WIFI, Settings.Advanced.ADVANCED_ENABLE_WIFI_DEFAULT_VALUE);
+
         return view;
 
     }
