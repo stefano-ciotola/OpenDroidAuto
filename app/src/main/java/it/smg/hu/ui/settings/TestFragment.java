@@ -93,8 +93,55 @@ public class TestFragment extends BaseSettingsFragment {
             renderSteps();
         });
         view.findViewById(R.id.systemExport).setOnClickListener(v -> startSystemExport());
+        view.findViewById(R.id.test_unmute).setOnClickListener(v -> unmuteDriverSpeaker());
 
         return view;
+    }
+
+    /**
+     * Sends the Honda the "voice over" that puts the music back on the
+     * driver's speaker (Interruptions.unmuteNow), off the main thread: the
+     * service is waited for. What came of it is written under the button.
+     */
+    private void unmuteDriverSpeaker() {
+        final View root = root_;
+        if (root == null) {
+            return;
+        }
+        final Button button = root.findViewById(R.id.test_unmute);
+        final TextView note = root.findViewById(R.id.test_unmute_note);
+        button.setEnabled(false);
+        note.setVisibility(View.VISIBLE);
+        note.setText(R.string.test_unmute_sending);
+        final Thread sending = new Thread(() -> {
+            int result;
+            try {
+                result = it.smg.hu.manager.Interruptions.unmuteNow();
+            } catch (Throwable e) {
+                Log.e(TAG, "unmute failed", e);
+                result = it.smg.hu.manager.HondaInterruptSound.FAILED;
+            }
+            final int text = result == it.smg.hu.manager.HondaInterruptSound.SENT ? R.string.test_unmute_sent
+                    : result == it.smg.hu.manager.HondaInterruptSound.NO_SERVICE ? R.string.test_unmute_no_service
+                    : R.string.test_unmute_failed;
+            if (Log.isInfo()) Log.i(TAG, "driver speaker unmute asked by hand: result " + result);
+            main_.post(() -> {
+                if (root_ != root || !isAdded()) {
+                    return;
+                }
+                note.setText(text);
+                button.setEnabled(true);
+            });
+        }, "ODA-unmute");
+        sending.setDaemon(true);
+        sending.start();
+        // A service that never answers must not leave the button dead.
+        main_.postDelayed(() -> {
+            if (root_ == root && isAdded() && !button.isEnabled()) {
+                note.setText(R.string.test_unmute_failed);
+                button.setEnabled(true);
+            }
+        }, 5000);
     }
 
     @Override
@@ -104,6 +151,7 @@ public class TestFragment extends BaseSettingsFragment {
         styleQuiet((Button) view.findViewById(R.id.test_save));
         styleQuiet((Button) view.findViewById(R.id.test_clear));
         styleQuiet((Button) view.findViewById(R.id.systemExport));
+        styleQuiet((Button) view.findViewById(R.id.test_unmute));
         renderProfiles();
         renderSteps();
     }

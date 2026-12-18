@@ -58,9 +58,9 @@ public final class TestReport {
     /**
      * The profile, the microphone's and the voice's settings as they are
      * now, whether Android Auto last started with other switches than these
-     * (a profile set since, which counts from the next start), the Honda's
-     * sound devices as the kernel tells them, the last test of the
-     * microphone, and every step's answer, one per line.
+     * (a profile set since, which counts from the next start), whether the
+     * head unit's sound server answers and the microphone can be had, the
+     * last test of the microphone, and every step's answer, one per line.
      */
     public static String section() {
         try {
@@ -70,12 +70,19 @@ public final class TestReport {
             }
             return profileWord() + " | " + TestGuide.Conditions.of(store).describe()
                     + (TestProfiles.restartNeeded(store) ? " | NOT STARTED WITH THESE SWITCHES" : "")
-                    + "\n" + MicCheck.devices()
+                    + "\n" + soundServer()
                     + "\n" + MicCheck.lastRun()
                     + "\n" + TestGuide.summary(store, null);
         } catch (RuntimeException e) {
             return "-";
         }
+    }
+
+    /** "sound server: answering | microphone: free", or what is wrong with either. */
+    private static String soundServer() {
+        final it.smg.hu.projection.AudioGate gate = it.smg.hu.projection.AudioGate.app();
+        return "sound server: " + (gate.stuck() ? "NOT ANSWERING (" + gate.describe() + ")" : "answering")
+                + " | microphone: " + (MicCheck.microphoneBlocked() ? "BLOCKED until the head unit restarts" : "free");
     }
 
     /** The whole file: the tests, then the statistics as they are now. */

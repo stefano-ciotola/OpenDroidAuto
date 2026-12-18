@@ -17,8 +17,8 @@ import it.smg.libs.common.Log;
  * loud it was (Impostazioni > Prove, and the Prove tab over the projection).
  *
  * It records through AudioInput itself, the object the phone's requests go
- * to: the same guard on the device, the same opening, the same voice mode,
- * gain and echo canceller as Siri and the calls get. What it tells is
+ * to: the same opening, the same voice mode, gain and echo canceller as
+ * Siri and the calls get. What it tells is
  * therefore about them. Asked for the microphone meanwhile, the phone comes
  * first: the test gives way.
  *
@@ -133,37 +133,15 @@ public final class MicCheck {
 
     /**
      * True when no recording can have the Honda's microphone until the head
-     * unit restarts: an opening found it so, or it is held suspended by
-     * something that is not a recording of ours (MicDevice). For a screen
-     * to say it before the driver finds out by not being heard.
+     * unit restarts: an opening hung in its sound server, or was refused
+     * because one that hung is still there (MicStats). For a screen to say
+     * it before the driver finds out by not being heard.
      */
     public static boolean microphoneBlocked() {
         try {
-            if (MicStats.blocked()) {
-                return true;
-            }
-            return it.smg.hu.manager.HondaPlatform.isAvailable() && !VoiceHold.microphoneOpen() && !running_.get()
-                    && MicDevice.microphone().suspended();
+            return MicStats.blocked();
         } catch (RuntimeException e) {
             return false;
-        }
-    }
-
-    /**
-     * The Honda's sound devices as the kernel tells them now, for the
-     * results file: "devices: microphone closed | fallback closed | voice
-     * output RUNNING pid 114"; "devices: -" on another head unit.
-     */
-    public static String devices() {
-        try {
-            if (!it.smg.hu.manager.HondaPlatform.isAvailable()) {
-                return "devices: -";
-            }
-            return "devices: microphone " + MicDevice.microphone().describe() + " | fallback "
-                    + MicDevice.fallback().describe() + " | voice output " + MicDevice.voiceOutput().describe()
-                    + (microphoneBlocked() ? " | MICROPHONE BLOCKED" : "");
-        } catch (RuntimeException e) {
-            return "devices: ?";
         }
     }
 
@@ -306,20 +284,44 @@ public final class MicCheck {
 
     /** Plays the recording as a voice is played: a track on the voice's stream, written and left to play out. */
     private static void play(byte[] pcm, int rate, int channels, int streamType) {
-        final int layout = channels == 2 ? AudioFormat.CHANNEL_OUT_STEREO : AudioFormat.CHANNEL_OUT_MONO;
-        final int minBuffer = AudioTrack.getMinBufferSize(rate, layout, AudioFormat.ENCODING_PCM_16BIT);
-        if (minBuffer <= 0) {
-            Log.e(TAG, "buffer " + minBuffer);
+        final AudioGate gate = AudioGate.app();
+        if (gate.stuck()) {
+            // The sound server does not answer: one more call would only wait in it.
+            Log.e(TAG, "not played back: the sound server does not answer (" + gate.describe() + ")");
             return;
         }
-        final AudioTrack track = new AudioTrack(streamType, rate, layout, AudioFormat.ENCODING_PCM_16BIT,
-                minBuffer * 3, AudioTrack.MODE_STREAM);
+        final int layout = channels == 2 ? AudioFormat.CHANNEL_OUT_STEREO : AudioFormat.CHANNEL_OUT_MONO;
+        AudioTrack opened = null;
+        final Object opening = gate.enter("mic test open");
+        try {
+            final int minBuffer = AudioTrack.getMinBufferSize(rate, layout, AudioFormat.ENCODING_PCM_16BIT);
+            if (minBuffer <= 0) {
+                Log.e(TAG, "buffer " + minBuffer);
+                return;
+            }
+            opened = new AudioTrack(streamType, rate, layout, AudioFormat.ENCODING_PCM_16BIT,
+                    minBuffer * 3, AudioTrack.MODE_STREAM);
+        } finally {
+            gate.leave(opening);
+        }
+        final AudioTrack track = opened;
+        boolean marked = false;
+        LiveTracks.add(track);
         try {
             if (track.getState() != AudioTrack.STATE_INITIALIZED) {
                 Log.e(TAG, "track state " + track.getState() + " on stream " + streamType);
                 return;
             }
-            track.play();
+            // On the Honda's interruption stream the head unit is told a
+            // voice begins: marked until the track is closed (InterruptionMark).
+            it.smg.hu.manager.Interruptions.onPlay(streamType);
+            marked = true;
+            final Object starting = gate.enter("mic test play");
+            try {
+                track.play();
+            } finally {
+                gate.leave(starting);
+            }
             final int frameBytes = channels * 2;
             int offset = 0;
             // In pieces, so a phone that asks for the microphone is not kept waiting for the whole recording.
@@ -339,7 +341,16 @@ public final class MicCheck {
             }
             track.stop();
         } finally {
-            track.release();
+            final Object closing = gate.enter("mic test close");
+            try {
+                track.release();
+            } finally {
+                gate.leave(closing);
+                LiveTracks.remove(track);
+                if (marked) {
+                    it.smg.hu.manager.Interruptions.onClosed(streamType);
+                }
+            }
         }
     }
 }

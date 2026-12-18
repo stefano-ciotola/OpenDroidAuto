@@ -347,6 +347,16 @@
 	<string name="test_answer_self_none">I do not hear myself</string>
 	<string name="test_answer_heard_late">With a delay</string>
 	<string name="home_mic_blocked">The Honda\'s microphone is blocked: restart the head unit by holding its power key for more than 10 seconds.</string>
+	<string name="audio_stuck_toast">The head unit\'s sound does not answer: nothing can be heard until it is restarted (hold its power key for more than 10 seconds)</string>
+	<string name="home_audio_stuck">The head unit\'s sound does not answer: nothing can be heard, from JazzPlay or anything else on it, until it is restarted (hold its power key for more than 10 seconds).</string>
+	<string name="test_audio_stuck">The head unit\'s sound does not answer: restart it (power key held for more than 10 seconds) before any test.</string>
+	<string name="test_section_repair">Repair</string>
+	<string name="test_unmute_hint">If the driver\'s speaker has no music, with the radio too, after JazzPlay was closed while Siri or the navigator was speaking: this tells the Honda that the voice is over.</string>
+	<string name="test_unmute">Give the driver\'s speaker its music back</string>
+	<string name="test_unmute_sending">Sending…</string>
+	<string name="test_unmute_sent">Sent. The music should be back on the driver\'s speaker.</string>
+	<string name="test_unmute_no_service">This head unit does not have the Honda\'s service for it.</string>
+	<string name="test_unmute_failed">The Honda did not take the command.</string>
 	<string name="advanced_settings_mic_gain">Microphone gain</string>
 	<string name="audio_mic_gain_hint">Only if the microphone test in Tests says the level is low: it raises the noise together with the voice.</string>
 	<string name="test_step_mic">Siri, by tapping a message</string>

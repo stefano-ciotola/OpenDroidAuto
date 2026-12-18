@@ -30,8 +30,21 @@ public class AndroidAutoEntityFactory {
         }
     }
 
+    /**
+     * Whether the head unit's sound server answers, found out before the
+     * phone's first sound (AudioProbe). Never in the way of the session.
+     */
+    private static void probeSoundServer(ODAService service) {
+        try {
+            it.smg.hu.projection.AudioProbe.atSessionStart(service);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "sound server not probed", e);
+        }
+    }
+
     public static AndroidAutoEntity create(ODAService service, TCPEndpoint tcpEndpoint, SurfaceView surfaceView, InputDevice.OnKeyHolder keyHolder){
         markSessionStart();
+        probeSoundServer(service);
         AndroidAutoEntityBuilder builder = new AndroidAutoEntityBuilder(tcpEndpoint, service, Settings.instance().car);
 
         createServices(builder, service.getApplicationContext(), surfaceView, keyHolder);
@@ -41,6 +54,7 @@ public class AndroidAutoEntityFactory {
 
     public static AndroidAutoEntity create(ODAService service, LibUsbDevice device, SurfaceView surfaceView, InputDevice.OnKeyHolder keyHolder){
         markSessionStart();
+        probeSoundServer(service);
         AndroidAutoEntityBuilder builder = new AndroidAutoEntityBuilder(device, service, Settings.instance().car);
 
         createServices(builder, service.getApplicationContext(), surfaceView, keyHolder);

@@ -16,6 +16,12 @@ public class Settings {
     private static final String TAG = "Settings";
 
     private SharedPreferences SP;
+    /**
+     * The mark of an open interruption (InterruptionMark), in a file of its
+     * own: it is written at every voice, and must not rewrite all the
+     * settings each time.
+     */
+    private SharedPreferences marks_;
 
     public Car car;
     public Keymap keymap;
@@ -37,6 +43,7 @@ public class Settings {
 
     private Settings(Context context) {
         SP = PreferenceManager.getDefaultSharedPreferences(context);
+        marks_ = context.getSharedPreferences("interruption", Context.MODE_PRIVATE);
 
         car = new Car();
         keymap = new Keymap();
@@ -983,6 +990,31 @@ public class Settings {
     }
 
     /** The preferences as the test profiles and the guided tests see them (TestProfiles, TestGuide). */
+    /** Where InterruptionMark keeps its two marks. */
+    public it.smg.hu.projection.InterruptionMark.Store interruptionStore() {
+        return new it.smg.hu.projection.InterruptionMark.Store() {
+            @Override
+            public boolean open() {
+                return marks_.getBoolean("open", false);
+            }
+
+            @Override
+            public void open(boolean open) {
+                marks_.edit().putBoolean("open", open).apply();
+            }
+
+            @Override
+            public boolean owed() {
+                return marks_.getBoolean("owed", false);
+            }
+
+            @Override
+            public void owed(boolean owed) {
+                marks_.edit().putBoolean("owed", owed).apply();
+            }
+        };
+    }
+
     public TestProfiles.Store testStore() {
         return new TestProfiles.Store() {
             @Override

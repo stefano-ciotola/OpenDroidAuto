@@ -9,7 +9,21 @@
     android:orientation="vertical"
     android:paddingBottom="8dp">
 
+    <!-- Repair: the Honda's "voice over" that a run of the app which ended
+         badly never sent (InterruptionMark), by hand. -->
     <TextView style="@style/SettingsSection" android:tag="section" android:layout_marginTop="4dp"
+        android:text="@string/test_section_repair" />
+
+    <LinearLayout style="@style/SettingsGroup" android:tag="group">
+        <TextView style="@style/SettingsHint" android:tag="hint" android:text="@string/test_unmute_hint" />
+        <Button android:id="@+id/test_unmute" style="@style/SettingsSegment" android:layout_width="match_parent"
+            android:layout_height="44dp" android:layout_marginLeft="12dp" android:layout_marginTop="8dp"
+            android:layout_marginRight="12dp" android:layout_marginBottom="10dp" android:text="@string/test_unmute" />
+        <TextView android:id="@+id/test_unmute_note" style="@style/SettingsHint" android:tag="hint"
+            android:paddingTop="0dp" android:paddingBottom="12dp" android:visibility="gone" />
+    </LinearLayout>
+
+    <TextView style="@style/SettingsSection" android:tag="section"
         android:text="@string/test_section_profile" />
 
     <LinearLayout android:id="@+id/test_profiles" style="@style/SettingsGroup" android:tag="group" />

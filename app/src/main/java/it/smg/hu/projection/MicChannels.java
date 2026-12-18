@@ -130,6 +130,18 @@ final class MicChannels {
         return text.toString();
     }
 
+    /**
+     * True when openCaptures() shows a recording on the card's first device.
+     * The Honda's microphone is on the second (pcm1c, "aux" in its
+     * asound.conf); when that one is taken, its sound driver does not refuse
+     * the recording: it opens the first device instead (pcm0c, ALSA's
+     * "default"), which has no microphone and, running at 16 kHz, keeps the
+     * voice's output from opening at 48 kHz. Nothing else records there.
+     */
+    static boolean onFallback(String captures) {
+        return captures != null && (captures.startsWith("pcm0c ") || captures.contains("| pcm0c "));
+    }
+
     private static String read(File file) {
         InputStream in = null;
         try {

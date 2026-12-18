@@ -44,8 +44,22 @@ public class ExitWidget extends AppWidgetProvider {
             Intent stopService = new Intent(context, ODAService.class);
             context.stopService(stopService);
 
-            android.os.Process.killProcess(android.os.Process.myPid());
-            System.exit(0);
+            // As the Exit button does: a moment for the service to close
+            // what it has open (the Honda's voice mode, its tracks), then any
+            // voice still playing is ended, because a process that goes with
+            // one playing leaves the Honda's driver speaker without music
+            // (LiveTracks). It used to end at once.
+            final Thread terminator = new Thread(() -> {
+                try {
+                    Thread.sleep(750L);
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                }
+                it.smg.hu.projection.LiveTracks.pauseAllBeforeLeaving();
+                android.os.Process.killProcess(android.os.Process.myPid());
+                System.exit(0);
+            }, "ODA-widget-exit");
+            terminator.start();
         }
     }
 }

@@ -1,6 +1,8 @@
 package it.smg.hu.projection;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -53,5 +55,18 @@ public class MicChannelsTest {
         assertEquals("", MicChannels.describeHwParams("  "));
         assertEquals(-1, MicChannels.number("rate: x\n", "rate:"));
         assertEquals(-1, MicChannels.number("channels: 2\n", "rate:"));
+    }
+
+    @Test
+    public void aRecordingOnTheFirstDeviceIsNotTheMicrophone() {
+        // The evening of 17 December 2026: the microphone lost, the recording beside it.
+        assertTrue(MicChannels.onFallback("pcm1c 16000 Hz 2 ch, period 1366 (85 ms), buffer 1366 | pcm0c 16000 Hz 1 ch, period 256 (16 ms), buffer 1024"));
+        assertTrue(MicChannels.onFallback("pcm0c 16000 Hz 1 ch, period 256 (16 ms), buffer 1024"));
+        // The microphone alone, nothing open, nothing readable.
+        assertFalse(MicChannels.onFallback("pcm1c 16000 Hz 2 ch, period 1366 (85 ms), buffer 1366"));
+        assertFalse(MicChannels.onFallback(""));
+        assertFalse(MicChannels.onFallback(null));
+        assertFalse(MicChannels.onFallback("pcm2c 48000 Hz 2 ch, period 1024 (21 ms), buffer 4096"));
+        assertFalse(MicChannels.onFallback("pcm10c 16000 Hz 1 ch, period 256 (16 ms), buffer 1024"));
     }
 }

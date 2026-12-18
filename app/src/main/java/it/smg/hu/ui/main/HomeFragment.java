@@ -291,22 +291,30 @@ public class HomeFragment extends Fragment {
     }
 
     /**
-     * The Honda's microphone that cannot be had until the head unit restarts
-     * is said here, before a call finds it out: on 17 December 2026 a whole
-     * evening went by with nobody hearing the driver and nothing on screen
-     * to say why. Looked at whenever the screen is drawn; it reads one line
-     * of /proc.
+     * What the driver has to know before finding it out the hard way: the
+     * head unit's sound server does not answer (AudioGate), or the Honda's
+     * microphone cannot be had until the head unit restarts (MicStats). On
+     * 17 December 2026 a whole evening went by with nobody hearing the
+     * driver and nothing on screen to say why. Looked at whenever the screen
+     * is drawn; both are answered from what the app already knows.
      */
     private void renderMicWarning() {
+        boolean stuck = false;
         boolean blocked = false;
         try {
+            stuck = it.smg.hu.projection.AudioGate.app().stuck();
             blocked = MicCheck.microphoneBlocked();
         } catch (RuntimeException e) {
             // Nothing known: nothing said.
         }
-        micWarning_.setVisibility(blocked ? View.VISIBLE : View.GONE);
+        if (stuck) {
+            micWarning_.setText(R.string.home_audio_stuck);
+        } else if (blocked) {
+            micWarning_.setText(R.string.home_mic_blocked);
+        }
+        micWarning_.setVisibility(stuck || blocked ? View.VISIBLE : View.GONE);
         // Room for it under the state's own words.
-        statusDetail_.setMaxLines(blocked ? 2 : 3);
+        statusDetail_.setMaxLines(stuck || blocked ? 2 : 3);
     }
 
     private void renderState(ConnectionState state, String message, String mode) {

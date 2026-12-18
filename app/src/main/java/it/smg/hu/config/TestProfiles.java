@@ -56,7 +56,7 @@ public final class TestProfiles {
 
     /** The profile this build applies by itself at its first start, and its number: a higher one applies again. */
     public static final String BUILD_PROFILE = BASE;
-    public static final int BUILD_VERSION = 2;
+    public static final int BUILD_VERSION = 3;
     static final String APPLIED_VERSION = "test_profile_version";
 
     /** The Honda's voice mode for the microphone (Settings.Advanced), the silence before the voice and the microphone's gain (Settings.Audio). */
@@ -67,17 +67,18 @@ public final class TestProfiles {
     /**
      * What the build starts from for the values no profile decides, set
      * with its profile and once only:
-     * - the voice mode off: the microphone alone is the one arrangement
-     *   that has both recorded sound in the car and no change of mode of
-     *   the Honda's sound chip around the start of a recording. The
-     *   microphone test tries it on;
+     * - the voice mode on: every opening of the microphone that brought a
+     *   voice in the car had it on (17 December 2026, a call and Siri);
+     *   without it the microphone brings only a murmur (6 December: peak
+     *   -39 dB). The build of 18 December switched it off, and with that
+     *   alone Siri could not have heard the driver;
      * - no silence before the voice: the beeps of 17 December were all heard
      *   without it, so the Honda does not cut a sound's beginning, and a
      *   silence makes the voice's output open in the very moment the
      *   microphone starts, which is when a recording has hung;
      * - no gain, and the guided tests from their first step.
      */
-    private static final String[] RESET_FLAGS_OFF = {VOICE_MODE};
+    private static final String[] RESET_FLAGS_ON = {VOICE_MODE};
     private static final String[] RESET_NUMBERS_ZERO = {LEAD_IN, MIC_GAIN, "test_step"};
 
     private static final int LOG_INFO = ILog.DEFAULT_LOG_LEVEL;
@@ -330,8 +331,8 @@ public final class TestProfiles {
         final Profile profile = byId(profileId);
         if (profile != null) {
             apply(store, profile);
-            for (String key : RESET_FLAGS_OFF) {
-                store.putBoolean(key, false);
+            for (String key : RESET_FLAGS_ON) {
+                store.putBoolean(key, true);
             }
             for (String key : RESET_NUMBERS_ZERO) {
                 store.putInt(key, 0);

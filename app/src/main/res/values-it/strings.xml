@@ -332,6 +332,16 @@
 	<string name="test_answer_self_none">Non mi sento</string>
 	<string name="test_answer_heard_late">In ritardo</string>
 	<string name="home_mic_blocked">Microfono della Honda bloccato: riavvia l\'autoradio tenendo premuto il suo tasto di accensione per più di 10 secondi.</string>
+	<string name="audio_stuck_toast">L\'audio dell\'autoradio non risponde: non si sente niente finché non la riavvii (tasto di accensione premuto più di 10 secondi)</string>
+	<string name="home_audio_stuck">L\'audio dell\'autoradio non risponde: non si sente niente, né da JazzPlay né dal resto dell\'autoradio, finché non la riavvii (tasto di accensione premuto più di 10 secondi).</string>
+	<string name="test_audio_stuck">L\'audio dell\'autoradio non risponde: riavviala (tasto di accensione premuto più di 10 secondi) prima di qualsiasi prova.</string>
+	<string name="test_section_repair">Riparazione</string>
+	<string name="test_unmute_hint">Se la cassa del guidatore resta senza musica, anche con la radio, dopo che JazzPlay è stato chiuso mentre parlava Siri o il navigatore: questo tasto dice alla Honda che la voce è finita.</string>
+	<string name="test_unmute">Riattiva la cassa del guidatore</string>
+	<string name="test_unmute_sending">Invio…</string>
+	<string name="test_unmute_sent">Comando inviato. La musica dovrebbe essere tornata sulla cassa del guidatore.</string>
+	<string name="test_unmute_no_service">Su questa autoradio il servizio della Honda che serve non c\'è.</string>
+	<string name="test_unmute_failed">La Honda non ha accettato il comando.</string>
 	<string name="advanced_settings_mic_gain">Guadagno del microfono</string>
 	<string name="audio_mic_gain_hint">Solo se la prova del microfono in Prove dice che il livello è basso: alza anche il rumore insieme alla voce.</string>
 	<string name="test_step_mic">Siri, toccando un messaggio</string>

@@ -32,6 +32,23 @@ public final class AutoStart {
      * because the clock can be corrected after boot.
      */
     static final long REBOOT_MS = 120_000L;
+    /**
+     * Android Auto does not start by itself before the head unit has been up
+     * this long. The Honda's own services, the sound ones among them, are
+     * still coming up when its home screen appears, about seventy seconds
+     * after a cold start: on 18 December 2026 a session that began eight
+     * seconds after the home screen found the sound server not answering,
+     * and it never did again until the next restart. Whether the early
+     * start had a part in it is not known; waiting costs a minute, on the
+     * rare cold start only (the head unit normally sleeps and wakes), and a
+     * tap on Start is still there for whoever does not want to wait.
+     */
+    static final long BOOT_SETTLE_MS = 120_000L;
+
+    /** How long an automatic start still has to wait, the head unit having been up for elapsed ms; 0 when it can go. */
+    static long settleLeftMs(long elapsed) {
+        return Math.max(0L, BOOT_SETTLE_MS - Math.max(0L, elapsed));
+    }
 
     /** The time now, three ways. */
     public static final class Now {
@@ -136,6 +153,34 @@ public final class AutoStart {
         return awaySince_ < 0 || now.elapsed - awaySince_ < AWAY_MS;
     }
 
+    private static boolean settling_;
+
+    /** Asks startIfReady again once the head unit has settled; one such wait at a time. */
+    private static void startWhenSettled(Context context, long settleMs) {
+        synchronized (AutoStart.class) {
+            if (settling_) {
+                return;
+            }
+            settling_ = true;
+        }
+        final Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            synchronized (AutoStart.class) {
+                settling_ = false;
+            }
+            try {
+                final USBManager usb = USBManager.instance();
+                if (usb == null || usb.aoapDevice() == null) {
+                    if (Log.isInfo()) Log.i(TAG, "the head unit has settled, the box is gone: nothing to start");
+                    return;
+                }
+                startIfReady(app);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "automatic start after settling failed", e);
+            }
+        }, settleMs + 250);
+    }
+
     /**
      * Called when the box is ready (USBManager.ATTACH_AOAP_DEVICE): opens the
      * projection when the setting is on, nothing is running and this arrival
@@ -144,7 +189,20 @@ public final class AutoStart {
     public static boolean startIfReady(Context context) {
         final boolean wanted = Settings.instance().connectivity.autoStart() && !PlayerActivity.isActive()
                 && ConnectionManager.instance().isManualStartAllowed();
-        if (!app().onReady(Now.system(), wanted)) {
+        final Now now = Now.system();
+        final long settle = settleLeftMs(now.elapsed);
+        if (wanted && settle > 0) {
+            // The head unit has only just started: not yet (BOOT_SETTLE_MS).
+            // The arrival stays unused, and this is asked again when the
+            // time is up, if the box is still there.
+            if (Log.isInfo()) {
+                Log.i(TAG, "box ready, but the head unit started " + now.elapsed / 1000 + " s ago: Android Auto starts by itself in "
+                        + (settle + 999) / 1000 + " s");
+            }
+            startWhenSettled(context, settle);
+            return false;
+        }
+        if (!app().onReady(now, wanted)) {
             if (wanted && Log.isInfo()) Log.i(TAG, "box ready, this arrival already had its session: not starting");
             return false;
         }

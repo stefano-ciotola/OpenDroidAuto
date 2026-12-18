@@ -73,6 +73,14 @@ public class ODAApplication extends MultiDexApplication {
             // where the custom logger can write.
             android.util.Log.e(TAG, "uncaughtException in " + thread.getName(), t);
 
+            // First of all: a voice still playing when the process dies
+            // leaves the Honda's driver speaker without music (LiveTracks).
+            try {
+                it.smg.hu.projection.LiveTracks.pauseAllBeforeLeaving();
+            } catch (Throwable inner) {
+                android.util.Log.e(TAG, "tracks not paused", inner);
+            }
+
             try {
                 Log.e(TAG, "uncaughtException in " + thread.getName(), t);
                 Log.shutdown();
@@ -110,6 +118,9 @@ public class ODAApplication extends MultiDexApplication {
         NotificationFactory.init(getApplicationContext());
         AppBadge.init(getApplicationContext());
         it.smg.hu.ui.UserNotice.init(getApplicationContext());
+        // A run that ended with a voice still playing left the Honda's
+        // driver speaker without music: put right before anything plays.
+        it.smg.hu.manager.Interruptions.atStart();
         if (Settings.instance().advanced.hondaIntegrationEnabled()) {
             HondaConnectManager.init(getApplicationContext());
         }

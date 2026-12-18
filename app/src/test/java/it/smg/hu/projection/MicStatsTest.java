@@ -151,9 +151,9 @@ public class MicStatsTest {
 
     @Test
     public void anOpeningThatTookMoreThanOneTrySaysSo() {
-        MicStats.onOpened("freed a stuck recording, 3rd try");
+        MicStats.onOpened("2nd try");
         assertTrue(MicStats.report(), MicStats.report().contains("mic-evt open " + MicStats.time(now_)
-                + " (freed a stuck recording, 3rd try)"));
+                + " (2nd try)"));
         assertTrue(MicStats.summary(), MicStats.summary().startsWith("mic open"));
     }
 
@@ -184,7 +184,7 @@ public class MicStatsTest {
                 "mic-evt open failed (STUCK in the Honda's sound server) " + MicStats.time(now_)));
 
         // A refusal after it is a plain failure again...
-        MicStats.onOpenFailed("state 1 x3, release x1");
+        MicStats.onOpenFailed("state 1 x2");
         assertEquals("mic failed", MicStats.summary());
         // ...and an opening clears it all.
         MicStats.onOpenFailed("stuck", true);

@@ -12,6 +12,9 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import it.smg.hu.R;
+import it.smg.hu.manager.Interruptions;
+import it.smg.hu.ui.UserNotice;
 import it.smg.libs.common.Log;
 
 public class AudioCodec implements IAudioCodec, Runnable {
@@ -172,6 +175,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
         Thread codecThread = null;
         boolean resumed = false;
         boolean otherStream = false;
+        boolean refused = false;
         synchronized (state_) {
             if (holding_ && running_.get() && codecThread_ != null) {
                 if (trackStreamType_ == streamType_) {
@@ -185,6 +189,10 @@ public class AudioCodec implements IAudioCodec, Runnable {
                 }
             } else if (running_.get()) {
                 return;
+            } else if (AudioGate.app().stuck()) {
+                // The sound server has stopped answering (AudioGate): a new
+                // track would only be one more call waiting in it.
+                refused = true;
             } else {
                 running_.set(true);
                 hold_.cancel();
@@ -197,6 +205,15 @@ public class AudioCodec implements IAudioCodec, Runnable {
                 // Published before start() so the new thread's own identity check passes.
                 codecThread_ = codecThread;
             }
+        }
+        if (refused) {
+            final AudioGate gate = AudioGate.app();
+            Log.e(TAG, "the sound server does not answer (" + gate.describe() + "): " + name_ + " not started");
+            AudioStats.onTrackFailed(name_, "server stuck");
+            if (gate.tellOnce()) {
+                UserNotice.show(R.string.audio_stuck_toast);
+            }
+            return;
         }
         if (otherStream) {
             // The track held open is on the other channel (VoiceRoute): close
@@ -336,41 +353,57 @@ public class AudioCodec implements IAudioCodec, Runnable {
         } catch (RuntimeException e) {
             if (Log.isWarn()) Log.w(TAG, "audio thread priority not changed", e);
         }
-        final int bufferSize;
-        try {
-            bufferSize = AudioTrack.getMinBufferSize(sampleRate_, channels2num(channelConfig_), sampleSizeFromInt(sampleSize_));
-        } catch (RuntimeException e) {
-            Log.e(TAG, "error in audiotrack creation", e);
-            AudioStats.onTrackFailed(name_, "create " + e.getClass().getSimpleName());
-            if (codecThread_ == self) {
-                running_.set(false);
-            }
-            return;
-        }
-        if (bufferSize <= 0) {
-            Log.e(TAG, "Invalid AudioTrack buffer size " + bufferSize);
-            AudioStats.onTrackFailed(name_, "buffer " + bufferSize);
-            if (codecThread_ == self) {
-                running_.set(false);
-            }
-            return;
-        }
-        if (Log.isInfo()) Log.i(TAG, "Buffer size " + bufferSize + "*3");
+        // Asking for the buffer's size and opening the track go to the sound
+        // server and wait for it: counted, so that if it never answers no
+        // more calls are sent after this one (AudioGate).
+        final AudioGate gate = AudioGate.app();
         final String[] why = new String[1];
-        AudioTrack audioTrack = openTrack(streamType, bufferSize, why);
-        if (audioTrack == null && fallback >= 0 && fallback != streamType) {
-            // The voice on the music's channel refused: this sound goes on
-            // the interruption, as before, rather than being lost.
-            AudioStats.onFallback(name_, "s" + streamType + " " + why[0]);
-            if (Log.isWarn()) Log.w(TAG, "stream " + streamType + " refused the track (" + why[0] + "): stream " + fallback);
-            audioTrack = openTrack(fallback, bufferSize, why);
-            if (audioTrack != null) {
-                synchronized (state_) {
-                    if (codecThread_ == self) {
-                        trackStreamType_ = fallback;
+        AudioTrack audioTrack = null;
+        final Object opening = gate.enter(name_ + " open");
+        try {
+            final int bufferSize;
+            try {
+                bufferSize = AudioTrack.getMinBufferSize(sampleRate_, channels2num(channelConfig_), sampleSizeFromInt(sampleSize_));
+            } catch (RuntimeException e) {
+                Log.e(TAG, "error in audiotrack creation", e);
+                AudioStats.onTrackFailed(name_, "create " + e.getClass().getSimpleName());
+                if (codecThread_ == self) {
+                    running_.set(false);
+                }
+                return;
+            }
+            if (bufferSize <= 0) {
+                Log.e(TAG, "Invalid AudioTrack buffer size " + bufferSize);
+                AudioStats.onTrackFailed(name_, "buffer " + bufferSize);
+                if (codecThread_ == self) {
+                    running_.set(false);
+                }
+                return;
+            }
+            if (codecThread_ != self) {
+                // Stopped while the sound server kept this waiting: there is
+                // nothing left to play, so no track is opened for it.
+                if (Log.isInfo()) Log.i(TAG, "stopped before the track opened");
+                return;
+            }
+            if (Log.isInfo()) Log.i(TAG, "Buffer size " + bufferSize + "*3");
+            audioTrack = openTrack(streamType, bufferSize, why);
+            if (audioTrack == null && fallback >= 0 && fallback != streamType) {
+                // The voice on the music's channel refused: this sound goes on
+                // the interruption, as before, rather than being lost.
+                AudioStats.onFallback(name_, "s" + streamType + " " + why[0]);
+                if (Log.isWarn()) Log.w(TAG, "stream " + streamType + " refused the track (" + why[0] + "): stream " + fallback);
+                audioTrack = openTrack(fallback, bufferSize, why);
+                if (audioTrack != null) {
+                    synchronized (state_) {
+                        if (codecThread_ == self) {
+                            trackStreamType_ = fallback;
+                        }
                     }
                 }
             }
+        } finally {
+            gate.leave(opening);
         }
         if (audioTrack == null) {
             AudioStats.onTrackFailed(name_, why[0]);
@@ -381,6 +414,12 @@ public class AudioCodec implements IAudioCodec, Runnable {
         }
 
         if (Log.isInfo()) Log.i(TAG, "initialized");
+        // Known to the ways out of the application that do not wait for this
+        // thread (LiveTracks), and, on the Honda's interruption streams,
+        // marked open until it is closed (InterruptionMark).
+        LiveTracks.add(audioTrack);
+        final int openStream = audioTrack.getStreamType();
+        boolean marked = false;
 
         final int frameBytes = Math.max(1, channelConfig_ * Math.max(1, sampleSize_ / 8));
         // While the microphone is open with the echo canceller on, it is told
@@ -402,7 +441,16 @@ public class AudioCodec implements IAudioCodec, Runnable {
                     audioTrack.setStereoVolume(gain, gain);
                 }
             }
-            audioTrack.play();
+            Interruptions.onPlay(openStream);
+            marked = true;
+            // On the Honda's interruption streams this also tells the head
+            // unit that a voice begins, and waits for its answer.
+            final Object starting = gate.enter(name_ + " play");
+            try {
+                audioTrack.play();
+            } finally {
+                gate.leave(starting);
+            }
 
             // A freshly opened voice channel: silence first, so the head
             // unit's fade passes on it instead of on the first words.
@@ -482,20 +530,32 @@ public class AudioCodec implements IAudioCodec, Runnable {
             }
         } finally {
             if (Log.isInfo()) Log.i(TAG, holdEnded ? "hold over: stop audiotrack" : "stop audiotrack");
+            // Stopping and releasing go to the sound server too. Whatever
+            // happens in there, the count is given back: a call left counted
+            // by mistake would keep every sound out for good.
+            final Object closing = gate.enter(name_ + " close");
             try {
-                if (audioTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) {
-                    if (!holdEnded) {
-                        // flush() is a no-op while playing; pause before flushing pending PCM frames.
-                        audioTrack.pause();
-                        audioTrack.flush();
+                try {
+                    if (audioTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) {
+                        if (!holdEnded) {
+                            // flush() is a no-op while playing; pause before flushing pending PCM frames.
+                            audioTrack.pause();
+                            audioTrack.flush();
+                        }
+                        // After a hold only silence is left: let it end on its own.
+                        audioTrack.stop();
                     }
-                    // After a hold only silence is left: let it end on its own.
-                    audioTrack.stop();
+                } catch (RuntimeException e) {
+                    Log.e(TAG, "error stopping audiotrack", e);
                 }
-            } catch (IllegalStateException e) {
-                Log.e(TAG, "error stopping audiotrack", e);
+                audioTrack.release();
+            } finally {
+                gate.leave(closing);
+                LiveTracks.remove(audioTrack);
+                if (marked) {
+                    Interruptions.onClosed(openStream);
+                }
             }
-            audioTrack.release();
             if (Log.isInfo()) Log.i(TAG, "audiotrack released");
         }
 

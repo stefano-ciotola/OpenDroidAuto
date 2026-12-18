@@ -17,7 +17,6 @@ import it.smg.hu.config.Settings;
 import it.smg.hu.manager.HondaConnectManager;
 import it.smg.hu.manager.HondaPlatform;
 import it.smg.hu.ui.UserNotice;
-import it.smg.libs.common.AudioServerRepair;
 import it.smg.libs.common.Log;
 
 public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
@@ -63,6 +62,10 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
     /** The gain of this opening, dB (MicGain; Impostazioni > Prove). */
     private volatile int gainDb_;
     private int pieceBytes_;
+    /** Whether the recording has read since the head unit last woke up (stop() waits for that). */
+    private final WakeWatch wake_ = new WakeWatch();
+    /** How long stop() gives the reads to wake the microphone's device after a wake-up of the head unit. */
+    private static final long WAKE_WAIT_MS = 600;
 
     public AudioInput(){
         settings_ = Settings.instance();
@@ -213,6 +216,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
                     continue;
                 }
                 final long now = SystemClock.uptimeMillis();
+                wake_.onRead(sleptMs());
                 if (now - readAt >= BLOCK_WAIT_MS) {
                     if (lastBlockAt > 0) {
                         MicStats.onBlock(now - lastBlockAt);
@@ -221,7 +225,18 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
                 }
                 if (!alsaRead && now >= alsaAt) {
                     alsaRead = true;
-                    MicStats.onAlsa(MicChannels.openCaptures());
+                    final String captures = MicChannels.openCaptures();
+                    MicStats.onAlsa(captures);
+                    if (HondaPlatform.isAvailable() && MicChannels.onFallback(captures)) {
+                        // Not the microphone: the Honda's driver found it
+                        // taken and opened the device beside it, which has
+                        // none and keeps the voice's output from opening at
+                        // its own rate (17 December 2026: silence one way, a
+                        // voice three times too slow the other). Ended at once.
+                        Log.e(TAG, "recording on the device without a microphone (" + captures + "): closed");
+                        abandon(record, "no microphone device");
+                        return;
+                    }
                 }
                 int length = decimator != null ? decimator.process(captured, read, recorded) : read;
                 if (length <= 0) {
@@ -394,20 +409,6 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         }
 
         @Override
-        public boolean release(int span) {
-            final MicDevice.Pcm held = new Devices().microphone();
-            if (!MicGuard.mayRelease(held)) {
-                // The Honda's driver does not close a suspended device, it
-                // loses it: released now, the microphone would be gone for good.
-                if (Log.isWarn()) Log.w(TAG, "not asking the sound server to release its inputs: the microphone is " + held.describe());
-                return false;
-            }
-            final int newest = AudioServerRepair.releaseInputs(span);
-            if (Log.isWarn()) Log.w(TAG, "asked the sound server to release its inputs, " + span + " handles back from " + newest);
-            return newest > 0;
-        }
-
-        @Override
         public void pause(long ms) {
             SystemClock.sleep(ms);
         }
@@ -420,46 +421,48 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         }
     }
 
-    /** The Honda's sound devices and its sound server, for MicGuard. */
-    private static final class Devices implements MicGuard.Probe {
-        // Device 1 is the microphone on the Honda; on another head unit the
-        // numbers mean something else, and nothing is decided on them.
-        private final boolean honda_ = HondaPlatform.isAvailable();
-
-        @Override
-        public MicDevice.Pcm microphone() {
-            return honda_ ? MicDevice.microphone() : MicDevice.Pcm.unknown();
-        }
-
-        @Override
-        public MicDevice.Pcm fallback() {
-            return honda_ ? MicDevice.fallback() : MicDevice.Pcm.unknown();
-        }
-
-        @Override
-        public boolean release() {
-            final int newest = AudioServerRepair.releaseInputs(MicOpener.WIDE_SPAN);
-            if (Log.isWarn()) {
-                Log.w(TAG, "the microphone is held by a recording that never ended: asked the sound server to release its inputs, "
-                        + MicOpener.WIDE_SPAN + " handles back from " + newest);
-            }
-            return newest > 0;
-        }
-
-        @Override
-        public void pause(long ms) {
-            SystemClock.sleep(ms);
-        }
+    /** How far the clock that stops while the head unit sleeps is behind the one that does not: it grows by each sleep. */
+    private static long sleptMs() {
+        return SystemClock.elapsedRealtime() - SystemClock.uptimeMillis();
     }
 
     /**
-     * The microphone cannot be had until the head unit restarts: said in the
-     * statistics, in the log and on screen, because nothing else would tell
-     * the driver why nobody hears him.
+     * Ends a recording from its own thread (it turned out not to be on the
+     * microphone). What stop() does, without waiting for this thread: the
+     * session's next read finds the microphone closed, and its own stop,
+     * when it comes, finds nothing left to close.
      */
-    private void microphoneLost(String why) {
+    private void abandon(AudioRecord record, String why) {
+        stops_.incrementAndGet();
+        boolean mine = false;
+        recordLock_.writeLock().lock();
+        try {
+            if (audioRecord_ == record) {
+                mine = true;
+                isActive_ = false;
+                audioRecord_ = null;
+                queue_ = null;
+            }
+        } finally {
+            recordLock_.writeLock().unlock();
+        }
+        if (!mine) {
+            // stop() got there first and is closing it.
+            return;
+        }
+        try {
+            record.stop();
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "stop audioRecord error", e);
+        }
+        release(record);
+        VoiceHold.microphone(false);
+        MicStats.onClosed();
         MicStats.onOpenFailed(why, true);
-        Log.e(TAG, "no microphone: " + why + ". Only a restart of the head unit frees it.");
+        final HondaConnectManager hondaManager = hondaManager();
+        if (hondaManager != null) {
+            hondaManager.stopMicSession();
+        }
         UserNotice.show(R.string.mic_blocked_toast);
     }
 
@@ -519,17 +522,14 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         // Android Auto was told stereo; otherwise mono, ALSA averaging them.
         final int pick = channelConfig_ == 2 ? MicChannels.BOTH : settings_.audio.micChannel();
         final int channels = channelConfig_ == 2 || pick != MicChannels.MONO ? 2 : 1;
-        // The Honda's microphone has to be free: while something holds it, a
-        // recording is not refused but put on a device without a microphone,
-        // which brings silence and slows the voice output down (MicDevice).
-        final MicGuard.Probe devices = new Devices();
-        final MicGuard.Before before = MicGuard.before(devices);
-        if (before.verdict != MicGuard.Before.FREE && Log.isInfo()) {
-            Log.i(TAG, "microphone device before opening: " + before.device + ", verdict " + before.verdict
-                    + ", waited " + before.waitedMs + " ms");
-        }
-        if (before.blocked()) {
-            microphoneLost(before.describe());
+        // A sound server that has stopped answering (AudioGate) would only
+        // get one more call that waits in it.
+        if (AudioGate.app().stuck()) {
+            MicStats.onOpenFailed("sound server not answering");
+            Log.e(TAG, "the microphone is not opened: the sound server does not answer (" + AudioGate.app().describe() + ")");
+            if (AudioGate.app().tellOnce()) {
+                UserNotice.show(R.string.audio_stuck_toast);
+            }
             stop();
             return false;
         }
@@ -545,9 +545,9 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             MicStats.onOpenFailed(opened.describe(), opened.stuck);
             Log.e(TAG, "the microphone did not open: " + opened.describe());
             if (opened.stuck || MicOpener.worthRetrying(opened.failure)) {
-                // Hung, or refused three times with the stuck inputs released
-                // in between: nothing but a restart of the head unit is left,
-                // and without a word the calls would just be mute.
+                // Hung, or refused twice (a recording that hung earlier is
+                // still there): nothing but a restart of the head unit is
+                // left, and without a word the calls would just be mute.
                 UserNotice.show(R.string.mic_blocked_toast);
             }
             stop();
@@ -557,14 +557,6 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             // Closed while it was opening (the session ended): nobody is left to close this one.
             if (Log.isWarn()) Log.w(TAG, "the microphone was closed while it opened");
             microphone.close(opened.recorder);
-            return false;
-        }
-        if (MicGuard.after(devices) == MicGuard.ON_FALLBACK) {
-            // Recording, but not the microphone: closed at once, before the
-            // voice output opens against it.
-            microphone.close(opened.recorder);
-            microphoneLost("opened on the default device, the microphone is " + devices.microphone().describe());
-            stop();
             return false;
         }
         final AudioRecord record = ((Recorder) opened.recorder).record;
@@ -580,8 +572,8 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         } finally {
             recordLock_.writeLock().unlock();
         }
-        MicStats.onOpened(before.verdict == MicGuard.Before.FREED && opened.describe().isEmpty()
-                ? before.describe() : opened.describe());
+        wake_.onStart(sleptMs());
+        MicStats.onOpened(opened.describe());
         MicStats.onPieces(PIECE_MS);
         // Siri is listening (or a call is on): the voice channel stays open for its answer.
         VoiceHold.microphone(true);
@@ -626,13 +618,19 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
 
         stops_.incrementAndGet();
         boolean wasActive = isActive_;
-        if (wasActive && audioRecord_ != null && !MicGuard.beforeClose(new Devices())) {
-            // The head unit slept with this recording open and the reads did
-            // not wake the device: closed as it is, the Honda's driver leaves
-            // it taken until the head unit restarts.
-            MicStats.onDeviceLost("closed suspended");
-            Log.e(TAG, "the microphone is suspended and did not wake: it will stay taken until the head unit restarts");
-            UserNotice.show(R.string.mic_blocked_toast);
+        if (wasActive && audioRecord_ != null && !wake_.awake(sleptMs())) {
+            // The head unit slept with this recording open and has only just
+            // woken up. Closed before a read has woken its device, the
+            // Honda's driver does not close the device, it loses it
+            // (WakeWatch): the recording thread is given a moment to read.
+            final long deadline = SystemClock.uptimeMillis() + WAKE_WAIT_MS;
+            while (!wake_.awake(sleptMs()) && SystemClock.uptimeMillis() < deadline) {
+                SystemClock.sleep(25);
+            }
+            if (Log.isWarn()) {
+                Log.w(TAG, wake_.awake(sleptMs()) ? "closing after a wake-up of the head unit: waited for the microphone to read again"
+                        : "closing after a wake-up of the head unit: the microphone has not read again");
+            }
         }
         isActive_ = false;
         final MicQueue queue = queue_;

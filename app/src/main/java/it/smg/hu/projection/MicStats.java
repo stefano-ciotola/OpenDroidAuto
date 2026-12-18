@@ -147,7 +147,7 @@ public final class MicStats {
 
     /**
      * The same, saying what the opening took when it was not the first try
-     * ("2nd try", "freed a stuck recording, 2nd try": MicOpener.Result.describe).
+     * ("2nd try": MicOpener.Result.describe).
      */
     public static void onOpened(String how) {
         synchronized (lock_) {

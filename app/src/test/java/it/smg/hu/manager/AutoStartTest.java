@@ -1,5 +1,6 @@
 package it.smg.hu.manager;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -131,5 +132,17 @@ public class AutoStartTest {
         before.onSessionStarted(at(41_000));
         // The app is closed (its process ends) and the box re-enumerates.
         assertFalse(new AutoStart(fields).onReady(at(600_000), true));
+    }
+
+    @Test
+    public void rightAfterAColdStartItWaitsForTheHeadUnitToSettle() {
+        // 18 December 2026: the box was ready eight seconds after the home screen, some eighty after the start.
+        assertEquals(AutoStart.BOOT_SETTLE_MS - 80_000L, AutoStart.settleLeftMs(80_000L));
+        assertEquals(1L, AutoStart.settleLeftMs(AutoStart.BOOT_SETTLE_MS - 1));
+        assertEquals(0L, AutoStart.settleLeftMs(AutoStart.BOOT_SETTLE_MS));
+        // The usual case, a head unit that has been up for days (it sleeps, it does not restart): no wait.
+        assertEquals(0L, AutoStart.settleLeftMs(12L * 86_400_000L));
+        // A clock that says less than nothing waits the whole time, no more.
+        assertEquals(AutoStart.BOOT_SETTLE_MS, AutoStart.settleLeftMs(-5L));
     }
 }

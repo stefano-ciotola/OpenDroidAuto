@@ -89,7 +89,8 @@
                 android:text="@string/home_waiting_detail"
                 android:textSize="19sp" />
 
-            <!-- Only while the Honda's microphone cannot be had until the
+            <!-- Only while the head unit's sound server does not answer
+                 (AudioGate) or the Honda's microphone cannot be had until the
                  head unit restarts (MicCheck.microphoneBlocked). -->
             <TextView
                 android:id="@+id/micWarning"
@@ -97,7 +98,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:lineSpacingExtra="2dp"
-                android:maxLines="3"
+                android:maxLines="4"
                 android:maxWidth="420dp"
                 android:text="@string/home_mic_blocked"
                 android:textSize="15sp"

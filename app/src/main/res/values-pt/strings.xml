@@ -317,6 +317,16 @@
     <string name="test_answer_self_none">Não me ouço</string>
     <string name="test_answer_heard_late">Com atraso</string>
     <string name="home_mic_blocked">Microfone do Honda bloqueado: reinicie o rádio segurando a tecla de ligar por mais de 10 segundos.</string>
+    <string name="audio_stuck_toast">O som do rádio não responde: nada se ouve até o reiniciar (tecla de ligar premida por mais de 10 segundos)</string>
+    <string name="home_audio_stuck">O som do rádio não responde: nada se ouve, nem do JazzPlay nem do resto do rádio, até o reiniciar (tecla de ligar premida por mais de 10 segundos).</string>
+    <string name="test_audio_stuck">O som do rádio não responde: reinicie-o (tecla de ligar premida por mais de 10 segundos) antes de qualquer teste.</string>
+    <string name="test_section_repair">Reparação</string>
+    <string name="test_unmute_hint">Se o alto-falante do condutor ficar sem música, também com o rádio, depois de o JazzPlay ter sido fechado enquanto a Siri ou o navegador falava: este botão diz ao Honda que a voz terminou.</string>
+    <string name="test_unmute">Devolver a música ao alto-falante do condutor</string>
+    <string name="test_unmute_sending">A enviar…</string>
+    <string name="test_unmute_sent">Enviado. A música deve ter voltado ao alto-falante do condutor.</string>
+    <string name="test_unmute_no_service">Este rádio não tem o serviço do Honda necessário.</string>
+    <string name="test_unmute_failed">O Honda não aceitou o comando.</string>
     <string name="advanced_settings_mic_gain">Ganho do microfone</string>
     <string name="audio_mic_gain_hint">Só se o teste do microfone em Testes disser que o nível está baixo: aumenta o ruído junto com a voz.</string>
     <string name="test_step_mic">Siri, tocando numa mensagem</string>

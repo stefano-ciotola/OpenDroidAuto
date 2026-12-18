@@ -168,12 +168,13 @@ public class TestProfilesTest {
 
     @Test
     public void theBuildsProfileIsAppliedOnceWithWhatItStartsFrom() {
-        // The preferences of the build before: the voice mode on, a silence, a gain, a step, an answer.
-        store_.putBoolean(TestProfiles.VOICE_MODE, true);
+        // The preferences of the build before (18 December 2026, which had
+        // switched the voice mode off): a silence, a gain, a step, an answer.
+        store_.putBoolean(TestProfiles.VOICE_MODE, false);
         store_.putInt(TestProfiles.LEAD_IN, 600);
         store_.putInt(TestProfiles.MIC_GAIN, 6);
         store_.putInt("test_step", 4);
-        store_.putInt(TestProfiles.APPLIED_VERSION, 1);
+        store_.putInt(TestProfiles.APPLIED_VERSION, 2);
         final TestGuide.Step mic = TestGuide.step("mic");
         TestGuide.answer(store_, mic, 0, 0, null, new TestGuide.Conditions(600, true, 0));
         store_.putBoolean(Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE, false);
@@ -181,7 +182,8 @@ public class TestProfilesTest {
         assertTrue(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
         assertSame(profile(TestProfiles.BASE), TestProfiles.active(store_));
         assertEquals(Boolean.TRUE, store_.values.get(Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE));
-        assertEquals(Boolean.FALSE, store_.values.get(TestProfiles.VOICE_MODE));
+        // The voice mode is back on: without it the microphone brings no voice.
+        assertEquals(Boolean.TRUE, store_.values.get(TestProfiles.VOICE_MODE));
         assertEquals(Integer.valueOf(0), store_.values.get(TestProfiles.LEAD_IN));
         assertEquals(Integer.valueOf(0), store_.values.get(TestProfiles.MIC_GAIN));
         assertEquals(Integer.valueOf(0), store_.values.get("test_step"));
@@ -189,18 +191,19 @@ public class TestProfilesTest {
         assertEquals(0, TestGuide.answered(store_));
 
         // What the driver chooses afterwards stays at the next starts.
-        store_.putBoolean(TestProfiles.VOICE_MODE, true);
+        store_.putBoolean(TestProfiles.VOICE_MODE, false);
         TestProfiles.apply(store_, profile(TestProfiles.ECHO));
         assertFalse(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
-        assertEquals(Boolean.TRUE, store_.values.get(TestProfiles.VOICE_MODE));
+        assertEquals(Boolean.FALSE, store_.values.get(TestProfiles.VOICE_MODE));
         assertSame(profile(TestProfiles.ECHO), TestProfiles.active(store_));
 
         // A profile that does not exist is not applied, and not asked again.
         final MapStore other = new MapStore();
-        assertFalse(TestProfiles.applyOnce(other, "nothing", 3));
-        assertEquals(Integer.valueOf(3), other.values.get(TestProfiles.APPLIED_VERSION));
-        assertFalse(TestProfiles.applyOnce(other, TestProfiles.BASE, 3));
-        assertTrue(TestProfiles.BUILD_VERSION >= 2);
+        assertFalse(TestProfiles.applyOnce(other, "nothing", 9));
+        assertEquals(Integer.valueOf(9), other.values.get(TestProfiles.APPLIED_VERSION));
+        assertFalse(TestProfiles.applyOnce(other, TestProfiles.BASE, 9));
+        // Above the build that switched the voice mode off, so that this one is applied over it.
+        assertTrue(TestProfiles.BUILD_VERSION >= 3);
     }
 
     @Test

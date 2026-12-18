@@ -208,6 +208,9 @@ public class MainActivity extends FragmentActivity {
             } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
+            // A voice still playing would leave the Honda's driver speaker
+            // without music after the process is gone (LiveTracks).
+            it.smg.hu.projection.LiveTracks.pauseAllBeforeLeaving();
             android.os.Process.killProcess(android.os.Process.myPid());
             System.exit(0);
         }, "ODA-app-exit");

@@ -257,7 +257,9 @@ final class TestOverlay {
         final TestGuide.Step step = steps.get(index);
         String text = "";
         int color = TEXT_WAIT;
-        if (TestProfiles.restartNeeded(store)) {
+        if (it.smg.hu.projection.AudioGate.app().stuck()) {
+            text = activity_.getString(R.string.test_audio_stuck);
+        } else if (TestProfiles.restartNeeded(store)) {
             text = activity_.getString(R.string.test_restart_now);
         } else if (MicCheck.microphoneBlocked()) {
             text = activity_.getString(R.string.test_mic_blocked);

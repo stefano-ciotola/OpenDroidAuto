@@ -44,10 +44,6 @@ jobs:
       # how fast an optimised build runs.
       - name: Echo canceller tests
         run: bash tools/native/aec_test.sh --bench
-      # The library that frees a recording stuck in the Honda's sound server
-      # (common/src/main/cpp/audiofix), against a stand-in libmedia.so.
-      - name: Stuck recording release test
-        run: bash tools/native/audiofix_test.sh
       # A view looked up in a layout the screen does not inflate compiles and
       # is null on the head unit: the screen crashes when it is opened.
       - name: Screens look up views of their own layouts
@@ -135,10 +131,16 @@ jobs:
       - name: Check the APK's native libraries
         run: |
           unzip -l app/build/outputs/apk/release/HondaAppCenter_A1.apk | grep 'lib/' || true
-          for library in libcommon.so libjazzaec.so libjazzaudiofix.so libaasdk-jni.so libc++_shared.so; do
+          for library in libcommon.so libjazzaec.so libaasdk-jni.so libc++_shared.so; do
             unzip -l app/build/outputs/apk/release/HondaAppCenter_A1.apk | grep -q "lib/armeabi-v7a/$library" \
               || { echo "missing from the APK: $library"; exit 1; }
           done
+          # The library that asked the Honda's sound server to release its
+          # inputs is gone (18 December 2026: it hung on a server that had
+          # stopped answering). It must not come back unnoticed.
+          if unzip -l app/build/outputs/apk/release/HondaAppCenter_A1.apk | grep -q "libjazzaudiofix.so"; then
+            echo "libjazzaudiofix.so is in the APK again"; exit 1
+          fi
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
