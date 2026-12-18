@@ -37,6 +37,15 @@ public final class UserNotice {
 
     /** The same for a text with values in it ("%1$d"). The once-a-minute rule goes by the text, whatever the values. */
     public static void show(final int textId, final Object... values) {
+        show(false, textId, values);
+    }
+
+    /** The answer to something the driver has just done (a tap): said every time, however lately it was said before. */
+    public static void answer(final int textId, final Object... values) {
+        show(true, textId, values);
+    }
+
+    private static void show(final boolean always, final int textId, final Object... values) {
         final Context context;
         final Handler handler;
         synchronized (UserNotice.class) {
@@ -44,7 +53,7 @@ public final class UserNotice {
             handler = mainHandler_;
             final long now = SystemClock.uptimeMillis();
             if (context == null || handler == null
-                    || (textId == lastText_ && lastAtMs_ != 0 && now - lastAtMs_ < SAME_TEXT_EVERY_MS)) {
+                    || (!always && textId == lastText_ && lastAtMs_ != 0 && now - lastAtMs_ < SAME_TEXT_EVERY_MS)) {
                 return;
             }
             lastText_ = textId;

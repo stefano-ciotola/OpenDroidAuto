@@ -179,6 +179,11 @@ public class MainActivity extends FragmentActivity {
         if (ODAService.MODE_WIFI.equals(mode) && usbManager_ != null && usbManager_.aoapDevice() != null) {
             return;
         }
+        if (ODAService.MODE_USB.equals(mode) && it.smg.hu.manager.AutoStart.waitForSettling(this)) {
+            // The head unit has only just started: said on screen, and
+            // Android Auto starts by itself when the wait is over.
+            return;
+        }
         playerLaunchPending_ = true;
         Intent player = new Intent(this, PlayerActivity.class);
         player.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);

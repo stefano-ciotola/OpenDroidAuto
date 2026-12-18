@@ -42,13 +42,15 @@ public final class AutoStart {
      * seconds after the home screen found the sound server not answering,
      * and it never did again until the next restart. Whether the early
      * start had a part in it is not known; waiting costs a minute, on the
-     * rare cold start only (the head unit normally sleeps and wakes), and a
-     * tap on Start is still there for whoever does not want to wait.
+     * rare cold start only (the head unit normally sleeps and wakes). That
+     * session had been started by hand, so a tap on Start waits as well
+     * (waitForSettling): the driver is told how long, and Android Auto
+     * starts when the time is up.
      */
     static final long BOOT_SETTLE_MS = 120_000L;
 
     /** How long an automatic start still has to wait, the head unit having been up for elapsed ms; 0 when it can go. */
-    static long settleLeftMs(long elapsed) {
+    public static long settleLeftMs(long elapsed) {
         return Math.max(0L, BOOT_SETTLE_MS - Math.max(0L, elapsed));
     }
 
@@ -156,8 +158,30 @@ public final class AutoStart {
     }
 
     private static boolean settling_;
+    /** Start was tapped during the wait: when it is over Android Auto starts as that tap would have started it. */
+    private static boolean askedByHand_;
 
-    /** Asks startIfReady again once the head unit has settled; one such wait at a time. */
+    /**
+     * A tap on Start. True when the head unit has only just started and the
+     * start has to wait (BOOT_SETTLE_MS): the driver is told how long, and
+     * Android Auto starts by itself when the time is up, if the box is
+     * still there. False when the start can go now.
+     */
+    public static boolean waitForSettling(Context context) {
+        final long settle = settleLeftMs(SystemClock.elapsedRealtime());
+        if (settle <= 0) {
+            return false;
+        }
+        synchronized (AutoStart.class) {
+            askedByHand_ = true;
+        }
+        if (Log.isInfo()) Log.i(TAG, "Start tapped, but the head unit started " + SystemClock.elapsedRealtime() / 1000 + " s ago: Android Auto starts in " + (settle + 999) / 1000 + " s");
+        UserNotice.answer(R.string.autostart_waiting, (int) ((settle + 999) / 1000));
+        startWhenSettled(context, settle);
+        return true;
+    }
+
+    /** Starts Android Auto once the head unit has settled; one such wait at a time. */
     private static void startWhenSettled(Context context, long settleMs) {
         synchronized (AutoStart.class) {
             if (settling_) {
@@ -167,8 +191,11 @@ public final class AutoStart {
         }
         final Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            final boolean byHand;
             synchronized (AutoStart.class) {
                 settling_ = false;
+                byHand = askedByHand_;
+                askedByHand_ = false;
             }
             try {
                 final USBManager usb = USBManager.instance();
@@ -176,11 +203,28 @@ public final class AutoStart {
                     if (Log.isInfo()) Log.i(TAG, "the head unit has settled, the box is gone: nothing to start");
                     return;
                 }
-                startIfReady(app);
+                if (byHand) {
+                    startAskedByHand(app);
+                } else {
+                    startIfReady(app);
+                }
             } catch (RuntimeException e) {
-                Log.e(TAG, "automatic start after settling failed", e);
+                Log.e(TAG, "start after settling failed", e);
             }
         }, settleMs + 250);
+    }
+
+    /** The start a tap asked for while the head unit was settling: as that tap would have made it. */
+    private static void startAskedByHand(Context app) {
+        if (PlayerActivity.isActive() || !ConnectionManager.instance().isManualStartAllowed()) {
+            if (Log.isInfo()) Log.i(TAG, "the head unit has settled: Android Auto is running already, or may not start now");
+            return;
+        }
+        if (Log.isInfo()) Log.i(TAG, "the head unit has settled: starting Android Auto, as asked by hand");
+        final Intent player = new Intent(app, PlayerActivity.class);
+        player.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        player.putExtra("mode", ODAService.MODE_USB);
+        app.startActivity(player);
     }
 
     /**

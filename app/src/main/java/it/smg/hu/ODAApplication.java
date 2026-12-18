@@ -121,6 +121,11 @@ public class ODAApplication extends MultiDexApplication {
         // A run that ended with a voice still playing left the Honda's
         // driver speaker without music: put right before anything plays.
         it.smg.hu.manager.Interruptions.atStart();
+        // Whether the head unit's sound server answers, asked once before
+        // any session: a while from now, later still if the head unit has
+        // only just started.
+        it.smg.hu.projection.AudioProbe.atAppStart(getApplicationContext(),
+                it.smg.hu.manager.AutoStart.settleLeftMs(android.os.SystemClock.elapsedRealtime()));
         if (Settings.instance().advanced.hondaIntegrationEnabled()) {
             HondaConnectManager.init(getApplicationContext());
         }
