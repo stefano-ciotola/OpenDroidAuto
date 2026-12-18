@@ -347,6 +347,7 @@
 	<string name="test_answer_self_none">I do not hear myself</string>
 	<string name="test_answer_heard_late">With a delay</string>
 	<string name="home_mic_blocked">The Honda\'s microphone is blocked: restart the head unit by holding its power key for more than 10 seconds.</string>
+	<string name="autostart_waiting">The head unit has just started: Android Auto starts by itself in about %1$d s</string>
 	<string name="audio_stuck_toast">The head unit\'s sound does not answer: nothing can be heard until it is restarted (hold its power key for more than 10 seconds)</string>
 	<string name="home_audio_stuck">The head unit\'s sound does not answer: nothing can be heard, from JazzPlay or anything else on it, until it is restarted (hold its power key for more than 10 seconds).</string>
 	<string name="test_audio_stuck">The head unit\'s sound does not answer: restart it (power key held for more than 10 seconds) before any test.</string>

@@ -4,9 +4,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
 
+import it.smg.hu.R;
 import it.smg.hu.config.Settings;
 import it.smg.hu.service.ODAService;
 import it.smg.hu.ui.PlayerActivity;
+import it.smg.hu.ui.UserNotice;
 import it.smg.libs.common.Log;
 
 /**
@@ -199,6 +201,8 @@ public final class AutoStart {
                 Log.i(TAG, "box ready, but the head unit started " + now.elapsed / 1000 + " s ago: Android Auto starts by itself in "
                         + (settle + 999) / 1000 + " s");
             }
+            // Said on screen too: a projection that does not open looks broken.
+            UserNotice.show(R.string.autostart_waiting, (int) ((settle + 999) / 1000));
             startWhenSettled(context, settle);
             return false;
         }

@@ -136,10 +136,31 @@ final class MicChannels {
      * asound.conf); when that one is taken, its sound driver does not refuse
      * the recording: it opens the first device instead (pcm0c, ALSA's
      * "default"), which has no microphone and, running at 16 kHz, keeps the
-     * voice's output from opening at 48 kHz. Nothing else records there.
+     * voice's output from opening at 48 kHz.
+     *
+     * That nothing else ever records on the first device is read from the
+     * driver's code, not seen in the car: so this alone does not condemn a
+     * recording, anySound() has its say too.
      */
     static boolean onFallback(String captures) {
         return captures != null && (captures.startsWith("pcm0c ") || captures.contains("| pcm0c "));
+    }
+
+    /**
+     * True when the first length bytes of data hold anything but digital
+     * silence. The device without a microphone gives zeros and nothing else
+     * (every recording of the evening of 17 December 2026: "peak -inf dB");
+     * a microphone does not, even in a silent car: its own noise moves the
+     * last bit.
+     */
+    static boolean anySound(byte[] data, int length) {
+        final int end = data == null ? 0 : Math.min(length, data.length);
+        for (int i = 0; i < end; i++) {
+            if (data[i] != 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String read(File file) {

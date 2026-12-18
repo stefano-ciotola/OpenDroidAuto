@@ -317,6 +317,7 @@
     <string name="test_answer_self_none">Não me ouço</string>
     <string name="test_answer_heard_late">Com atraso</string>
     <string name="home_mic_blocked">Microfone do Honda bloqueado: reinicie o rádio segurando a tecla de ligar por mais de 10 segundos.</string>
+    <string name="autostart_waiting">O rádio acabou de ligar: o Android Auto inicia sozinho em cerca de %1$d s</string>
     <string name="audio_stuck_toast">O som do rádio não responde: nada se ouve até o reiniciar (tecla de ligar premida por mais de 10 segundos)</string>
     <string name="home_audio_stuck">O som do rádio não responde: nada se ouve, nem do JazzPlay nem do resto do rádio, até o reiniciar (tecla de ligar premida por mais de 10 segundos).</string>
     <string name="test_audio_stuck">O som do rádio não responde: reinicie-o (tecla de ligar premida por mais de 10 segundos) antes de qualquer teste.</string>

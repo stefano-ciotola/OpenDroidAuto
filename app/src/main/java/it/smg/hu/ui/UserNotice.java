@@ -32,6 +32,11 @@ public final class UserNotice {
     }
 
     public static void show(final int textId) {
+        show(textId, (Object[]) null);
+    }
+
+    /** The same for a text with values in it ("%1$d"). The once-a-minute rule goes by the text, whatever the values. */
+    public static void show(final int textId, final Object... values) {
         final Context context;
         final Handler handler;
         synchronized (UserNotice.class) {
@@ -47,7 +52,9 @@ public final class UserNotice {
         }
         handler.post(() -> {
             try {
-                Toast.makeText(context, textId, Toast.LENGTH_LONG).show();
+                final CharSequence text = values == null || values.length == 0
+                        ? context.getText(textId) : context.getString(textId, values);
+                Toast.makeText(context, text, Toast.LENGTH_LONG).show();
             } catch (Throwable e) {
                 Log.e("UserNotice", "could not show the notice", e);
             }

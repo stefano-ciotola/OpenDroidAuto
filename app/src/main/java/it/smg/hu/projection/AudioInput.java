@@ -181,6 +181,9 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         // What the kernel granted the capture, once it has settled.
         final long alsaAt = SystemClock.uptimeMillis() + ALSA_READ_AFTER_MS;
         boolean alsaRead = false;
+        // Anything but digital silence since the recording began: what tells
+        // the microphone from the device beside it, which gives only zeros.
+        boolean sounded = false;
         // The Honda hands the microphone over one ALSA period at a time (its HAL
         // asks 256 frames, 16 ms, at 16 kHz; what the kernel grants shows in the
         // statistics, mic-hw): a read that had to wait marks one arriving.
@@ -223,19 +226,28 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
                     }
                     lastBlockAt = now;
                 }
+                if (!sounded && !alsaRead) {
+                    sounded = MicChannels.anySound(captured, read);
+                }
                 if (!alsaRead && now >= alsaAt) {
                     alsaRead = true;
                     final String captures = MicChannels.openCaptures();
                     MicStats.onAlsa(captures);
                     if (HondaPlatform.isAvailable() && MicChannels.onFallback(captures)) {
-                        // Not the microphone: the Honda's driver found it
-                        // taken and opened the device beside it, which has
-                        // none and keeps the voice's output from opening at
-                        // its own rate (17 December 2026: silence one way, a
-                        // voice three times too slow the other). Ended at once.
-                        Log.e(TAG, "recording on the device without a microphone (" + captures + "): closed");
-                        abandon(record, "no microphone device");
-                        return;
+                        if (!sounded) {
+                            // Not the microphone: the Honda's driver found it
+                            // taken and opened the device beside it, which has
+                            // none and keeps the voice's output from opening at
+                            // its own rate (17 December 2026: silence one way, a
+                            // voice three times too slow the other). Ended at once.
+                            Log.e(TAG, "recording on the device without a microphone (" + captures + "), nothing but zeros: closed");
+                            abandon(record, "no microphone device");
+                            return;
+                        }
+                        // That device is open, but this recording carries
+                        // sound, which that device never gives: it is on
+                        // the microphone and stays.
+                        if (Log.isWarn()) Log.w(TAG, "the device without a microphone is open (" + captures + "), but this recording carries sound: kept");
                     }
                 }
                 int length = decimator != null ? decimator.process(captured, read, recorded) : read;

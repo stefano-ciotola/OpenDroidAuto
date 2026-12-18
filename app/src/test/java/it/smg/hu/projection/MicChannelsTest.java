@@ -69,4 +69,21 @@ public class MicChannelsTest {
         assertFalse(MicChannels.onFallback("pcm2c 48000 Hz 2 ch, period 1024 (21 ms), buffer 4096"));
         assertFalse(MicChannels.onFallback("pcm10c 16000 Hz 1 ch, period 256 (16 ms), buffer 1024"));
     }
+
+    @Test
+    public void onlyDigitalSilenceIsNoSound() {
+        final byte[] zeros = new byte[640];
+        assertFalse(MicChannels.anySound(zeros, zeros.length));
+        // One sample one step off zero, as a microphone's own noise gives: sound.
+        final byte[] noise = new byte[640];
+        noise[321] = (byte) 0xFF;
+        noise[320] = (byte) 0xFF;
+        assertTrue(MicChannels.anySound(noise, noise.length));
+        // Only what was read counts: what lies after it is an earlier read's.
+        assertFalse(MicChannels.anySound(noise, 320));
+        assertFalse(MicChannels.anySound(noise, 0));
+        assertFalse(MicChannels.anySound(null, 640));
+        // A length longer than the buffer does not read past it.
+        assertTrue(MicChannels.anySound(noise, 100000));
+    }
 }
