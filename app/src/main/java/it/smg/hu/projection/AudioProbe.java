@@ -15,10 +15,11 @@ import it.smg.libs.common.Log;
  *
  * Asked twice: once before any session, a while after the application has
  * started, and once when Android Auto starts. On 18 December 2026 the
- * server was found not answering two seconds into a session, eight seconds
- * after the head unit's home screen had appeared, and nothing could tell
- * whether it had stopped before the session or because of it. The first
- * question tells: its answer, and how long it took, is in the log.
+ * server was found not answering at the first sound of a session, and that
+ * log alone could not tell whether it had stopped before the session or
+ * because of it (before, it turned out: an earlier session, in no log, had
+ * run since the restart). The first question tells: its answer, and how
+ * long it took, is in the log.
  *
  * Each question goes through AudioGate like every other call that may not
  * come back: if it is still out after AudioGate.STUCK_MS no track and no

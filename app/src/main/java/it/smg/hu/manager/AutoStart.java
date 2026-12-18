@@ -35,17 +35,18 @@ public final class AutoStart {
      */
     static final long REBOOT_MS = 120_000L;
     /**
-     * Android Auto does not start by itself before the head unit has been up
-     * this long. The Honda's own services, the sound ones among them, are
-     * still coming up when its home screen appears, about seventy seconds
-     * after a cold start: on 18 December 2026 a session that began eight
-     * seconds after the home screen found the sound server not answering,
-     * and it never did again until the next restart. Whether the early
-     * start had a part in it is not known; waiting costs a minute, on the
-     * rare cold start only (the head unit normally sleeps and wakes). That
-     * session had been started by hand, so a tap on Start waits as well
-     * (waitForSettling): the driver is told how long, and Android Auto
-     * starts when the time is up.
+     * Android Auto does not start, by itself or from a tap on Start
+     * (waitForSettling), before the head unit has been up this long.
+     *
+     * A precaution, not a finding. On 18 December 2026, after a forced
+     * restart, a session ran of which there is no log (the stick was not
+     * back yet); when the log begins, minutes later, the sound server no
+     * longer answers. The suspect is the "release" of stuck recordings that
+     * the build of that day still had, gone since; whether starting while
+     * the head unit was still coming up had a part in it is not known.
+     * Waiting costs a minute or two, on the rare cold start only (the head
+     * unit normally sleeps and wakes), and the driver is told how long is
+     * left.
      */
     static final long BOOT_SETTLE_MS = 120_000L;
 

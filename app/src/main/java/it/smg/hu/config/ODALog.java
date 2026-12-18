@@ -29,9 +29,15 @@ public class ODALog implements ILog {
     private static final int KEEP_LOGS = 12;
     private static final String ROTATION = " -r 4096 -n 4";
     private static final Pattern LOG_FILE = Pattern.compile("logcat_(\\d+)\\.txt(\\.\\d+)?");
-    /** The stick can mount after the app starts (at the car's start): looked for again for three minutes. */
+    /** The stick can mount after the app starts (at the car's start): looked for again every ten seconds. */
     private static final long STICK_RETRY_MS = 10000;
-    private static final int STICK_RETRIES = 18;
+    /**
+     * For an hour. It was three minutes: on 18 December 2026, after a
+     * forced restart of the head unit, no log was started in that time,
+     * the session that mattered ran without one and nothing could tell
+     * afterwards what had happened in it.
+     */
+    private static final int STICK_RETRIES = 360;
     private Thread stickWaiter_;
 
     private final Settings settings_;
@@ -117,11 +123,16 @@ public class ODALog implements ILog {
                         killLeakedLogProcess(pidFile);
                         pruneOldLogs(logDirectory);
 
-                        // clear the previous logcat and then write the new one to the file
+                        // What the system's log still holds is NOT cleared
+                        // first, as it used to be: it is the last minute before
+                        // this start, and when this start follows a process
+                        // that died, or a stick that came late, that minute
+                        // is the one that tells why (18 December 2026: it was
+                        // thrown away, with the end of the session that had
+                        // left the head unit without sound). Two files of one
+                        // drive may now begin with the same lines.
                         try {
                             v_(TAG, "start logcat process");
-                            Runtime.getRuntime().exec("logcat -c");
-                            Thread.sleep(100);
                             // Do NOT add "*:S" here to trim the volume: a logcat
                             // filterspec matches exact tags, and this app logs under
                             // "ODA/<subtag>" tags, never under its package name. So
