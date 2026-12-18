@@ -527,9 +527,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         if (AudioGate.app().stuck()) {
             MicStats.onOpenFailed("sound server not answering");
             Log.e(TAG, "the microphone is not opened: the sound server does not answer (" + AudioGate.app().describe() + ")");
-            if (AudioGate.app().tellOnce()) {
-                UserNotice.show(R.string.audio_stuck_toast);
-            }
+            StuckReport.tell();
             stop();
             return false;
         }

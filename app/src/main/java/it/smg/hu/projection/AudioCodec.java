@@ -12,9 +12,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import it.smg.hu.R;
 import it.smg.hu.manager.Interruptions;
-import it.smg.hu.ui.UserNotice;
 import it.smg.libs.common.Log;
 
 public class AudioCodec implements IAudioCodec, Runnable {
@@ -207,12 +205,9 @@ public class AudioCodec implements IAudioCodec, Runnable {
             }
         }
         if (refused) {
-            final AudioGate gate = AudioGate.app();
-            Log.e(TAG, "the sound server does not answer (" + gate.describe() + "): " + name_ + " not started");
+            Log.e(TAG, "the sound server does not answer (" + AudioGate.app().describe() + "): " + name_ + " not started");
             AudioStats.onTrackFailed(name_, "server stuck");
-            if (gate.tellOnce()) {
-                UserNotice.show(R.string.audio_stuck_toast);
-            }
+            StuckReport.tell();
             return;
         }
         if (otherStream) {

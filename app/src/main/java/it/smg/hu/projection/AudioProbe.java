@@ -5,8 +5,6 @@ import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
 
-import it.smg.hu.R;
-import it.smg.hu.ui.UserNotice;
 import it.smg.libs.common.Log;
 
 /**
@@ -50,9 +48,8 @@ public final class AudioProbe {
         probe.setDaemon(true);
         probe.start();
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            if (gate.stuck() && gate.tellOnce()) {
-                Log.e(TAG, "the head unit's sound server does not answer (" + gate.describe() + "): no sound until it is restarted");
-                UserNotice.show(R.string.audio_stuck_toast);
+            if (gate.stuck()) {
+                StuckReport.tell();
             }
         }, AudioGate.STUCK_MS + 250);
     }
