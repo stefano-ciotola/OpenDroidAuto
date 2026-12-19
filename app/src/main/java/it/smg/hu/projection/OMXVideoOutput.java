@@ -122,6 +122,10 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
                 stop();
             }
             int options = decoderOptions();
+            // Live Honda projection only. Keep the offline decoder benchmark unpaced.
+            if (it.smg.hu.manager.HondaPlatform.isAvailable() && !settings_.video.recordStream()) {
+                options |= OMXVideoCodec.OPTION_PACE_30;
+            }
             if ((options & OMXVideoCodec.OPTION_SOFTWARE) != 0
                     && displayPixelFormat(surfaceView_) == android.graphics.PixelFormat.RGB_565) {
                 options |= OMXVideoCodec.OPTION_DITHER;

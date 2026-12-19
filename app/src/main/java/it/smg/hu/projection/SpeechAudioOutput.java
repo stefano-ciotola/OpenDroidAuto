@@ -18,6 +18,16 @@ public class SpeechAudioOutput extends VoiceAudioOutput {
         }
     }
 
+    @androidx.annotation.Keep
+    @Override
+    public void voiceSession(boolean active) {
+        final IAudioCodec codec = audioCodec_;
+        if (codec == null || hondaConnectManager_ == null || !hondaConnectManager_.usesHondaStreams()) return;
+        // A manual lead-in is an alternative to automatic preparation.
+        if (active && settings_.audio.voiceLeadInMs() != 0) return;
+        codec.prepareVoice(active, currentStreamType());
+    }
+
     @Override
     protected boolean takesVolumeKeys() {
         // Siri and the navigator: the keys adjust them while they speak.

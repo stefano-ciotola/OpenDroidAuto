@@ -43,6 +43,7 @@ public final class TestTexts {
         if ("call".equals(id)) return R.string.test_step_call;
         if ("echo".equals(id)) return R.string.test_step_echo;
         if ("siribox".equals(id)) return R.string.test_step_siribox;
+        if ("scroll".equals(id)) return R.string.test_step_scroll;
         return R.string.test_step_mictest;
     }
 
@@ -51,6 +52,7 @@ public final class TestTexts {
         if ("call".equals(id)) return R.string.test_step_call_text;
         if ("echo".equals(id)) return R.string.test_step_echo_text;
         if ("siribox".equals(id)) return R.string.test_step_siribox_text;
+        if ("scroll".equals(id)) return R.string.test_step_scroll_text;
         return R.string.test_step_mictest_text;
     }
 
@@ -69,6 +71,8 @@ public final class TestTexts {
         } else if ("echo".equals(id)) {
             text = answer == 0 ? R.string.test_answer_no_echo
                     : answer == 1 ? R.string.test_answer_echo : R.string.test_answer_bad;
+        } else if ("scroll".equals(id)) {
+            text = answer == 0 ? R.string.test_answer_smooth : R.string.test_answer_stutter;
         } else {
             text = answer == 0 ? R.string.test_answer_whole : R.string.test_answer_cut;
         }

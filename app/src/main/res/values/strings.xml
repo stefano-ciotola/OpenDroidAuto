@@ -300,7 +300,7 @@
 	<string name="settings_section_integration">INTEGRATION</string>
 	<string name="settings_section_indexes">INDEXES</string>
 	<string name="honda_indexes_hint">They only change for another model of head unit: on the Jazz leave them as they are.</string>
-	<string name="audio_voice_lead_in_hint">Leave it at 0: the Honda does not cut the beginning of a sound (the beeps of 17 December), and a silence here only makes the voice start later.</string>
+	<string name="audio_voice_lead_in_hint">At 0 ms the box can signal the Honda before Siri speaks. A higher setting replaces automatic preparation with a fixed pause.</string>
 	<string name="test_section_profile">PROFILE</string>
 	<string name="test_section_guide">GUIDED TESTS</string>
 	<string name="test_section_switches">TEST SWITCHES</string>
@@ -319,13 +319,13 @@
 	<string name="test_prepare">Set «%1$s»</string>
 	<string name="test_prepared">«%1$s» is on</string>
 	<string name="test_restart_now">Now close Android Auto with the head unit\'s Back key and start it again: the profile counts from that start. The step and its answers wait for you here.</string>
-	<string name="test_all_done">Tests done: %1$d answers out of %2$d. Tap Save above and send me the files on the stick.</string>
+	<string name="test_all_done">You gave %1$d of %2$d answers. Tap Save to check the file location.</string>
 	<string name="test_save">Save the results on the stick</string>
 	<string name="test_clear">Clear the answers</string>
 	<string name="test_step_mictest">Microphone, by itself</string>
 	<string name="test_step_mictest_text">Tap «Test the microphone», speak for 4 seconds and listen to the playback. Is your voice clear?</string>
 	<string name="test_step_siribox">Siri\'s first words</string>
-	<string name="test_step_siribox_text">Use the CarPlay button to ask Siri for the time. Do you hear the reply from the first word?</string>
+	<string name="test_step_siribox_text">While parked, use the CarPlay button to ask Siri for the time twice. Do you hear the first word of both replies?</string>
 	<string name="test_mic_check">Test the microphone</string>
 	<string name="test_mic_check_opening">Opening the microphone…</string>
 	<string name="test_mic_check_recording">Speak now…</string>
@@ -377,4 +377,8 @@
 	<string name="test_answer_no_echo">No echo</string>
 	<string name="test_answer_echo">Echo</string>
 	<string name="test_answer_bad">They hear me badly</string>
+	<string name="test_step_scroll">Map scrolling</string>
+	<string name="test_step_scroll_text">While parked, collapse the panel, pan the map for 10 seconds and reopen Tests. Was the motion smooth?</string>
+	<string name="test_answer_smooth">Smooth</string>
+	<string name="test_answer_stutter">Choppy</string>
 </resources>

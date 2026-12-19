@@ -3,6 +3,7 @@
 #include "StreamRecorder.h"
 #include "VideoStats.h"
 #include <chrono>
+#include <thread>
 #include <Log.h>
 #include <cstring>
 #include <media/IOMX.h>
@@ -132,6 +133,8 @@ status_t OMXDecoder::init(const DecoderOptions& options){
 
     summary_ = std::string("one-input ") + (options.oneInputBuffer ? "on" : "off");
 
+    pace30_ = options.pace30;
+    if (pace30_) summary_ += " | pace 30";
     status_ = client_->connect();
     if (Log::isInfo()) Log_i("client connect %d", status_);
 
@@ -307,13 +310,27 @@ status_t OMXDecoder::read(){
             sp<MetaData> metaData = videoBuffer->meta_data();
             int64_t timestampUs = 0;
             metaData->findInt64(kKeyTime, &timestampUs);
+            // The producer and USB acknowledgement never wait on this
+            // deadline. Skip it entirely if a newer frame is already queued.
+            using Clock = std::chrono::steady_clock;
+            const auto ready = Clock::now();
+            const auto micros = [](Clock::time_point t) {
+                return std::chrono::duration_cast<std::chrono::microseconds>(t.time_since_epoch()).count();
+            };
+            const int64_t waitUs = pace30_ ? pacer_.waitUs(timestampUs, micros(ready)) : 0;
+            int64_t pacedUs = 0;
+            if (waitUs && source_->queuedFrames() == 0) {
+                std::this_thread::sleep_until(ready + std::chrono::microseconds(waitUs));
+                pacedUs = micros(Clock::now()) - micros(ready);
+            }
             native_window_set_buffers_timestamp(nativeWindow_.get(),
                                                 NATIVE_WINDOW_TIMESTAMP_AUTO);
             ret = nativeWindow_->queueBuffer(nativeWindow_.get(),
                                              videoBuffer->graphicBuffer().get());
             if (ret == 0) {
                 metaData->setInt32(kKeyRendered, 1);
-                stats.onRendered(timestampUs);
+                if (pace30_) pacer_.shown(timestampUs, micros(Clock::now()));
+                stats.onRendered(timestampUs, pacedUs);
                 StreamRecorder::instance().onShown(timestampUs);
             }
         }

@@ -270,7 +270,7 @@ final class TestOverlay {
                 text = TestTexts.micCheckResult(activity_, micResult_);
                 color = TestTexts.micCheckBad(micResult_) ? TEXT_WAIT : TEXT_ON;
             }
-        } else if (!"siribox".equals(step.id)) {
+        } else if (!"siribox".equals(step.id) && !"scroll".equals(step.id)) {
             text = TestTexts.lastOpening(activity_);
             color = TestTexts.lastOpeningPoor() ? TEXT_WAIT : TEXT_ON;
         }

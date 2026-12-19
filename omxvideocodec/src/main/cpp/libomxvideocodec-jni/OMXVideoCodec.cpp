@@ -51,6 +51,7 @@ OMXVideoCodec::~OMXVideoCodec() {
 status_t OMXVideoCodec::init(int fps, const DecoderOptions& options){
     fps_ = fps;
     options_ = options;
+    options_.pace30 = options.pace30 && fps == 30;
     if (Log::isInfo()) Log_i("FPS %d", fps_);
 
     if (options_.stats) {

@@ -24,6 +24,7 @@ struct DecoderOptions {
         // Software path: ordered dither of one 565 step, for a 16-bit
         // display (set by the app from Display.getPixelFormat()).
         kDither           = 1 << 12,
+        kPace30           = 1 << 13,
     };
 
     // Hand OMXCodec a single input buffer at a time
@@ -55,6 +56,7 @@ struct DecoderOptions {
     // decoder (SoftwareVideoDecoder.h): the OMXCodec options do not apply.
     bool software = false;
     bool dither = false;
+    bool pace30 = false;
 
     bool anyNvidia() const {
         return nvidiaLowBuffer || nvidiaNoDpb || nvidiaFullFrame;
@@ -75,6 +77,7 @@ struct DecoderOptions {
         options.earlyRelease = (bits & kEarlyRelease) != 0;
         options.software = (bits & kSoftware) != 0;
         options.dither = (bits & kDither) != 0;
+        options.pace30 = (bits & kPace30) != 0;
         return options;
     }
 };

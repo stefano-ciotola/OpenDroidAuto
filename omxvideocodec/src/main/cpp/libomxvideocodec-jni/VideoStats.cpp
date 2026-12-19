@@ -421,6 +421,7 @@ void VideoStats::stop() {
 void VideoStats::resetLocked() {
     window_ = Window();
     lastArrivalNs_ = 0;
+    lastShowNs_ = 0;
     for (Arrival& arrival : arrivals_) {
         arrival = Arrival{0, 0};
     }
@@ -532,6 +533,7 @@ void VideoStats::onReceived(size_t bytes, int64_t timestampUs) {
     ++window_.rxFrames;
     window_.rxBytes += bytes;
     if (lastArrivalNs_ != 0) {
+        if (now - lastArrivalNs_ > 50000000) ++window_.rxGaps;
         window_.maxGapNs = std::max(window_.maxGapNs, now - lastArrivalNs_);
     }
     lastArrivalNs_ = now;
@@ -558,6 +560,7 @@ void VideoStats::onReceived(size_t bytes, int64_t timestampUs) {
         window_.upSumUs += upUs;
         window_.upMaxUs = std::max(window_.upMaxUs, upUs);
         if (lastStampUs_ > 0) {
+            if (timestampUs - lastStampUs_ > 50000) ++window_.senderGaps;
             window_.stampSpanUs += timestampUs - lastStampUs_;
             window_.arrivalSpanUs += (now - lastStampArrivalNs_) / 1000;
         }
@@ -661,12 +664,18 @@ std::string VideoStats::benchResult() {
     return text;
 }
 
-void VideoStats::onRendered(int64_t timestampUs) {
+void VideoStats::onRendered(int64_t timestampUs, int64_t pacedUs) {
     if (!enabled()) {
         return;
     }
     const int64_t now = nowNs();
     std::lock_guard<std::mutex> lock(mutex_);
+    if (lastShowNs_ && now - lastShowNs_ > 50000000) ++window_.showGaps;
+    lastShowNs_ = now;
+    if (pacedUs > 0) {
+        ++window_.paced;
+        window_.paceMaxUs = std::max(window_.paceMaxUs, pacedUs);
+    }
     ++window_.shownFrames;
     ++benchShown_;
     if (timestampUs <= 0) {
@@ -797,9 +806,16 @@ void VideoStats::run() {
                  static_cast<unsigned>(queueLength), static_cast<unsigned>(window.maxQueue),
                  window.dropped, static_cast<unsigned long long>(droppedTotal));
 
+        // Separate sender cadence from delivery and presentation. Counts
+        // span report boundaries and measure submissions, not panel vsync.
+        char cadence[128];
+        snprintf(cadence, sizeof(cadence), "gaps >50 ms pts/rx/show %u/%u/%u | paced %u max %.1f ms",
+                 window.senderGaps, window.rxGaps, window.showGaps, window.paced, window.paceMaxUs / 1000.0);
         std::string report = line1;
         report += "\n";
         report += line2;
+        report += "\n";
+        report += cadence;
         const std::string cpuLine = cpu.sample();
         if (!cpuLine.empty()) {
             report += "\n" + cpuLine;

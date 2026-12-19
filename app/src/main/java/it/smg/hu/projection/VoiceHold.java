@@ -43,10 +43,26 @@ final class VoiceHold {
     /** When this hold began, for the limit on stretching it. */
     private long since_;
 
+    // The box announced all 13 speech starts 991..1010 ms in advance
+    // on 19 December. Do not indefinitely take the speaker on a lost start.
+    static final int PREPARE_MS = 1800;
+    private boolean preparing_;
+
+    void prepare(long now) {
+        hold(now, PREPARE_MS);
+        preparing_ = true;
+    }
+
+    void endPreparation(long now) {
+        // STOP may arrive while a genuine sound is still draining.
+        if (preparing_) until_ = Math.max(1L, now);
+    }
+
     /** The phone stopped the channel: keep the track open on silence until now + holdMs. */
     void hold(long now, int holdMs) {
         until_ = now + Math.max(1, holdMs);
         since_ = now;
+        preparing_ = false;
     }
 
     /**
@@ -54,7 +70,7 @@ final class VoiceHold {
      * least holdMs from here. True if it was stretched.
      */
     boolean keepWhileListening(long now, int holdMs) {
-        if (until_ == 0 || now - since_ >= MIC_EXTENDS_AT_MOST_MS) {
+        if (preparing_ || until_ == 0 || now - since_ >= MIC_EXTENDS_AT_MOST_MS) {
             return false;
         }
         final long until = now + Math.max(1, holdMs);
@@ -72,20 +88,21 @@ final class VoiceHold {
     /** The phone started the channel again: true when a held track carries on. */
     boolean resume() {
         final boolean held = until_ != 0;
-        until_ = 0;
+        cancel();
         return held;
     }
 
     /** True once, when the hold is over: the track can close. */
     boolean expired(long now) {
         if (until_ != 0 && now >= until_) {
-            until_ = 0;
+            cancel();
             return true;
         }
         return false;
     }
 
     void cancel() {
+        preparing_ = false;
         until_ = 0;
     }
 

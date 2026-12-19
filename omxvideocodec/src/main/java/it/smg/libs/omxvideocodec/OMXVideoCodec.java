@@ -39,6 +39,7 @@ public class OMXVideoCodec {
     public static final int OPTION_SOFTWARE = 1 << 11;
     /** Software path: ordered dither of one 565 step, for a 16-bit display. */
     public static final int OPTION_DITHER = 1 << 12;
+    public static final int OPTION_PACE_30 = 1 << 13;
 
     private static native void nativeInit();
     private native long nativeSetup();

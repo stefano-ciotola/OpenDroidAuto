@@ -17,7 +17,7 @@ public abstract class AudioOutput extends it.smg.libs.aasdk.projection.AudioOutp
     protected int audioCodecStreamType_;
     protected HondaConnectManager hondaConnectManager_;
 
-    private IAudioCodec audioCodec_;
+    protected volatile IAudioCodec audioCodec_;
 
     public AudioOutput(){
         settings_ = Settings.instance();

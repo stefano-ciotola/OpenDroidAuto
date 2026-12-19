@@ -56,7 +56,7 @@ public final class TestProfiles {
 
     /** The profile this build applies by itself at its first start, and its number: a higher one applies again. */
     public static final String BUILD_PROFILE = ECHO;
-    public static final int BUILD_VERSION = 4;
+    public static final int BUILD_VERSION = 5;
     static final String APPLIED_VERSION = "test_profile_version";
 
     /** The Honda's voice mode for the microphone (Settings.Advanced), the silence before the voice and the microphone's gain (Settings.Audio). */
@@ -355,15 +355,30 @@ public final class TestProfiles {
      * than version, which is then stored. True when it was applied.
      */
     public static boolean applyOnce(Store store, String profileId, int version) {
-        if (store.getInt(APPLIED_VERSION, 0) >= version) {
+        final int previous = store.getInt(APPLIED_VERSION, 0);
+        if (previous >= version) {
             return false;
         }
         final Profile profile = byId(profileId);
         if (profile != null) {
-            apply(store, profile);
-            prepareHonda(store);
-            // The steps changed with the build: an old answer would be about another test.
-            TestGuide.clear(store);
+            if (previous == 4 && version == 5 && ECHO.equals(profileId)) {
+                // Keep the measured AEC delay, microphone gain, input and
+                // previous answers. Only the two playback tests have changed.
+                store.putInt(LEAD_IN, 0);
+                store.putBoolean(Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE, true);
+                store.putBoolean(Settings.Video.VIDEO_STATS_OVERLAY, true);
+                store.putBoolean(Settings.Video.VIDEO_STATS_EXPANDED, true);
+                store.putBoolean(Settings.Advanced.ADVANCED_ENABLED_DEBUG, true);
+                store.putInt(Settings.Advanced.ADVANCED_LOG_LEVEL, LOG_INFO);
+                final TestGuide.Step siri = TestGuide.step("siribox");
+                TestGuide.forget(store, siri);
+                TestGuide.forget(store, TestGuide.step("scroll"));
+                store.putInt("test_step", TestGuide.steps().indexOf(siri));
+            } else {
+                apply(store, profile);
+                prepareHonda(store);
+                TestGuide.clear(store);
+            }
         }
         store.putInt(APPLIED_VERSION, version);
         return profile != null;

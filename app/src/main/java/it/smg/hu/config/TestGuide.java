@@ -15,13 +15,8 @@ import java.util.TimeZone;
  * profile that was active and the microphone's and the voice's settings of
  * that moment, so one file tells the whole session.
  *
- * The steps are what the car has not answered yet. The evening of 17
- * December 2026 answered the others, and they are gone: the beeps (the
- * Honda does not cut a sound's beginning), Siri with the two tests of the
- * protocol (cut either way), the navigator (whole) and the video (clean).
- * The first step is new and comes before all: the microphone tested by the
- * head unit alone, because that evening "Siri understands me" was answered
- * with a microphone that delivered silence.
+ * The microphone self-test isolates the Honda input. The final two steps
+ * check the beginning of a spoken response and motion during map scrolling.
  *
  * The answers have plain words here ("whole", "cut"): they go to the log and
  * to the results file, the screen has its own texts for them.
@@ -108,6 +103,7 @@ public final class TestGuide {
         steps.add(new Step("echo", TestProfiles.ECHO, PLAIN, "none", "echo", "bad"));
         // Listen for the start of the reply independently of recognition.
         steps.add(new Step("siribox", null, PLAIN, "whole", "cut"));
+        steps.add(new Step("scroll", null, PLAIN, "smooth", "stutter"));
         STEPS = Collections.unmodifiableList(steps);
     }
 

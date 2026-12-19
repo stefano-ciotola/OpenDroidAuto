@@ -35,6 +35,10 @@ public abstract class AudioOutput implements IAudioOutput {
         nativeDelete();
     }
 
+    /** Optional voice-session hint before speech packets arrive. */
+    @Keep
+    public void voiceSession(boolean active) {}
+
     public abstract String tag();
 
     static {

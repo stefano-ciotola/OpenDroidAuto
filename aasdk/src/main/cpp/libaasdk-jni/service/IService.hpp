@@ -12,6 +12,8 @@ public:
 
     virtual ~IService() = default;
 
+    // A control-channel hint. Only the speech service needs it.
+    virtual void voiceSession(bool) {}
     virtual void start() = 0;
     virtual void stop() = 0;
     virtual void fillFeatures(aasdk::proto::messages::ServiceDiscoveryResponse& response) = 0;

@@ -6,6 +6,7 @@
 #include <media/stagefright/MediaSource.h>
 #include <OMXSource.h>
 #include "DecoderOptions.h"
+#include "FramePacer.h"
 
 using namespace android;
 
@@ -43,5 +44,7 @@ private:
     status_t status_;
     std::string summary_;
     bool outputDescribed_ = false;
+    bool pace30_ = false;
+    FramePacer pacer_;
     void describeOutput();
 };

@@ -400,7 +400,7 @@ public class TestFragment extends BaseSettingsFragment {
                 });
                 options.addView(gain);
                 card.addView(options);
-            } else if (!"siribox".equals(step.id)) {
+            } else if (!"siribox".equals(step.id) && !"scroll".equals(step.id)) {
                 // How the microphone's last opening by the phone went.
                 final String last = TestTexts.lastOpening(context);
                 if (!last.isEmpty()) {

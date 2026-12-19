@@ -49,7 +49,7 @@ public:
     void onDropped(size_t count);
     void onFed(bool hasSlice);
     void onDecoded();
-    void onRendered(int64_t timestampUs);
+    void onRendered(int64_t timestampUs, int64_t pacedUs = 0);
     void onKeyFrame(size_t bytes);
     // QP of a picture's first slice; kind 0 I, 1 P, 2 B (H264SliceInfo.h).
     void onSliceQp(int kind, int qp);
@@ -76,6 +76,11 @@ private:
         uint32_t rxFrames = 0;
         uint64_t rxBytes = 0;
         int64_t maxGapNs = 0;
+        uint32_t senderGaps = 0;
+        uint32_t rxGaps = 0;
+        uint32_t showGaps = 0;
+        uint32_t paced = 0;
+        int64_t paceMaxUs = 0;
         uint32_t fedFrames = 0;
         uint32_t decodedFrames = 0;
         uint32_t shownFrames = 0;
@@ -121,6 +126,7 @@ private:
     std::mutex mutex_;
     Window window_;
     int64_t lastArrivalNs_ = 0;
+    int64_t lastShowNs_ = 0;
     Arrival arrivals_[kArrivalRing] = {};
     uint32_t arrivalHead_ = 0;
     // Upstream delay (see onReceived).

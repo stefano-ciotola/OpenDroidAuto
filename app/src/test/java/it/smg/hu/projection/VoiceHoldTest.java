@@ -9,6 +9,34 @@ import org.junit.Test;
 public class VoiceHoldTest {
 
     @Test
+    public void advanceNoticeCoversEveryMeasuredHondaStart() {
+        for (int delay : new int[]{1007, 994, 1000, 1004, 1006, 1003, 995, 996, 996, 1001, 991, 1010, 998}) {
+            VoiceHold hold = new VoiceHold();
+            hold.prepare(100);
+            assertFalse(hold.expired(100 + delay));
+            assertTrue(hold.resume());
+            hold.endPreparation(1200);
+            assertFalse(hold.expired(3000));
+            assertFalse(hold.holding());
+        }
+    }
+
+    @Test
+    public void aMissingSpeechStartCannotKeepTheSpeaker() {
+        VoiceHold hold = new VoiceHold();
+        hold.prepare(100);
+        assertFalse(hold.keepWhileListening(1500, 2500));
+        assertTrue(hold.expired(100 + VoiceHold.PREPARE_MS));
+        assertFalse(hold.resume());
+        hold.prepare(3000);
+        hold.endPreparation(3200);
+        assertTrue(hold.expired(3200));
+        hold.hold(4000, 2500);
+        hold.endPreparation(4100);
+        assertFalse(hold.expired(4100));
+    }
+
+    @Test
     public void silenceIsWholeFrames() {
         // Siri and the navigator: 16 kHz mono 16 bit, 32 bytes a millisecond.
         assertEquals(0, VoiceHold.silenceBytes(0, 16000, 1, 16));

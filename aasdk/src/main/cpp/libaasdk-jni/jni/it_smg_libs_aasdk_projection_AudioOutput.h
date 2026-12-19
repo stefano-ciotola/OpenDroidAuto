@@ -18,6 +18,7 @@ public:
 
     bool open() override;
     void write(aasdk::messenger::Timestamp::ValueType timestamp, const aasdk::common::DataConstBuffer& buffer) override;
+    void voiceSession(bool active) override;
     void start() override;
     void stop() override;
     void suspend() override;
@@ -27,6 +28,7 @@ public:
 
     ~JAudioOutput();
 private:
+    jmethodID voiceSessionMethodId_;
     jmethodID startMethodId_;
     jmethodID stopMethodId_;
     jmethodID suspendMethodId_;

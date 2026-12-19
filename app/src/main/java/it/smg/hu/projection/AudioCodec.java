@@ -167,8 +167,26 @@ public class AudioCodec implements IAudioCodec, Runnable {
     }
 
     @Override
+    public synchronized void prepareVoice(boolean active, int streamType) {
+        synchronized (state_) {
+            if (!active) {
+                hold_.endPreparation(SystemClock.uptimeMillis());
+                return;
+            }
+            // Never interrupt a sound in progress, or prepare twice.
+            if (running_.get()) return;
+        }
+        streamType(streamType, -1);
+        begin(true);
+    }
+
+    @Override
     public synchronized void start() {
-        if (Log.isInfo()) Log.i(TAG, "Start");
+        begin(false);
+    }
+
+    private void begin(boolean prepare) {
+        if (Log.isInfo()) Log.i(TAG, prepare ? "Preparing speech on silence" : "Start");
 
         Thread codecThread = null;
         boolean resumed = false;
@@ -193,12 +211,13 @@ public class AudioCodec implements IAudioCodec, Runnable {
                 refused = true;
             } else {
                 running_.set(true);
-                hold_.cancel();
-                holding_ = false;
+                if (prepare) hold_.prepare(SystemClock.uptimeMillis());
+                else hold_.cancel();
+                holding_ = prepare;
                 final int streamType = streamType_;
                 final int fallback = fallbackStreamType_;
                 trackStreamType_ = streamType;
-                codecThread = new Thread(() -> play(streamType, fallback));
+                codecThread = new Thread(() -> play(streamType, fallback, prepare));
                 codecThread.setName(name_);
                 // Published before start() so the new thread's own identity check passes.
                 codecThread_ = codecThread;
@@ -219,7 +238,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
             start();
             return;
         }
-        AudioStats.onStart(name_);
+        if (!prepare) AudioStats.onStart(name_);
         if (resumed) {
             AudioStats.onResumed(name_);
             if (Log.isInfo()) Log.i(TAG, "Start: the held track carries on");
@@ -299,7 +318,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
 
     @Override
     public void run() {
-        play(streamType_, fallbackStreamType_);
+        play(streamType_, fallbackStreamType_, false);
     }
 
     /** A track on streamType, or null with the reason in why[0]. */
@@ -336,7 +355,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
         }
     }
 
-    private void play(int streamType, int fallback) {
+    private void play(int streamType, int fallback, boolean prepared) {
         // The AudioTrack is owned by this thread alone. It used to be a field, so
         // a playback thread that outlived its stop() (the join below is bounded)
         // could release the track a freshly started thread was already writing to.
@@ -449,7 +468,9 @@ public class AudioCodec implements IAudioCodec, Runnable {
 
             // A freshly opened voice channel: silence first, so the head
             // unit's fade passes on it instead of on the first words.
-            final int leadInBytes = VoiceHold.silenceBytes(leadInMs_, sampleRate_, channelConfig_, sampleSize_);
+            final long playAt = SystemClock.uptimeMillis();
+            boolean firstPacket = prepared;
+            final int leadInBytes = VoiceHold.silenceBytes(prepared ? 0 : leadInMs_, sampleRate_, channelConfig_, sampleSize_);
             if (leadInBytes > 0) {
                 if (echo != null && echo.listening()) {
                     echo.silence(leadInBytes, true);
@@ -485,6 +506,15 @@ public class AudioCodec implements IAudioCodec, Runnable {
                     VoiceVolume.apply(data, data.length, VoiceVolume.app().gain());
                 }
                 if (data != null){
+                    if (firstPacket) {
+                        firstPacket = false;
+                        if (Log.isInfo()) {
+                            final long played = audioTrack.getPlaybackHeadPosition() & 0xFFFFFFFFL;
+                            Log.i(TAG, "speech first packet after " + (SystemClock.uptimeMillis() - playAt)
+                                    + " ms, played " + played * 1000 / sampleRate_
+                                    + " ms, queued " + Math.max(0L, framesWritten - played) * 1000 / sampleRate_ + " ms");
+                        }
+                    }
                     if (echo != null && echo.listening()) {
                         echo.played(data, data.length, gain, trackEmpty(audioTrack, framesWritten));
                     }
@@ -506,7 +536,11 @@ public class AudioCodec implements IAudioCodec, Runnable {
                     // Keep the head unit's channel open: a little silence
                     // ahead at all times, not a whole buffer of it.
                     final long played = audioTrack.getPlaybackHeadPosition() & 0xFFFFFFFFL;
-                    if (silence.length > 0 && framesWritten - played < silenceAheadFrames) {
+                    // ICS can require a full track buffer to get the head
+                    // moving. Prime in small pieces, then keep just a short
+                    // reserve. Never enqueue a whole second ahead of speech.
+                    if (silence.length > 0 && ((prepared && played == 0)
+                            || framesWritten - played < silenceAheadFrames)) {
                         if (echo != null && echo.listening()) {
                             echo.silence(silence.length, framesWritten <= played);
                         }

@@ -5,6 +5,7 @@ import java.nio.ByteBuffer;
 public interface IAudioCodec {
     void write(ByteBuffer buffer, long timestamp);
 //    void write(byte[] buffer, long timestamp);
+    void prepareVoice(boolean active, int streamType);
     void start();
     /** The phone stopped the channel: as stop(), unless the codec holds the track open (VoiceHold). */
     void finish();

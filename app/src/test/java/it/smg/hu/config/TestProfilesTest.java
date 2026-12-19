@@ -95,6 +95,27 @@ public class TestProfilesTest {
     }
 
     @Test
+    public void upgradeKeepsWorkingCaptureAndOpensTheSiriTestOnce() {
+        assertTrue(TestProfiles.applyOnce(store_, TestProfiles.ECHO, 4));
+        store_.putInt(Settings.Audio.MIC_ECHO_DELAY_MS, 276);
+        store_.putInt(TestProfiles.MIC_GAIN, 18);
+        for (String id : new String[]{"mic", "siribox"}) {
+            TestGuide.answer(store_, TestGuide.step(id), 0, 0, profile(TestProfiles.ECHO),
+                    TestGuide.Conditions.of(store_));
+        }
+        assertTrue(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
+        assertEquals("siribox", TestGuide.steps().get(store_.getInt("test_step", 0)).id);
+        assertEquals(0, TestGuide.answer(store_, TestGuide.step("mic")));
+        assertEquals(-1, TestGuide.answer(store_, TestGuide.step("siribox")));
+        assertEquals(276, store_.getInt(Settings.Audio.MIC_ECHO_DELAY_MS, -1));
+        assertEquals(18, store_.getInt(TestProfiles.MIC_GAIN, 0));
+        assertTrue(store_.getBoolean(Settings.Audio.MIC_ECHO_CANCEL, false));
+        store_.putInt("test_step", 5);
+        assertFalse(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
+        assertEquals(5, store_.getInt("test_step", 0));
+    }
+
+    @Test
     public void theProfilesAreTheThreeOfTheScreenInItsOrder() {
         final String[] ids = {TestProfiles.BASE, TestProfiles.ECHO, TestProfiles.NORMAL};
         assertEquals(ids.length, TestProfiles.all().size());
@@ -282,7 +303,7 @@ public class TestProfilesTest {
 
     @Test
     public void theGuidedStepsNameProfilesThatExistAndKeepTheirAnswers() {
-        final String[] ids = {"mictest", "mic", "call", "echo", "siribox"};
+        final String[] ids = {"mictest", "mic", "call", "echo", "siribox", "scroll"};
         assertEquals(ids.length, TestGuide.steps().size());
         for (int i = 0; i < ids.length; i++) {
             final TestGuide.Step step = TestGuide.steps().get(i);
@@ -323,6 +344,7 @@ public class TestProfilesTest {
         assertEquals("call=late (base, vr off, gain 6 dB, silence 0 ms, 19:52)", lines[2]);
         assertEquals("echo=-", lines[3]);
         assertEquals("siribox=-", lines[4]);
+        assertEquals("scroll=-", lines[5]);
 
         // The settings of the moment are read from the same store.
         store_.putBoolean(TestProfiles.VOICE_MODE, true);

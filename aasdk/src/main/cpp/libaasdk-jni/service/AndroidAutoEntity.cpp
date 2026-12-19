@@ -251,9 +251,11 @@ void AndroidAutoEntity::onVoiceSessionRequest(const aasdk::proto::messages::Voic
 {
     if(Log::isInfo()) Log_i("Voice session request, type: %s", ((request.type() == 1) ? "START" : ((request.type() == 2) ? "STOP" : "UNKNOWN")));
 
-    auto promise = aasdk::channel::SendPromise::defer(strand_, "AndroidAutoEntity_voiceSession");
-    promise->then([]() {}, std::bind(&AndroidAutoEntity::onChannelError, this->shared_from_this(), std::placeholders::_1));
-//    controlServiceChannel_->receive(this->shared_from_this());
+    if (request.type() == 1 || request.type() == 2) {
+        for (const auto& service : serviceList_) {
+            service->voiceSession(request.type() == 1);
+        }
+    }
 }
 
 void AndroidAutoEntity::onPingRequest(const aasdk::proto::messages::PingRequest& request)

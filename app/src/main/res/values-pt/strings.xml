@@ -271,7 +271,7 @@
     <string name="settings_section_integration">INTEGRAÇÃO</string>
     <string name="settings_section_indexes">ÍNDICES</string>
     <string name="honda_indexes_hint">Só mudam para outro modelo de rádio: no Jazz, deixe como estão.</string>
-    <string name="audio_voice_lead_in_hint">Deixe em 0: o Honda não corta o começo de um som (os bipes de 17 de dezembro), e um silêncio aqui só faz a voz começar mais tarde.</string>
+    <string name="audio_voice_lead_in_hint">Com 0 ms o adaptador pode avisar o Honda antes de a Siri falar. Um valor maior substitui a preparação automática por uma pausa fixa.</string>
     <string name="test_section_profile">PERFIL</string>
     <string name="test_section_guide">TESTES GUIADOS</string>
     <string name="test_section_switches">CHAVES DE TESTE</string>
@@ -289,13 +289,13 @@
     <string name="test_prepare">Definir «%1$s»</string>
     <string name="test_prepared">«%1$s» está ativo</string>
     <string name="test_restart_now">Agora feche o Android Auto com a tecla Voltar do rádio e inicie-o de novo: o perfil vale a partir desse início. O passo e as respostas esperam aqui.</string>
-    <string name="test_all_done">Testes concluídos: %1$d respostas de %2$d. Toque em Salvar acima e envie-me os arquivos do pendrive.</string>
+    <string name="test_all_done">Você deu %1$d de %2$d respostas. Toque em Salvar para conferir o local do arquivo.</string>
     <string name="test_save">Salvar os resultados no pendrive</string>
     <string name="test_clear">Limpar as respostas</string>
     <string name="test_step_mictest">Microfone, sozinho</string>
     <string name="test_step_mictest_text">Toque em «Testar o microfone», fale por 4 segundos e ouça a gravação. Sua voz está clara?</string>
     <string name="test_step_siribox">Primeiras palavras da Siri</string>
-    <string name="test_step_siribox_text">Use o botão do CarPlay para perguntar as horas à Siri. Você ouve a resposta desde a primeira palavra?</string>
+    <string name="test_step_siribox_text">Com o carro parado, use o botão do CarPlay para perguntar as horas duas vezes à Siri. Você ouve a primeira palavra das duas respostas?</string>
     <string name="test_mic_check">Testar o microfone</string>
     <string name="test_mic_check_opening">Abrindo o microfone…</string>
     <string name="test_mic_check_recording">Fale agora…</string>
@@ -347,4 +347,8 @@
     <string name="test_answer_no_echo">Sem eco</string>
     <string name="test_answer_echo">Ouve o eco</string>
     <string name="test_answer_bad">Me ouve mal</string>
+    <string name="test_step_scroll">Fluidez do mapa</string>
+    <string name="test_step_scroll_text">Com o carro parado, minimize o painel, mova o mapa por 10 segundos e reabra Testes. O movimento foi fluido?</string>
+    <string name="test_answer_smooth">Fluido</string>
+    <string name="test_answer_stutter">Travando</string>
 </resources>
