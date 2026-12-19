@@ -103,10 +103,10 @@ public final class TestGuide {
         steps.add(new Step("mictest", null, MIC_CHECK, "ok", "bad", "none"));
         // By touch, not "Hey Siri": that one is heard by the iPhone's own microphone.
         steps.add(new Step("mic", null, PLAIN, "ok", "fail"));
-        steps.add(new Step("call", TestProfiles.BASE, PLAIN, "ok", "late", "fail"));
-        // With the same person still on the phone; its switch counts at the next call.
+        steps.add(new Step("call", TestProfiles.ECHO, PLAIN, "ok", "late", "fail"));
+        // Same call, same AEC session. No redial or box settings needed.
         steps.add(new Step("echo", TestProfiles.ECHO, PLAIN, "none", "echo", "bad"));
-        // After the box's own delay has been lowered in its settings.
+        // Listen for the start of the reply independently of recognition.
         steps.add(new Step("siribox", null, PLAIN, "whole", "cut"));
         STEPS = Collections.unmodifiableList(steps);
     }

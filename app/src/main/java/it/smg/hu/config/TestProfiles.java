@@ -30,7 +30,7 @@ import it.smg.libs.common.ILog;
  *
  * A build can apply one profile by itself the first time it starts
  * (BUILD_PROFILE, BUILD_VERSION), with the values it wants to start from
- * for what no profile decides (BUILD_RESETS): the app installs over the old
+ * for what no profile decides (prepareHonda): the app installs over the old
  * one and keeps its preferences, so new defaults alone would change nothing
  * in the car.
  *
@@ -55,31 +55,14 @@ public final class TestProfiles {
     public static final String NORMAL = "normal";
 
     /** The profile this build applies by itself at its first start, and its number: a higher one applies again. */
-    public static final String BUILD_PROFILE = BASE;
-    public static final int BUILD_VERSION = 3;
+    public static final String BUILD_PROFILE = ECHO;
+    public static final int BUILD_VERSION = 4;
     static final String APPLIED_VERSION = "test_profile_version";
 
     /** The Honda's voice mode for the microphone (Settings.Advanced), the silence before the voice and the microphone's gain (Settings.Audio). */
     public static final String VOICE_MODE = "carvoicemode";
     public static final String LEAD_IN = "voice_lead_in_ms";
     public static final String MIC_GAIN = "mic_gain_db";
-
-    /**
-     * What the build starts from for the values no profile decides, set
-     * with its profile and once only:
-     * - the voice mode on: every opening of the microphone that brought a
-     *   voice in the car had it on (17 December 2026, a call and Siri);
-     *   without it the microphone brings only a murmur (6 December: peak
-     *   -39 dB). The build of 18 December switched it off, and with that
-     *   alone Siri could not have heard the driver;
-     * - no silence before the voice: the beeps of 17 December were all heard
-     *   without it, so the Honda does not cut a sound's beginning, and a
-     *   silence makes the voice's output open in the very moment the
-     *   microphone starts, which is when a recording has hung;
-     * - no gain, and the guided tests from their first step.
-     */
-    private static final String[] RESET_FLAGS_ON = {VOICE_MODE};
-    private static final String[] RESET_NUMBERS_ZERO = {LEAD_IN, MIC_GAIN, "test_step"};
 
     private static final int LOG_INFO = ILog.DEFAULT_LOG_LEVEL;
     /** android.util.Log.ERROR. */
@@ -320,27 +303,51 @@ public final class TestProfiles {
         return session;
     }
 
-    /** Migrate just the Honda capture path, including installations where
-     * the previous Base profile explicitly stored AEC off. Later choices win.
-     * The Tegra audio policy groups sources 0, 1, 6 and 7 on the same input.
-     * MIC requests no recognition or VoIP processing for our reference AEC. */
-    public static void configureHondaMicOnce(Store store) {
-        final String key = "honda_capture_configured";
-        if (store.getBoolean(key, false)) return;
+    /** A repeatable first run on the Honda, including upgrades with old
+     * experimental settings. Leave language, theme, key mappings and pairing alone. */
+    private static void prepareHonda(Store store) {
+        store.putBoolean(Settings.Advanced.ADVANCED_ENABLE_HONDA_INTEGRATION, true);
+        store.putBoolean(Settings.Advanced.ADVANCED_HONDA_KEEP_SOURCE, true);
+        store.putBoolean(Settings.Advanced.ADVANCED_HONDA_RETURN_TO_PROJECTION, true);
+        store.putBoolean(Settings.Advanced.ADVANCED_HONDA_BLOCK_BT_VOICE, false);
+        store.putBoolean(Settings.Advanced.ADVANCED_USE_BT_MIC_VR, false);
+        store.putBoolean(Settings.Advanced.ADVANCED_ENABLE_HONDA_IMID, false);
+        store.putBoolean(Settings.Connectivity.CONN_AUTO_START, true);
+        store.putBoolean(Settings.Car.CAR_SETTINGS_PLAY_MEDIA_DURING_VR, false);
+
+        // Tegra routes sources 0, 1, 6 and 7 to the same input. Request
+        // ordinary MIC with no recognizer or VoIP processing for Speex.
+        store.putBoolean(VOICE_MODE, true);
         store.putInt(Settings.Audio.MIC_SOURCE, android.media.MediaRecorder.AudioSource.MIC);
         store.putInt(Settings.Audio.MIC_SAMPLERATE, 16000);
         store.putInt(Settings.Audio.MIC_SAMPLESIZE, 16);
         store.putInt(Settings.Audio.MIC_CHANNELCOUNT, 1);
-        store.putInt(Settings.Audio.MIC_CHANNEL, 0);
-        store.putBoolean(Settings.Audio.MIC_FAST_CAPTURE, false);
-        store.putBoolean(Settings.Audio.MIC_ANSWER_FIRST, false);
-        store.putBoolean(Settings.Advanced.ADVANCED_USE_BT_MIC_VR, false);
-        store.putBoolean(VOICE_MODE, true);
-        store.putBoolean(Settings.Audio.MIC_ECHO_CANCEL, true);
+        store.putInt(MIC_GAIN, 12);
         store.putInt(Settings.Audio.MIC_ECHO_DELAY_MS, -1);
-        // Keep a higher gain already calibrated in the car.
-        store.putInt(MIC_GAIN, Math.max(12, store.getInt(MIC_GAIN, 0)));
-        store.putBoolean(key, true);
+
+        // All three playback taps must use formats supported by EchoCanceller.
+        store.putBoolean(Settings.Audio.MEDIA_ENABLE_CHANNEL, true);
+        store.putInt(Settings.Audio.MEDIA_SAMPLERATE, 48000);
+        store.putInt(Settings.Audio.MEDIA_SAMPLESIZE, 16);
+        store.putInt(Settings.Audio.MEDIA_CHANNELCOUNT, 2);
+        store.putBoolean(Settings.Audio.SPEECH_ENABLE_CHANNEL, true);
+        store.putInt(Settings.Audio.SPEECH_SAMPLERATE, 16000);
+        store.putInt(Settings.Audio.SPEECH_SAMPLESIZE, 16);
+        store.putInt(Settings.Audio.SPEECH_CHANNELCOUNT, 1);
+        store.putInt(Settings.Audio.SYSTEM_SAMPLERATE, 16000);
+        store.putInt(Settings.Audio.SYSTEM_SAMPLESIZE, 16);
+        store.putInt(Settings.Audio.SYSTEM_CHANNELCOUNT, 1);
+        store.putInt(LEAD_IN, 0);
+        store.putInt(Settings.Audio.VOICE_GAIN_DB, 0);
+
+        store.putInt(Settings.Video.VIDEO_RESOLUTION, Settings.Video.VIDEO_RESOLUTION_DEFAULT_VALUE);
+        store.putBoolean(Settings.Video.VIDEO_SHOW_MEDIA_NOTIFICATION, false);
+        store.putBoolean(Settings.Video.VIDEO_SHOW_NAVIGATION_NOTIFICATION, false);
+        store.putBoolean(Settings.Video.VIDEO_SHOW_START_POPUP, false);
+        store.putBoolean(Settings.Video.VIDEO_SHOW_APP_BADGE, false);
+        store.putBoolean(Settings.Video.VIDEO_STATS_EXPANDED, true);
+        store.putInt(Settings.Video.VIDEO_STATS_CORNER, 0);
+        store.putInt("test_step", 0);
     }
 
     /**
@@ -354,12 +361,7 @@ public final class TestProfiles {
         final Profile profile = byId(profileId);
         if (profile != null) {
             apply(store, profile);
-            for (String key : RESET_FLAGS_ON) {
-                store.putBoolean(key, true);
-            }
-            for (String key : RESET_NUMBERS_ZERO) {
-                store.putInt(key, 0);
-            }
+            prepareHonda(store);
             // The steps changed with the build: an old answer would be about another test.
             TestGuide.clear(store);
         }

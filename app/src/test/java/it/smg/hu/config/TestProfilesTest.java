@@ -60,13 +60,20 @@ public class TestProfilesTest {
     }
 
     @Test
-    public void migratesOnlyHondaCaptureAndHonoursLaterChoices() {
+    public void migratesThePreviousHondaBuildAndHonoursLaterChoices() {
         TestProfiles.apply(store_, profile(TestProfiles.BASE));
         store_.putInt(Settings.Audio.MIC_SOURCE, 6);
         store_.putInt(Settings.Audio.MIC_CHANNELCOUNT, 2);
         store_.putBoolean(Settings.Advanced.ADVANCED_USE_BT_MIC_VR, true);
-        final int mediaRate = store_.getInt(Settings.Audio.MEDIA_SAMPLERATE, 48000);
-        TestProfiles.configureHondaMicOnce(store_);
+        store_.putInt(TestProfiles.APPLIED_VERSION, 3);
+        store_.putInt(Settings.Audio.MEDIA_SAMPLERATE, 44100);
+        store_.putBoolean(Settings.Advanced.ADVANCED_ENABLE_HONDA_INTEGRATION, false);
+        store_.putBoolean(Settings.Audio.SPEECH_ENABLE_CHANNEL, false);
+        store_.putBoolean(Settings.Video.VIDEO_STATS_EXPANDED, false);
+        store_.putBoolean(Settings.Connectivity.CONN_AUTO_START, false);
+        store_.putBoolean(Settings.Advanced.ADVANCED_HONDA_BLOCK_BT_VOICE, true);
+        store_.putInt(TestProfiles.MIC_GAIN, 24);
+        assertTrue(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
         assertEquals(1, store_.getInt(Settings.Audio.MIC_SOURCE, -1));
         assertEquals(1, store_.getInt(Settings.Audio.MIC_CHANNELCOUNT, -1));
         assertEquals(16000, store_.getInt(Settings.Audio.MIC_SAMPLERATE, -1));
@@ -74,11 +81,16 @@ public class TestProfilesTest {
         assertFalse(store_.getBoolean(Settings.Advanced.ADVANCED_USE_BT_MIC_VR, true));
         assertTrue(store_.getBoolean(TestProfiles.VOICE_MODE, false));
         assertTrue(store_.getBoolean(Settings.Audio.MIC_ECHO_CANCEL, false));
-        assertEquals(mediaRate, store_.getInt(Settings.Audio.MEDIA_SAMPLERATE, 48000));
+        assertEquals(48000, store_.getInt(Settings.Audio.MEDIA_SAMPLERATE, -1));
+        assertTrue(store_.getBoolean(Settings.Audio.SPEECH_ENABLE_CHANNEL, false));
+        assertTrue(store_.getBoolean(Settings.Advanced.ADVANCED_ENABLE_HONDA_INTEGRATION, false));
+        assertTrue(store_.getBoolean(Settings.Video.VIDEO_STATS_EXPANDED, false));
+        assertTrue(store_.getBoolean(Settings.Connectivity.CONN_AUTO_START, false));
+        assertFalse(store_.getBoolean(Settings.Advanced.ADVANCED_HONDA_BLOCK_BT_VOICE, true));
         store_.putBoolean(Settings.Audio.MIC_ECHO_CANCEL, false);
         store_.putInt(TestProfiles.MIC_GAIN, 0);
         final int writes = store_.writes;
-        TestProfiles.configureHondaMicOnce(store_);
+        assertFalse(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
         assertEquals(writes, store_.writes);
     }
 
@@ -203,12 +215,12 @@ public class TestProfilesTest {
         store_.putBoolean(Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE, false);
 
         assertTrue(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
-        assertSame(profile(TestProfiles.BASE), TestProfiles.active(store_));
+        assertSame(profile(TestProfiles.ECHO), TestProfiles.active(store_));
         assertEquals(Boolean.TRUE, store_.values.get(Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE));
         // The voice mode is back on: without it the microphone brings no voice.
         assertEquals(Boolean.TRUE, store_.values.get(TestProfiles.VOICE_MODE));
         assertEquals(Integer.valueOf(0), store_.values.get(TestProfiles.LEAD_IN));
-        assertEquals(Integer.valueOf(0), store_.values.get(TestProfiles.MIC_GAIN));
+        assertEquals(Integer.valueOf(12), store_.values.get(TestProfiles.MIC_GAIN));
         assertEquals(Integer.valueOf(0), store_.values.get("test_step"));
         assertEquals(-1, TestGuide.answer(store_, mic));
         assertEquals(0, TestGuide.answered(store_));
@@ -226,7 +238,7 @@ public class TestProfilesTest {
         assertEquals(Integer.valueOf(9), other.values.get(TestProfiles.APPLIED_VERSION));
         assertFalse(TestProfiles.applyOnce(other, TestProfiles.BASE, 9));
         // Above the build that switched the voice mode off, so that this one is applied over it.
-        assertTrue(TestProfiles.BUILD_VERSION >= 3);
+        assertTrue(TestProfiles.BUILD_VERSION >= 4);
     }
 
     @Test
@@ -257,15 +269,13 @@ public class TestProfilesTest {
     }
 
     @Test
-    public void theGuidedStepsNeedNoNewStartOfAndroidAuto() {
-        // Done in order from Base, nothing a step sets is read only at the start.
-        TestProfiles.apply(store_, profile(TestProfiles.BASE));
+    public void cleanInstallRunsTheWholeGuideWithoutSwitchingProfilesOrReconnecting() {
+        assertTrue(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
         TestProfiles.sessionStarted(store_);
+        assertSame(profile(TestProfiles.ECHO), TestProfiles.active(store_));
         for (TestGuide.Step step : TestGuide.steps()) {
-            if (step.profile == null) {
-                continue;
-            }
-            TestProfiles.apply(store_, profile(step.profile));
+            if (step.profile != null) assertSame(step.id, TestProfiles.active(store_), profile(step.profile));
+            assertTrue(store_.getBoolean(Settings.Audio.MIC_ECHO_CANCEL, false));
             assertFalse(step.id, TestProfiles.restartNeeded(store_));
         }
     }

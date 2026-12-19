@@ -305,12 +305,12 @@
 	<string name="test_section_guide">GUIDED TESTS</string>
 	<string name="test_section_switches">TEST SWITCHES</string>
 	<string name="test_section_logs">LOGS AND STATISTICS</string>
-	<string name="test_guide_hint">Follow the steps in order: tap the step\'s button, do the test and tap what you heard. The same steps are in the Tests tab over CarPlay, the better place for them: the voice mode can only be tried with Android Auto running. Every answer is saved on the USB stick with the statistics of that moment; tap it again to take it back.</string>
+	<string name="test_guide_hint">While parked, follow the steps with the Echo canceller profile. You can also answer in the Tests tab over CarPlay. Answers and statistics are saved to the USB stick.</string>
 	<string name="test_switches_hint">The same switches the profiles set: move them by hand only for a combination of your own.</string>
 	<string name="test_profile_base" translatable="false">Base</string>
-	<string name="test_profile_base_about">Logs and statistics on, echo canceller off. Start from here.</string>
+	<string name="test_profile_base_about">Echo cancellation off for comparison. Logging and statistics on.</string>
 	<string name="test_profile_echo">Echo canceller</string>
-	<string name="test_profile_echo_about">Base, plus the echo canceller in calls.</string>
+	<string name="test_profile_echo_about">Ready for the microphone, Siri and calls. Echo cancellation, logs and statistics on.</string>
 	<string name="test_profile_normal">Normal use</string>
 	<string name="test_profile_normal_about">No logs and no statistics on screen: for driving.</string>
 	<string name="test_profile_active">Profile %1$s: %2$s</string>
@@ -323,9 +323,9 @@
 	<string name="test_save">Save the results on the stick</string>
 	<string name="test_clear">Clear the answers</string>
 	<string name="test_step_mictest">Microphone, by itself</string>
-	<string name="test_step_mictest_text">Tap «Test the microphone» and speak for 4 seconds in a normal voice: right after, you hear yourself from the speakers and read here how loud it was. Quiet or noisy? Change the voice mode or the gain and try again: the last choice stays.</string>
+	<string name="test_step_mictest_text">Tap «Test the microphone», speak for 4 seconds and listen to the playback. Is your voice clear?</string>
 	<string name="test_step_siribox">Siri\'s first words</string>
-	<string name="test_step_siribox_text">In the CarlinKit box\'s settings bring «Media delay» from 1000 down to 300 (the guide says where). Then tap a message: does «What do you want to say?» begin from its first word?</string>
+	<string name="test_step_siribox_text">Use the CarPlay button to ask Siri for the time. Do you hear the reply from the first word?</string>
 	<string name="test_mic_check">Test the microphone</string>
 	<string name="test_mic_check_opening">Opening the microphone…</string>
 	<string name="test_mic_check_recording">Speak now…</string>
@@ -363,11 +363,11 @@
 	<string name="advanced_settings_mic_gain">Microphone gain</string>
 	<string name="audio_mic_gain_hint">Only if the microphone test in Tests says the level is low: it raises the noise together with the voice.</string>
 	<string name="test_step_mic">Siri, by tapping a message</string>
-	<string name="test_step_mic_text">In CarPlay tap a message to answer it and dictate a sentence. Do not say «Hey Siri»: that is heard by the iPhone\'s own microphone, not the car\'s. Does Siri write what you say?</string>
+	<string name="test_step_mic_text">Tap a message in CarPlay and dictate a reply without saying «Hey Siri». Did Siri get the words right? Cancel before sending.</string>
 	<string name="test_step_call">Call</string>
-	<string name="test_step_call_text">Call someone and ask how they hear you. Keep them on the phone: the next step needs them too.</string>
+	<string name="test_step_call_text">Call someone and ask if your voice is clear and on time. Stay on the line for the echo test.</string>
 	<string name="test_step_echo">Echo canceller in a call</string>
-	<string name="test_step_echo_text">Tap the set button, end the call and call the same person again: past the first seconds, do they still hear their own voice coming back? And does yours arrive well?</string>
+	<string name="test_step_echo_text">After 10 seconds on the same call, ask if they hear their own voice coming back. Then talk at the same time. Can they still hear you clearly?</string>
 	<string name="test_answer_understood">It understands me</string>
 	<string name="test_answer_not_understood">It does not</string>
 	<string name="test_answer_heard">They hear me well</string>
