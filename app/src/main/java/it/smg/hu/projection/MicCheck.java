@@ -127,13 +127,17 @@ public final class MicCheck {
     private MicCheck() {
     }
 
+    static boolean yielding() {
+        return giveWay_;
+    }
+
     public static boolean busy() {
         return running_.get();
     }
 
     /** Android has not returned from an earlier opening yet. */
     public static boolean microphoneBlocked() {
-        return AudioInput.openingPending();
+        return MicOpener.APP.pending();
     }
 
     /** The last test's result, null before any. */
@@ -158,7 +162,7 @@ public final class MicCheck {
      */
     static void giveWayTo(AudioInput session) {
         final AudioInput test = recording_;
-        if (test == null || test == session) {
+        if (!running_.get() || test == session) {
             return;
         }
         giveWay_ = true;
@@ -233,6 +237,7 @@ public final class MicCheck {
                 return new Result(false, "settings", 0, 0, "", 0, 0);
             }
             recording_ = input;
+            if (giveWay_) return new Result(false, "phone active", 0, 0, "", 0, 0);
             started = input.start();
             if (!started) {
                 return new Result(false, input.failure(), 0, 0, "", 0, 0);

@@ -177,7 +177,7 @@ public class MicStatsTest {
     @Test
     public void aMicrophoneStuckInTheHeadUnitIsSaidUntilItOpensAgain() {
         MicStats.onOpenFailed("STUCK in the Honda's sound server", true);
-        assertEquals("mic BLOCKED", MicStats.summary());
+        assertEquals("mic failed (timeout)", MicStats.summary());
         assertTrue(MicStats.report(), MicStats.report().startsWith(
                 "mic last open timed out | opened x0 failed x1"));
         assertTrue(MicStats.report(), MicStats.report().contains(

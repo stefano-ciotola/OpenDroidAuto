@@ -100,9 +100,9 @@ public final class TestGuide {
     static {
         final List<Step> steps = new ArrayList<>();
         // The head unit alone: records, plays back, measures. No phone, no box.
-        steps.add(new Step("mictest", TestProfiles.BASE, MIC_CHECK, "ok", "bad", "none"));
+        steps.add(new Step("mictest", null, MIC_CHECK, "ok", "bad", "none"));
         // By touch, not "Hey Siri": that one is heard by the iPhone's own microphone.
-        steps.add(new Step("mic", TestProfiles.BASE, PLAIN, "ok", "fail"));
+        steps.add(new Step("mic", null, PLAIN, "ok", "fail"));
         steps.add(new Step("call", TestProfiles.BASE, PLAIN, "ok", "late", "fail"));
         // With the same person still on the phone; its switch counts at the next call.
         steps.add(new Step("echo", TestProfiles.ECHO, PLAIN, "none", "echo", "bad"));

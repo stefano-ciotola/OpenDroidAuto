@@ -127,6 +127,9 @@ public class HondaConnectManager {
     private IModeMgrInspectionCallBack modeMgrInspectionCallBack_;
 
     private volatile boolean micVrStarted_;
+    // Teardown follows the route actually requested, even if the user
+    // switches the Bluetooth preference during a call.
+    private boolean micUsesBt_;
 
     // Bluetooth
     private BluetoothVr bluetoothVR_;
@@ -1012,8 +1015,9 @@ public class HondaConnectManager {
             return;
         }
 
+        micUsesBt_ = settings_.advanced.useBtMicVr();
         int ret = -1;
-        if (settings_.advanced.useBtMicVr()) {
+        if (micUsesBt_) {
             if (bluetoothVR_ != null) {
                 if (!standalone && isPreinstall() && !hasAudioFocus_) {
                     if (Log.isDebug()) Log.d(TAG, "startMicSession hasAudioFocus_ false -> request audio focus");
@@ -1101,7 +1105,7 @@ public class HondaConnectManager {
             // mode that was started must still be ended (hirneagabriel fork).
 
             int ret = -1;
-            if (settings_.advanced.useBtMicVr()) {
+            if (micUsesBt_) {
                 if (bluetoothVR_ != null) {
                     if (Log.isDebug()) Log.d(TAG, "stopMicSession micVrStarted_= " + micVrStarted_ + " btVoiceControlRights_= " + btVoiceControlRights_);
                     if (micVrStarted_) {

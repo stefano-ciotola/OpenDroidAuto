@@ -509,7 +509,7 @@ public final class MicStats {
         synchronized (lock_) {
             if (!open_) {
                 if (stuck_) {
-                    return "mic BLOCKED";
+                    return "mic failed (timeout)";
                 }
                 if (lastOpenFailed_) {
                     return "mic failed";

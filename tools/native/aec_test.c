@@ -352,11 +352,10 @@ static void test_typical_call(void) {
  * Exercise quiet input and simultaneous speech. Measure the component of
  * the output correlated with the driver, so residual echo cannot count as
  * preserved speech. The preprocessor adds a 10 ms frame of latency. */
-static void test_quiet_double_talk(void) {
-    const Scene scene = {40, 380, 0, 0, 0.0, 18.0, 1, 8, 0};
-    Call call = make_call(&scene, 1);
+static void test_quiet_double_talk(int delay, int seed_value, double scale, double snr) {
+    const Scene scene = {40, delay, 0, 0, 0.0, snr, 1, 8, 0};
+    Call call = make_call(&scene, seed_value);
     double before = 0.0, after = 0.0;
-    const double scale = 1.0 / 256;
     int i, at, peak = 0;
     for (i = 0; i < call.samples; ++i) {
         call.mic[i] = to_pcm(scale * (call.near[i] + call.echo[i] + call.noise[i]));
@@ -374,9 +373,10 @@ static void test_quiet_double_talk(void) {
     }
     const double voice = 20 * log10(fabs(after / before));
     const double echo = change_db(&call, 10, 40, 1);
+    printf("delay=%d snr=%.0f seed=%d ", delay, snr, seed_value);
     printf("quiet call: peak %.1f dBFS, delay %d ms, echo alone %.1f dB, driver during double talk %.1f dB\n",
            20 * log10(peak / 32768.0), stats.delay_ms, echo, voice);
-    CHECK(stats.locked && abs(stats.delay_ms - 380) <= 12, "quiet input delay %d", stats.delay_ms);
+    CHECK(stats.locked && abs(stats.delay_ms - delay) <= 12, "quiet input delay %d", stats.delay_ms);
     CHECK(echo <= -12.0, "quiet input echo %.1f dB", echo);
     CHECK(before > 0 && voice >= -3.0 && voice <= 2.0, "driver during double talk %.1f dB", voice);
     free_call(&call);
@@ -544,6 +544,19 @@ static void bench(void) {
 }
 
 int main(int argc, char** argv) {
+    if (argc > 1 && !strcmp(argv[1], "--matrix")) {
+        const int delays[] = {70, 190, 380, 700};
+        for (int seed_value = 1; seed_value <= 3; seed_value++) {
+            for (int d = 0; d < 4; d++) {
+                for (int divisor = 128; divisor <= 512; divisor *= 2) {
+                    for (int snr = 6; snr <= 18; snr += 12) {
+                        test_quiet_double_talk(delays[d], seed_value, 1.0 / divisor, snr);
+                    }
+                }
+            }
+        }
+        return failures ? 1 : 0;
+    }
     if (argc > 1 && !strcmp(argv[1], "--bench")) {
         bench();
         return 0;
@@ -552,7 +565,7 @@ int main(int argc, char** argv) {
     test_loud_and_silent();
     test_nobody_on_the_line();
     test_typical_call();
-    test_quiet_double_talk();
+    test_quiet_double_talk(380, 1, 1.0 / 256, 18.0);
     test_delay_from_last_time();
     test_wrong_hint();
     test_playback_moves();

@@ -2,7 +2,7 @@
 # Builds and runs the host test of the echo canceller (tools/native/aec_test.c):
 # first with the address and undefined-behaviour sanitizers, then, with
 # --bench, an optimised build that prints how fast it runs.
-# Usage: tools/native/aec_test.sh [--bench]
+# Usage: tools/native/aec_test.sh [--bench | --matrix]
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 aec="$root/common/src/main/cpp/aec"
@@ -16,7 +16,7 @@ flags=(-std=gnu99 -DHAVE_CONFIG_H -I"$aec" -I"$aec/speexdsp")
 "${CC:-cc}" "${flags[@]}" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined \
     -fno-omit-frame-pointer -w "${sources[@]}" -lm -o "$out"
 "$out"
-if [ "${1:-}" = "--bench" ]; then
+if [ "${1:-}" = "--bench" ] || [ "${1:-}" = "--matrix" ]; then
     "${CC:-cc}" "${flags[@]}" -O2 -w "${sources[@]}" -lm -o "$out-bench"
-    "$out-bench" --bench
+    "$out-bench" "$1"
 fi

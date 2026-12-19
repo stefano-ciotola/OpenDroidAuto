@@ -622,8 +622,8 @@ public class Settings {
         }
 
         // The echo canceller for calls (EchoCanceller): takes what JazzPlay
-        // plays out of the microphone before it goes to the phone. A test,
-        // off by default: tried on made-up signals, not yet in the car.
+        // plays out of the microphone before it goes to the phone. Enabled
+        // on Honda by TestProfiles.configureHondaMicOnce.
         // Read at each opening of the microphone.
         public final static String MIC_ECHO_CANCEL = "mic_echo_cancel";
         public final static boolean MIC_ECHO_CANCEL_DEFAULT_VALUE = false;

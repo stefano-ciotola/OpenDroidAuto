@@ -48,14 +48,9 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
     private volatile AudioRecord audioRecord_;
     private volatile boolean isActive_;
     private volatile MicQueue queue_;
-    private static final MicOpener.Slot INPUT = new MicOpener.Slot();
     private MicOpener current_;
     private final boolean localTest_;
     private volatile String failure_ = "";
-
-    static boolean openingPending() {
-        return INPUT.pending();
-    }
 
     String failure() {
         return failure_;
@@ -162,8 +157,14 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             } while (taken == 0 && isActive_ && queue_ == queue && SystemClock.uptimeMillis() < deadline);
             if (taken == 0 && isActive_ && queue_ == queue) {
                 Log.e(TAG, "capture timed out waiting for PCM");
+                // Let the native service thread return even if a driver
+                // takes time to leave read(). Keep ownership until release.
                 synchronized (this) {
-                    if (queue_ == queue) abandon(audioRecord_, "PCM timeout");
+                    if (queue_ == queue) {
+                        failure_ = "PCM timeout";
+                        final AudioRecord stalled = audioRecord_;
+                        new Thread(() -> abandon(stalled, "PCM timeout"), "ODA-MicClose").start();
+                    }
                 }
             }
         } catch (InterruptedException e) {
@@ -188,7 +189,13 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         final int gainDb = gainDb_;
         // The echo canceller, when asked for (Avanzate > Honda): opened and
         // closed by this thread, the only one that uses it.
-        final EchoCanceller.Session echo = openEchoCanceller();
+        final EchoCanceller.Session echo;
+        synchronized (this) {
+            // A delayed thread from a closed recorder must never evict a
+            // new call's AEC session.
+            if (!isActive_ || audioRecord_ != record) return;
+            echo = openEchoCanceller();
+        }
         // Both channels recorded while Android Auto gets one: twice the bytes,
         // then each one's level for the statistics and the one picked (MicChannels).
         final int sendChannels = Math.max(1, channelConfig_);
@@ -259,6 +266,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
                     alsaRead = true;
                     final String captures = MicChannels.openCaptures();
                     MicStats.onAlsa(captures);
+                    if (Log.isInfo()) Log.i(TAG, "capture: " + captures + ", nonzero PCM=" + sounded);
                     if (HondaPlatform.isAvailable() && MicChannels.onFallback(captures)) {
                         if (!sounded) {
                             // Not the microphone: the Honda's driver found it
@@ -362,11 +370,12 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
      * ("config", "init", "start", "state 1"...), with nothing left open.
      * Called on MicOpener's thread: the start may never return.
      */
-    private MicOpener.Outcome openRecord(int rate, int channels, int factor) {
+    private MicOpener.Outcome openRecord(Microphone mic, int rate, int channels, int factor) {
         final int minBuffer = AudioRecord.getMinBufferSize(rate, channels2num(channels), sampleSizeFromInt(sampleSize_));
         if (minBuffer <= 0) {
             return MicOpener.Outcome.failed("min buffer " + minBuffer + " at " + rate);
         }
+        if (mic.cancelled()) return MicOpener.Outcome.failed("cancelled");
         final int buffer = MicOpener.recordBufferBytes(minBuffer);
         AudioRecord record = null;
         boolean started = false;
@@ -375,6 +384,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
                     + " channels=" + channels + " buffer=" + buffer);
             record = new AudioRecord(sourceType_, rate, channels2num(channels), sampleSizeFromInt(sampleSize_), buffer);
             if (record.getState() != AudioRecord.STATE_INITIALIZED) return MicOpener.Outcome.failed("init");
+            if (mic.cancelled()) return MicOpener.Outcome.failed("cancelled");
             if (Log.isInfo()) Log.i(TAG, "starting AudioRecord");
             record.startRecording();
             if (record.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
@@ -427,20 +437,20 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
 
         @Override
         public boolean cancelled() {
-            return stops_.get() != generation;
+            return stops_.get() != generation || MicOpener.APP.pending() || (localTest_ && MicCheck.yielding());
         }
 
         @Override
         public MicOpener.Outcome open() {
             if (fastFactor_ > 1 && fastRefusal_.isEmpty()) {
-                final MicOpener.Outcome fast = openRecord(sampleRate_ * fastFactor_, channels_, fastFactor_);
+                final MicOpener.Outcome fast = openRecord(this, sampleRate_ * fastFactor_, channels_, fastFactor_);
                 if (fast.recorder != null) {
                     return fast;
                 }
                 fastRefusal_ = fast.failure;
-                if (cancelled() || INPUT.pending() || fast.failure.startsWith("state")) return fast;
+                if (cancelled() || fast.failure.startsWith("state")) return fast;
             }
-            return openRecord(sampleRate_, channels_, 1);
+            return openRecord(this, sampleRate_, channels_, 1);
         }
 
         @Override
@@ -448,9 +458,10 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             final AudioRecord record = ((Recorder) recorder).record;
             try {
                 record.stop();
-            } catch (IllegalStateException ignored) {
+            } catch (RuntimeException ignored) {
+            } finally {
+                AudioInput.release(record);
             }
-            AudioInput.release(record);
         }
 
         @Override
@@ -522,7 +533,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         failure_ = "";
         if (!localTest_) MicCheck.giveWayTo(this);
         if (stopsBefore != stops_.get()) return false;
-        if (INPUT.pending()) {
+        if (MicOpener.APP.pending()) {
             failure_ = "open pending";
             return false;
         }
@@ -558,13 +569,13 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             return false;
         }
         final Microphone microphone = new Microphone(channels, fastCaptureFactor(), stopsBefore);
-        final MicOpener opener = new MicOpener(microphone, INPUT, MicOpener.OPEN_TIMEOUT_MS);
+        final MicOpener opener = new MicOpener(microphone, MicOpener.APP, MicOpener.OPEN_TIMEOUT_MS);
         final MicOpener.Result opened = opener.open();
         if (!microphone.fastRefusal_.isEmpty()) MicStats.onFastCaptureRefused(microphone.fastRefusal_);
         if (opened.recorder == null) {
             failure_ = opened.describe();
             Log.e(TAG, "microphone open failed: " + failure_);
-            if (!microphone.cancelled() && !"input busy".equals(opened.failure)) {
+            if (stopsBefore == stops_.get() && !"cancelled".equals(opened.failure) && !"input busy".equals(opened.failure)) {
                 MicStats.onOpenFailed(failure_, opened.stuck);
                 UserNotice.show(opened.stuck ? R.string.mic_blocked_toast : R.string.mic_open_failed);
             }
@@ -654,6 +665,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         MicStats.onClosed();
         current_.finish();
         current_ = null;
+        if (Log.isInfo()) Log.i(TAG, MicStats.report());
         if (Log.isInfo()) Log.i(TAG, "stop done in " + (SystemClock.uptimeMillis() - stoppedAt) + " ms");
     }
 

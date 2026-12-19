@@ -206,6 +206,16 @@ public class MicOpenerTest {
     }
 
     @Test
+    public void aReturnedVoiceRefusalStillAllowsOrdinaryCapture() {
+        final Honda device = new Honda("ok");
+        device.mode = "ecnc failed ret -1";
+        final MicOpener opener = new MicOpener(device);
+        assertNotNull(opener.open().recorder);
+        opener.finish();
+        assertEquals("[voice, pause 300, open, end]", device.log());
+    }
+
+    @Test
     public void noCaptureDuringVoiceTimeoutOrAfterStop() {
         final Honda device = new Honda("ok");
         device.mode = "ecnc timeout";

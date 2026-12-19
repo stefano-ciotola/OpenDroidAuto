@@ -14,6 +14,8 @@ final class MicOpener {
     // Leave a margin before the first read (the 17 Dec stall followed at 50 ms).
     static final long DSP_SETTLE_MS = 300;
 
+    static final Slot APP = new Slot();
+
     static final class Slot {
         private MicOpener owner;
         private boolean pending;
@@ -141,7 +143,6 @@ final class MicOpener {
         private Outcome outcome_;
         private boolean abandoned_;
 
-
         @Override
         public void run() {
             Outcome outcome;
@@ -218,7 +219,9 @@ final class MicOpener {
         boolean handedOff = false;
         try {
             final String mode = device_.prepare();
-            if ("ecnc ok".equals(mode)) {
+            // The Honda can return -1 for startVR while ordinary capture
+            // still works. A returned refusal differs from a pending switch.
+            if ("ecnc ok".equals(mode) || mode.startsWith("ecnc failed ret ")) {
                 device_.pause(DSP_SETTLE_MS);
             } else if (!"off".equals(mode) && !"bt ok".equals(mode)) {
                 // Starting while the DSP is still switching can strand startRecording.

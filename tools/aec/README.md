@@ -1,7 +1,6 @@
 # Trying the echo canceller without the car
 
-The echo canceller (`common/src/main/cpp/aec`, `EchoCanceller.java`; Avanzate > Honda, off by
-default) was written before it could be tried in the car. These tools make up what the car
+The echo canceller (`common/src/main/cpp/aec`, `EchoCanceller.java`; Impostazioni > Prove, enabled on Honda) was written before it could be tried in the car. These tools make up what the car
 might send and run the real code over it. **Nothing here was measured in the car**: the delays,
 the echo's loudness, the noise and the room are guesses, swept over a range.
 
@@ -51,3 +50,18 @@ What to read in it:
 What only the car can tell: the real delay and how often it moves, how loud and how distorted
 the echo is, whether the two microphone channels differ, and the processor's real load. The
 Audio statistics have a line for it (`mic-aec ...`, see `EchoCanceller.Session.describe`).
+
+## Quiet microphone and simultaneous speech
+
+Run `bash tools/native/aec_test.sh --matrix` for 72 synthetic 40-second calls.
+The sweep combines delays of 70, 190, 380 and 700 ms, two signal-to-noise
+ratios (6 and 18 dB), three capture levels and three random seeds. It applies
+the same 12 dB gain as the Honda preset before Speex. The regular CI test
+runs one of these cases.
+
+The test measures output power relative to microphone power while only
+the far end speaks. During simultaneous speech it compares the component
+correlated with the driver's original signal, accounting for the 10 ms
+preprocessor delay. Both measurements use seconds 10–40, after adaptation.
+These results cannot establish which route the hardware will open or how
+the real speakers and microphone sound.
