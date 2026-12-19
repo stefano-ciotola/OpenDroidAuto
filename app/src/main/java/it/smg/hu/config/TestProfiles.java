@@ -320,6 +320,29 @@ public final class TestProfiles {
         return session;
     }
 
+    /** Migrate just the Honda capture path, including installations where
+     * the previous Base profile explicitly stored AEC off. Later choices win.
+     * The Tegra audio policy groups sources 0, 1, 6 and 7 on the same input.
+     * MIC requests no recognition or VoIP processing for our reference AEC. */
+    public static void configureHondaMicOnce(Store store) {
+        final String key = "honda_capture_configured";
+        if (store.getBoolean(key, false)) return;
+        store.putInt(Settings.Audio.MIC_SOURCE, android.media.MediaRecorder.AudioSource.MIC);
+        store.putInt(Settings.Audio.MIC_SAMPLERATE, 16000);
+        store.putInt(Settings.Audio.MIC_SAMPLESIZE, 16);
+        store.putInt(Settings.Audio.MIC_CHANNELCOUNT, 1);
+        store.putInt(Settings.Audio.MIC_CHANNEL, 0);
+        store.putBoolean(Settings.Audio.MIC_FAST_CAPTURE, false);
+        store.putBoolean(Settings.Audio.MIC_ANSWER_FIRST, false);
+        store.putBoolean(Settings.Advanced.ADVANCED_USE_BT_MIC_VR, false);
+        store.putBoolean(VOICE_MODE, true);
+        store.putBoolean(Settings.Audio.MIC_ECHO_CANCEL, true);
+        store.putInt(Settings.Audio.MIC_ECHO_DELAY_MS, -1);
+        // Keep a higher gain already calibrated in the car.
+        store.putInt(MIC_GAIN, Math.max(12, store.getInt(MIC_GAIN, 0)));
+        store.putBoolean(key, true);
+    }
+
     /**
      * The build's own profile, once: applied when the stored number is lower
      * than version, which is then stored. True when it was applied.

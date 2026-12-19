@@ -131,18 +131,9 @@ public final class MicCheck {
         return running_.get();
     }
 
-    /**
-     * True when no recording can have the Honda's microphone until the head
-     * unit restarts: an opening hung in its sound server, or was refused
-     * because one that hung is still there (MicStats). For a screen to say
-     * it before the driver finds out by not being heard.
-     */
+    /** Android has not returned from an earlier opening yet. */
     public static boolean microphoneBlocked() {
-        try {
-            return MicStats.blocked();
-        } catch (RuntimeException e) {
-            return false;
-        }
+        return AudioInput.openingPending();
     }
 
     /** The last test's result, null before any. */
@@ -228,7 +219,7 @@ public final class MicCheck {
         // application loads when it starts (Runtime's static initialiser);
         // made sure of here, by the class itself and not by a name in a string.
         Class.forName(it.smg.libs.aasdk.Runtime.class.getName());
-        final AudioInput input = new AudioInput();
+        final AudioInput input = new AudioInput(true);
         final ByteArrayOutputStream sound = new ByteArrayOutputStream(64 * 1024);
         final int rate;
         final int channels;
@@ -244,7 +235,7 @@ public final class MicCheck {
             recording_ = input;
             started = input.start();
             if (!started) {
-                return new Result(false, MicStats.summary(), 0, 0, "", 0, 0);
+                return new Result(false, input.failure(), 0, 0, "", 0, 0);
             }
             voiceMode = MicStats.voiceMode();
             gainDb = input.gainDb();
@@ -270,6 +261,7 @@ public final class MicCheck {
                 input.delete();
             }
         }
+        if (!input.failure().isEmpty()) return new Result(false, input.failure(), 0, 0, voiceMode, gainDb, 0);
         final byte[] pcm = sound.toByteArray();
         final double[] level = level(pcm, pcm.length);
         final int recordedMs = (int) (pcm.length * 1000L / Math.max(1, rate * channels * 2));

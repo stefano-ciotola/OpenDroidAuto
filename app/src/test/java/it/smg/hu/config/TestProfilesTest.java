@@ -60,6 +60,29 @@ public class TestProfilesTest {
     }
 
     @Test
+    public void migratesOnlyHondaCaptureAndHonoursLaterChoices() {
+        TestProfiles.apply(store_, profile(TestProfiles.BASE));
+        store_.putInt(Settings.Audio.MIC_SOURCE, 6);
+        store_.putInt(Settings.Audio.MIC_CHANNELCOUNT, 2);
+        store_.putBoolean(Settings.Advanced.ADVANCED_USE_BT_MIC_VR, true);
+        final int mediaRate = store_.getInt(Settings.Audio.MEDIA_SAMPLERATE, 48000);
+        TestProfiles.configureHondaMicOnce(store_);
+        assertEquals(1, store_.getInt(Settings.Audio.MIC_SOURCE, -1));
+        assertEquals(1, store_.getInt(Settings.Audio.MIC_CHANNELCOUNT, -1));
+        assertEquals(16000, store_.getInt(Settings.Audio.MIC_SAMPLERATE, -1));
+        assertEquals(12, store_.getInt(TestProfiles.MIC_GAIN, -1));
+        assertFalse(store_.getBoolean(Settings.Advanced.ADVANCED_USE_BT_MIC_VR, true));
+        assertTrue(store_.getBoolean(TestProfiles.VOICE_MODE, false));
+        assertTrue(store_.getBoolean(Settings.Audio.MIC_ECHO_CANCEL, false));
+        assertEquals(mediaRate, store_.getInt(Settings.Audio.MEDIA_SAMPLERATE, 48000));
+        store_.putBoolean(Settings.Audio.MIC_ECHO_CANCEL, false);
+        store_.putInt(TestProfiles.MIC_GAIN, 0);
+        final int writes = store_.writes;
+        TestProfiles.configureHondaMicOnce(store_);
+        assertEquals(writes, store_.writes);
+    }
+
+    @Test
     public void theProfilesAreTheThreeOfTheScreenInItsOrder() {
         final String[] ids = {TestProfiles.BASE, TestProfiles.ECHO, TestProfiles.NORMAL};
         assertEquals(ids.length, TestProfiles.all().size());

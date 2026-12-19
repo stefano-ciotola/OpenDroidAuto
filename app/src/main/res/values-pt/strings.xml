@@ -142,7 +142,9 @@
     <string name="stats_tab_mic">Áudio</string>
     <string name="stats_tab_test">Testes</string>
     <string name="honda_audio_off_toast">Áudio do Honda desligado: aperte o botão de ligar do rádio</string>
-    <string name="mic_blocked_toast">Microfone do Honda bloqueado: reinicie o rádio segurando a tecla de ligar por mais de 10 segundos</string>
+    <string name="mic_open_failed">Microfone indisponível. Termine qualquer chamada ou comando de voz e tente novamente.</string>
+	<string name="mic_capture_failed">O microfone não forneceu áudio. Tente gravar novamente.</string>
+	<string name="mic_blocked_toast">O microfone ainda está a abrir. Aguarde antes de tentar novamente.</string>
     <string name="stats_tab_save">Salvar</string>
     <string name="stats_saved">Estatísticas salvas: %1$s</string>
     <string name="stats_save_failed">Não foi possível salvar as estatísticas</string>
@@ -307,8 +309,8 @@
     <string name="test_mic_result_high">Pico %1$d dB, média %2$d dB: alto demais. Coloque o ganho em %3$d dB e tente de novo.</string>
     <string name="test_mic_result_silent">O microfone abriu, mas gravou só silêncio.</string>
     <string name="test_mic_result_failed">O microfone não abriu (%1$s).</string>
-    <string name="test_mic_result_no_voice_mode">O modo de voz não iniciou: só funciona com o Android Auto iniciado.</string>
-    <string name="test_mic_blocked">Microfone do Honda bloqueado: reinicie o rádio segurando a tecla de ligar por mais de 10 segundos.</string>
+    <string name="test_mic_result_no_voice_mode">O modo de voz do Honda não iniciou.</string>
+    <string name="test_mic_blocked">O microfone ainda está a abrir. Aguarde antes de tentar novamente.</string>
     <string name="test_mic_in_use">O microfone está em uso (Siri ou uma chamada): tente de novo quando estiver livre.</string>
     <string name="test_mic_last">Última abertura do microfone: %1$d s, pico %2$d dB.</string>
     <string name="test_mic_last_silent">Última abertura do microfone: %1$d s só de silêncio.</string>
@@ -316,7 +318,7 @@
     <string name="test_answer_self_bad">Me ouço mal</string>
     <string name="test_answer_self_none">Não me ouço</string>
     <string name="test_answer_heard_late">Com atraso</string>
-    <string name="home_mic_blocked">Microfone do Honda bloqueado: reinicie o rádio segurando a tecla de ligar por mais de 10 segundos.</string>
+    <string name="home_mic_blocked">O microfone ainda está a abrir. Aguarde antes de tentar novamente.</string>
     <string name="autostart_waiting">O rádio acabou de ligar: o Android Auto inicia sozinho em cerca de %1$d s</string>
     <string name="audio_stuck_toast">O som do rádio não responde: nada se ouve até o reiniciar (tecla de ligar premida por mais de 10 segundos)</string>
     <string name="home_audio_stuck">O som do rádio não responde: nada se ouve, nem do JazzPlay nem do resto do rádio, até o reiniciar (tecla de ligar premida por mais de 10 segundos).</string>

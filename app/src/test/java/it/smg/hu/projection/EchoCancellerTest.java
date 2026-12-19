@@ -394,7 +394,7 @@ public class EchoCancellerTest {
     }
 
     @Test
-    public void aLostDelayIsSaidSoAndStillKept() {
+    public void aLostDelayIsReportedButDoesNotSeedTheNextCall() {
         final EchoCanceller.Session session = open();
         assertEquals(-1, engine.hint);
         assertEquals("aec searching | echo -0 dB | match 0% | ref ? | cpu 0%", session.describe());
@@ -406,7 +406,8 @@ public class EchoCancellerTest {
         pieces(session, EchoCanceller.WINDOW);
         assertEquals("aec delay 200 ms (lost) | echo -0 dB | match 0% | ref silent | cpu 0% | moved x2", session.describe());
         session.close();
-        assertEquals(200, store.delay);
+        assertEquals(-1, store.delay);
+        assertEquals(0, store.saves);
     }
 
     @Test

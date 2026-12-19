@@ -22,7 +22,7 @@ public class MicOpenerTest {
     private static final long PATIENT_MS = 20000;
 
     /** A microphone that does what each test scripts: one step per opening. */
-    private static final class FakeDevice implements MicOpener.Device {
+    private static class FakeDevice implements MicOpener.Device {
         /** What each opening does: "ok", "dead" (does not return until the test lets it), "throw", or a failure. */
         private final String[] script_;
         private int opened_;
@@ -145,7 +145,7 @@ public class MicOpenerTest {
         assertTrue(result.stuck);
         assertEquals("stuck", result.failure);
         assertEquals(1, result.attempts);
-        assertEquals("STUCK in the Honda's sound server", result.describe());
+        assertEquals("open timeout", result.describe());
         assertTrue("waited for it: " + tookMs, tookMs >= OPEN_MS - 20);
         // Nothing is opened on top of it, and nothing is asked of the sound server.
         assertEquals("[open]", device.log());
@@ -181,18 +181,60 @@ public class MicOpenerTest {
     }
 
     @Test
-    public void theRecorderBufferIsEightSecondsWithinALimit() {
-        // The Honda's microphone: 16 kHz mono, 16 bit, minimum buffer 8192 bytes.
-        assertEquals(256000, MicOpener.recordBufferBytes(8192, 16000, 1, 2));
-        // Both channels, or recorded at 48 kHz: the limit, in whole frames.
-        assertEquals(262144, MicOpener.recordBufferBytes(8192, 16000, 2, 2));
-        assertEquals(262144, MicOpener.recordBufferBytes(16384, 48000, 2, 2));
-        assertEquals(262143, MicOpener.recordBufferBytes(8192, 48000, 3, 1));
-        assertEquals(0, MicOpener.recordBufferBytes(16384, 48000, 2, 2) % 4);
-        // Never under what it had before, four minimum buffers.
-        assertEquals(400000, MicOpener.recordBufferBytes(100000, 48000, 2, 2));
-        // A slow, narrow recording gets its eight seconds and no more.
-        assertEquals(64000, MicOpener.recordBufferBytes(1024, 8000, 1, 1));
+    public void usesTheLegacyCaptureBuffer() {
+        assertEquals(32768, MicOpener.recordBufferBytes(8192));
+    }
+
+    private static class Honda extends FakeDevice {
+        String mode = "ecnc ok";
+        boolean cancelled;
+        Honda(String... script) { super(script); }
+        @Override public String prepare() { calls.add("voice"); return mode; }
+        @Override public void finish() { calls.add("end"); }
+        @Override public boolean cancelled() { return cancelled; }
+    }
+
+    @Test
+    public void voiceSettlesBeforeCaptureAndStaysThroughRetries() {
+        final Honda device = new Honda("state 1", "ok");
+        final MicOpener opener = new MicOpener(device);
+        assertNotNull(opener.open().recorder);
+        assertEquals("[voice, pause 300, open, pause 450, open]", device.log());
+        opener.finish();
+        opener.finish();
+        assertEquals("[voice, pause 300, open, pause 450, open, end]", device.log());
+    }
+
+    @Test
+    public void noCaptureDuringVoiceTimeoutOrAfterStop() {
+        final Honda device = new Honda("ok");
+        device.mode = "ecnc timeout";
+        assertEquals("ecnc timeout", open(device).failure);
+        assertEquals("[voice, end]", device.log());
+        device.mode = "ecnc ok";
+        device.cancelled = true;
+        assertNull(open(device).recorder);
+        assertEquals("[voice, end, voice, pause 300, end]", device.log());
+    }
+
+    @Test
+    public void timedOutTestKeepsTheInputUntilItsLateRecorderIsClosed() throws Exception {
+        final MicOpener.Slot slot = new MicOpener.Slot();
+        final FakeDevice test = new FakeDevice("dead");
+        final Honda phone = new Honda("ok");
+        final MicOpener next = new MicOpener(phone, slot, PATIENT_MS);
+        assertTrue(new MicOpener(test, slot, OPEN_MS).open().stuck);
+        assertTrue(slot.pending());
+        assertNull(next.open().recorder);
+        assertEquals("[]", phone.log());
+        test.dead.countDown();
+        assertTrue(test.orphanClosed.await(5, TimeUnit.SECONDS));
+        for (int i = 0; i < 500 && slot.pending(); i++) Thread.sleep(5);
+        assertFalse(slot.pending());
+        assertNotNull(next.open().recorder);
+        assertNull(new MicOpener(test, slot, OPEN_MS).open().recorder);
+        next.finish();
+        assertEquals("[open]", test.log());
     }
 
     @Test

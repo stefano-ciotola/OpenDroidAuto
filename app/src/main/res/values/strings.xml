@@ -120,7 +120,9 @@
 	<string name="stats_tab_mic">Audio</string>
 	<string name="stats_tab_test">Tests</string>
 	<string name="honda_audio_off_toast">Honda audio is off: press the radio\'s power button</string>
-	<string name="mic_blocked_toast">The Honda\'s microphone is blocked: restart the head unit by holding its power key for more than 10 seconds</string>
+	<string name="mic_open_failed">Microphone unavailable. End any call or voice command and try again.</string>
+	<string name="mic_capture_failed">No audio from the microphone. Try recording again.</string>
+	<string name="mic_blocked_toast">The microphone is still opening. Wait before trying again.</string>
 	<string name="stats_tab_save">Save</string>
 	<string name="stats_saved">Statistics saved: %1$s</string>
 	<string name="stats_save_failed">Could not save the statistics</string>
@@ -337,8 +339,8 @@
 	<string name="test_mic_result_high">Peak %1$d dB, average %2$d dB: too loud. Set the gain to %3$d dB and try again.</string>
 	<string name="test_mic_result_silent">The microphone opened but recorded nothing but silence.</string>
 	<string name="test_mic_result_failed">The microphone did not open (%1$s).</string>
-	<string name="test_mic_result_no_voice_mode">The voice mode did not start: it only works with Android Auto running.</string>
-	<string name="test_mic_blocked">The Honda\'s microphone is blocked: restart the head unit by holding its power key for more than 10 seconds.</string>
+	<string name="test_mic_result_no_voice_mode">Honda voice mode did not start.</string>
+	<string name="test_mic_blocked">The microphone is still opening. Wait before trying again.</string>
 	<string name="test_mic_in_use">The microphone is in use (Siri or a call): try again when it is free.</string>
 	<string name="test_mic_last">Last opening of the microphone: %1$d s, peak %2$d dB.</string>
 	<string name="test_mic_last_silent">Last opening of the microphone: %1$d s of nothing but silence.</string>
@@ -346,7 +348,7 @@
 	<string name="test_answer_self_bad">I hear myself badly</string>
 	<string name="test_answer_self_none">I do not hear myself</string>
 	<string name="test_answer_heard_late">With a delay</string>
-	<string name="home_mic_blocked">The Honda\'s microphone is blocked: restart the head unit by holding its power key for more than 10 seconds.</string>
+	<string name="home_mic_blocked">The microphone is still opening. Wait before trying again.</string>
 	<string name="autostart_waiting">The head unit has just started: Android Auto starts by itself in about %1$d s</string>
 	<string name="audio_stuck_toast">The head unit\'s sound does not answer: nothing can be heard until it is restarted (hold its power key for more than 10 seconds)</string>
 	<string name="home_audio_stuck">The head unit\'s sound does not answer: nothing can be heard, from JazzPlay or anything else on it, until it is restarted (hold its power key for more than 10 seconds).</string>

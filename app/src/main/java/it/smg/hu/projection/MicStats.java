@@ -57,7 +57,7 @@ public final class MicStats {
     private static int sessions_;
     private static int failures_;
     private static boolean lastOpenFailed_;
-    /** The last opening hung inside the Honda's sound server and could not be freed (MicOpener). */
+    /** The last attempt timed out. A late return can still free the input. */
     private static boolean stuck_;
     private static long bytes_;
     private static int readErrors_;
@@ -176,11 +176,6 @@ public final class MicStats {
         onOpenFailed(why, false);
     }
 
-    /**
-     * The same; {@code stuck}: the opening hung inside the Honda's sound
-     * server and could not be freed, so the microphone stays "in use" for
-     * everyone until the head unit restarts.
-     */
     public static void onOpenFailed(String why, boolean stuck) {
         synchronized (lock_) {
             failures_++;
@@ -394,17 +389,6 @@ public final class MicStats {
     }
 
     /**
-     * The microphone's device was lost after it had opened (closed while
-     * suspended): taken until the head unit restarts, like a stuck opening.
-     */
-    public static void onDeviceLost(String why) {
-        synchronized (lock_) {
-            stuck_ = true;
-            addEvent("lost (" + why + ") " + time(clock_.nowMs()));
-        }
-    }
-
-    /**
      * The loudest sample of the opening that ended last (0 to 32767), -1 if
      * none has ended yet: what a test of the microphone goes by, whatever
      * the phone made of it.
@@ -419,13 +403,6 @@ public final class MicStats {
     public static long lastSessionMs() {
         synchronized (lock_) {
             return lastSessionMs_;
-        }
-    }
-
-    /** True while no recording can have the microphone until the head unit restarts. */
-    public static boolean blocked() {
-        synchronized (lock_) {
-            return stuck_ && !open_;
         }
     }
 
@@ -479,7 +456,7 @@ public final class MicStats {
                 }
                 text.append(" | err ").append(readErrors_);
             } else if (stuck_) {
-                text.append("BLOCKED: restart the head unit");
+                text.append("last open timed out");
             } else {
                 text.append(sessions_ == 0 ? "never opened" : "closed");
             }

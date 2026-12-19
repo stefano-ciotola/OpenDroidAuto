@@ -973,139 +973,119 @@ public class HondaConnectManager {
         }
     }
 
-    public void startMicSession() {
-        runOnModeMgrExecutor(this::startMicSessionInternal);
-    }
-
-    /**
-     * startMicSession, waited for up to timeoutMs, so the Mic statistics can
-     * say what happened: "off", "ecnc ok", "bt failed ret 3", "timeout", ...
-     * The Honda's microphone goes through the head unit's echo canceller (an
-     * AK7736 DSP, EcNcService), which its own voice commands switch on
-     * (startVR). AudioInput calls this with the recording already running:
-     * while the chip changes mode the capture brings nothing, and a recording
-     * that starts in that moment can hang in the Honda's sound server.
-     */
-    public String startMicSessionAndWait(long timeoutMs) {
-        if (!settings_.advanced.hondaMicVrEnabled()) {
-            return "off";
-        }
+    /** Run after the previous stop on the same executor. Never wait for micLock_
+     * on the caller: a vendor call holding it could outlast the deadline. */
+    public String startMicSessionAndWait(long timeoutMs, boolean localTest) {
+        if (!settings_.advanced.hondaMicVrEnabled()) return "off";
+        final String mode = micVrMode();
         final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
-        synchronized (micLock_) {
-            micVrRet_ = Integer.MIN_VALUE + 1;
-        }
+        final String[] result = {mode + " failed"};
         runOnModeMgrExecutor(() -> {
             try {
-                startMicSessionInternal();
+                synchronized (micLock_) {
+                    micVrRet_ = Integer.MIN_VALUE;
+                    startMicSessionInternal(localTest);
+                    result[0] = micVrStarted_ ? mode + " ok" : mode + " failed"
+                            + (micVrRet_ == Integer.MIN_VALUE ? "" : " ret " + micVrRet_);
+                }
             } finally {
                 done.countDown();
             }
         });
         try {
-            if (!done.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
-                return micVrMode() + " timeout";
-            }
+            return done.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    ? result[0] : mode + " timeout";
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return micVrMode() + " interrupted";
-        }
-        synchronized (micLock_) {
-            if (micVrStarted_) {
-                return micVrMode() + " ok";
-            }
-            return micVrMode() + " failed" + (micVrRet_ == Integer.MIN_VALUE ? " (exception)"
-                    : micVrRet_ == Integer.MIN_VALUE + 1 ? "" : " ret " + micVrRet_);
+            return mode + " interrupted";
         }
     }
 
-    private void startMicSessionInternal() {
-        synchronized (micLock_) {
-            if (Log.isDebug()) Log.d(TAG, "starting MicSession -> hasAudioFocus= " + hasAudioFocus_);
-            if (!settings_.advanced.hondaMicVrEnabled() || !isRunning_){
-                if (Log.isDebug()) Log.d(TAG, "mic disabled or session stopped");
-                return;
-            }
+    // Under micLock_. The local test can use EcNc without claiming the
+    // projection's audio focus or initiating a Bluetooth voice session.
+    private void startMicSessionInternal(boolean localTest) {
+        final boolean standalone = localTest && !settings_.advanced.useBtMicVr() && !isRunning_;
+        if (!settings_.advanced.hondaMicVrEnabled() || (!standalone && !isRunning_)) return;
 
-            if (micVrStarted_) {
-                if (Log.isWarn()) Log.w(TAG, "mic session already started");
-                return;
-            }
+        if (micVrStarted_) {
+            if (Log.isWarn()) Log.w(TAG, "mic session already started");
+            return;
+        }
 
-            int ret = -1;
-            if (settings_.advanced.useBtMicVr()) {
-                if (bluetoothVR_ != null) {
-                    if (isPreinstall() && !hasAudioFocus_) {
-                        if (Log.isDebug()) Log.d(TAG, "startMicSession hasAudioFocus_ false -> request audio focus");
-                        requestFocus(settings_.advanced.modeMgrAudioVideoIdx(), ModeMgrMode.REQUEST_BOTH);
-                        hasAudioFocusForMic_ = true;
-                    }
-                    if (!isRunning_) {
-                        return;
-                    }
+        int ret = -1;
+        if (settings_.advanced.useBtMicVr()) {
+            if (bluetoothVR_ != null) {
+                if (!standalone && isPreinstall() && !hasAudioFocus_) {
+                    if (Log.isDebug()) Log.d(TAG, "startMicSession hasAudioFocus_ false -> request audio focus");
+                    requestFocus(settings_.advanced.modeMgrAudioVideoIdx(), ModeMgrMode.REQUEST_BOTH);
+                    hasAudioFocusForMic_ = true;
+                }
+                if (!standalone && !isRunning_) {
+                    return;
+                }
 
-                    if (Log.isDebug()) Log.d(TAG, "bluetoothVR -> getVoiceControlRights");
-                    ret = bluetoothVR_.getVoiceControlRights(bluetoothVrListener_);
-                    micVrRet_ = ret;
-                    if (Log.isDebug()) Log.d(TAG, "bluetoothVR -> getVoiceControlRights ret = " + ret);
-                    if (ret == 0){
-                        btVoiceControlRights_ = true;
-                    } else {
-                        if (Log.isWarn()) Log.w(TAG, "btVoiceControlRights= false");
-                        btVoiceControlRights_ = false;
-                        if (Log.isDebug()) {
-                            Log.d(TAG, "Error in get Voice Control Rights");
-                            printToast("Error in get Voice Control Rights");
-                        }
-                        return;
-                    }
-
-                    if (Log.isDebug()) Log.d(TAG, "requestVoiceRecognitionActivation START");
-                    ret = bluetoothVR_.requestVoiceRecognitionActivation(BluetoothVrListener.REQUEST_VBRA_START); // invia AT+BVRA=1
-                    micVrRet_ = ret;
-                    if (Log.isDebug()) Log.d(TAG, "requestVoiceRecognitionActivation START ret=" + ret);
-                    if (ret == 0){
-                        micVrStarted_ = true;
-                    } else {
-                        if (Log.isWarn()) Log.w(TAG, "micVrStarted= false");
-                        micVrStarted_ = false;
-                        if (Log.isDebug()) {
-                            Log.d(TAG, "Error in activating VR");
-                            printToast("Error in activating VR");
-                        }
-                        return;
-                    }
+                if (Log.isDebug()) Log.d(TAG, "bluetoothVR -> getVoiceControlRights");
+                ret = bluetoothVR_.getVoiceControlRights(bluetoothVrListener_);
+                micVrRet_ = ret;
+                if (Log.isDebug()) Log.d(TAG, "bluetoothVR -> getVoiceControlRights ret = " + ret);
+                if (ret == 0){
+                    btVoiceControlRights_ = true;
                 } else {
-                    if (Log.isWarn()) Log.w(TAG, "bluetoothVR_ null");
+                    if (Log.isWarn()) Log.w(TAG, "btVoiceControlRights= false");
+                    btVoiceControlRights_ = false;
+                    if (Log.isDebug()) {
+                        Log.d(TAG, "Error in get Voice Control Rights");
+                        printToast("Error in get Voice Control Rights");
+                    }
+                    return;
+                }
+
+                if (Log.isDebug()) Log.d(TAG, "requestVoiceRecognitionActivation START");
+                ret = bluetoothVR_.requestVoiceRecognitionActivation(BluetoothVrListener.REQUEST_VBRA_START); // invia AT+BVRA=1
+                micVrRet_ = ret;
+                if (Log.isDebug()) Log.d(TAG, "requestVoiceRecognitionActivation START ret=" + ret);
+                if (ret == 0){
+                    micVrStarted_ = true;
+                } else {
+                    if (Log.isWarn()) Log.w(TAG, "micVrStarted= false");
                     micVrStarted_ = false;
+                    if (Log.isDebug()) {
+                        Log.d(TAG, "Error in activating VR");
+                        printToast("Error in activating VR");
+                    }
+                    return;
                 }
             } else {
-                try {
-                    if (isPreinstall() && !hasAudioFocus_) {
-                        if (Log.isDebug()) Log.d(TAG, "startMicSession hasAudioFocus_ false -> request audio focus");
-                        requestFocus(settings_.advanced.modeMgrVideoIdx(), ModeMgrMode.REQUEST_BOTH);
-                        hasAudioFocusForMic_ = true;
-                    }
-                    if (!isRunning_) {
-                        return;
-                    }
-
-                    ret = EcNcServiceNative.startVR(true, true);
-                    micVrRet_ = ret;
-                    if (Log.isDebug()) {
-                        Log.d(TAG, "ecNcServiceIface_ startVR ret= " + ret);
-                        printToast("ecNcServiceIface_ startVR ret= " + ret);
-                    }
-
-                    if (ret == 0) {
-                        micVrStarted_ = true;
-                    }
-                } catch (Throwable e) {
-                    // Throwable: an unbound native throws UnsatisfiedLinkError, an Error,
-                    // which would kill the ModeMgr executor's thread and the app with it.
-                    Log.e(TAG, "startVR exception", e);
-                    micVrRet_ = Integer.MIN_VALUE;
-                    micVrStarted_ = false;
+                if (Log.isWarn()) Log.w(TAG, "bluetoothVR_ null");
+                micVrStarted_ = false;
+            }
+        } else {
+            try {
+                if (!standalone && isPreinstall() && !hasAudioFocus_) {
+                    if (Log.isDebug()) Log.d(TAG, "startMicSession hasAudioFocus_ false -> request audio focus");
+                    requestFocus(settings_.advanced.modeMgrVideoIdx(), ModeMgrMode.REQUEST_BOTH);
+                    hasAudioFocusForMic_ = true;
                 }
+                if (!standalone && !isRunning_) {
+                    return;
+                }
+
+                ret = EcNcServiceNative.startVR(true, true);
+                micVrRet_ = ret;
+                if (Log.isDebug()) {
+                    Log.d(TAG, "ecNcServiceIface_ startVR ret= " + ret);
+                    printToast("ecNcServiceIface_ startVR ret= " + ret);
+                }
+
+                if (ret == 0) {
+                    micVrStarted_ = true;
+                }
+            } catch (Throwable e) {
+                // Throwable: an unbound native throws UnsatisfiedLinkError, an Error,
+                // which would kill the ModeMgr executor's thread and the app with it.
+                Log.e(TAG, "startVR exception", e);
+                micVrRet_ = Integer.MIN_VALUE;
+                micVrStarted_ = false;
             }
         }
     }

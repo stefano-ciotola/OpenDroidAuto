@@ -293,7 +293,7 @@ public class HomeFragment extends Fragment {
     /**
      * What the driver has to know before finding it out the hard way: the
      * head unit's sound server does not answer (AudioGate), or the Honda's
-     * microphone cannot be had until the head unit restarts (MicStats). On
+     * microphone opening is still pending (MicCheck). On
      * 17 December 2026 a whole evening went by with nobody hearing the
      * driver and nothing on screen to say why. Looked at whenever the screen
      * is drawn; both are answered from what the app already knows.

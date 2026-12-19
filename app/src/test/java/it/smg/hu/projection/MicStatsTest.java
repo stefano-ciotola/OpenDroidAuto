@@ -179,7 +179,7 @@ public class MicStatsTest {
         MicStats.onOpenFailed("STUCK in the Honda's sound server", true);
         assertEquals("mic BLOCKED", MicStats.summary());
         assertTrue(MicStats.report(), MicStats.report().startsWith(
-                "mic BLOCKED: restart the head unit | opened x0 failed x1"));
+                "mic last open timed out | opened x0 failed x1"));
         assertTrue(MicStats.report(), MicStats.report().contains(
                 "mic-evt open failed (STUCK in the Honda's sound server) " + MicStats.time(now_)));
 

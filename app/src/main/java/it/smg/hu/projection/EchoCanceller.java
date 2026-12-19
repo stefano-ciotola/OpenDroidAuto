@@ -4,7 +4,7 @@ import it.smg.libs.common.Log;
 import it.smg.libs.common.SpeexEcho;
 
 /**
- * The echo canceller for calls (Avanzate > Honda, off by default): whoever is
+ * The echo canceller for calls (enabled by default on Honda): whoever is
  * on the line hears their own voice back, because JazzPlay plays it through
  * the car's speakers and the car's microphone picks it up. The Honda's own
  * canceller only works for its Bluetooth calls, and the phone's cannot cope
@@ -203,7 +203,7 @@ public final class EchoCanceller {
      * (16 kHz mono 16-bit) and the engine is there; null otherwise, with
      * {@link #refusal()} saying why.
      */
-    Session open(Engine engine, DelayStore store, int sampleRate, int channels, int sampleBits) {
+    synchronized Session open(Engine engine, DelayStore store, int sampleRate, int channels, int sampleBits) {
         final Session previous;
         synchronized (lock_) {
             previous = session_;
@@ -217,7 +217,7 @@ public final class EchoCanceller {
         if (engine == null) {
             return refuse("no library " + SpeexEcho.loadError());
         }
-        final long handle;
+        long handle = 0;
         int hint = -1;
         try {
             handle = engine.create(NOISE_SUPPRESS_DB);
@@ -228,6 +228,12 @@ public final class EchoCanceller {
                 }
             }
         } catch (Throwable e) {
+            if (handle != 0) {
+                try {
+                    engine.destroy(handle);
+                } catch (Throwable ignored) {
+                }
+            }
             log("the echo canceller did not start", e);
             return refuse("start " + e.getClass().getSimpleName());
         }
@@ -435,7 +441,9 @@ public final class EchoCanceller {
          * A piece of the microphone, {@code length} bytes of 16 kHz mono
          * 16-bit little endian, as just read: the echo is taken out in place.
          */
-        public void process(byte[] piece, int length) {
+        // A rapid reopen closes the previous session from another thread.
+        // Never free its native state during process() or stats().
+        public synchronized void process(byte[] piece, int length) {
             if (off_ || handle_ == 0) {
                 return;
             }
@@ -578,7 +586,7 @@ public final class EchoCanceller {
          * The microphone closed. The delay found goes to the store for the
          * next call; the engine is freed. Safe to call twice.
          */
-        public void close() {
+        public synchronized void close() {
             stopListening();
             final long handle = handle_;
             handle_ = 0;
@@ -590,7 +598,7 @@ public final class EchoCanceller {
                     engine_.stats(handle, stats_);
                     final int delay = stats_[SpeexEcho.STAT_DELAY_MS];
                     if (store_ != null && delay >= 0 && delay != hintMs_
-                            && (everLocked_ || stats_[SpeexEcho.STAT_LOCKED] != 0)) {
+                            && stats_[SpeexEcho.STAT_LOCKED] != 0) {
                         store_.delayMs(delay);
                     }
                 }

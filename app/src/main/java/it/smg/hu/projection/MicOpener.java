@@ -1,77 +1,55 @@
 package it.smg.hu.projection;
 
 /**
- * Opens the microphone without ever getting stuck with it.
- *
- * On this head unit an opening can go wrong in two ways that the plain
- * "create, start, check" does not survive (a fault of Android 4.0's sound
- * server with this audio driver):
- *
- * - the start never returns: the thread that asked is lost, and from then on
- *   the microphone is "in use" for every application until the head unit
- *   restarts. It happened in the car on 17 December 2026;
- * - the start is refused at once, because such a stuck recording, of this
- *   application or of one that is gone, is still there.
- *
- * So each opening runs on a thread of its own and is waited for with a limit.
- * One that does not come back in time is given up: the session goes on
- * without a microphone and says so. One that is refused is tried once more
- * after a moment (someone may just be closing). What happened ends up in the
- * statistics either way.
- *
- * Nothing here asks the sound server to let go of a recording any more. It
- * did (17 and 18 December 2026): released hours later, the Honda's driver
- * lost a microphone that had gone to sleep, and every recording after it
- * landed on a device without one; and on a sound server that had stopped
- * answering the request itself never came back. A microphone that hangs
- * stays out until the head unit restarts, and nothing else is touched.
- *
- * No Android class here: the recorder sits behind {@link Device}, so the
- * sequence is tested on a PC.
+ * One owner from Honda voice preparation through recorder release. The phone
+ * and the local test have separate AudioInput objects but share one input.
+ * A timeout only ends the caller's wait. Android can still own the hardware.
  */
 final class MicOpener {
-
-    /**
-     * How long one opening may take. In the car it took 80 to 170 ms (17
-     * December 2026, thirty openings), so one that is not back by now is
-     * stuck.
-     */
     static final long OPEN_TIMEOUT_MS = 1500;
-    /**
-     * Before the second try of an opening that was refused. Long enough for
-     * the voice that starts with the microphone to have opened its own
-     * output (a quarter of a second after it starts, when its first sound
-     * has filled the track): an output that opens while a recording starts
-     * is the likeliest thing an opening hangs on (the one of 17 December
-     * did; it is not proven to be the cause).
-     */
     static final long RETRY_PAUSE_MS = 450;
-    /** Openings tried at most. */
     static final int MAX_ATTEMPTS = 2;
 
-    /**
-     * AudioRecord's own buffer, in seconds of sound and at most in bytes. It
-     * is only a margin (the recording thread empties it as it fills), but on
-     * this head unit a big one is also what keeps a start from hanging: each
-     * read of the microphone that brings nothing while the recording starts
-     * uses up a piece of it, and when it is full the start never returns.
-     * With the one second it had, eight empty reads - 0.4 s of the Honda's
-     * sound chip changing mode - were enough. The sound server gives each
-     * application 1 MB for all its buffers, hence the limit.
-     */
-    static final int RECORD_BUFFER_SECONDS = 8;
-    static final int RECORD_BUFFER_MAX_BYTES = 256 * 1024;
+    // startVR returning does not mean the DSP has finished changing modes.
+    // Leave a margin before the first read (the 17 Dec stall followed at 50 ms).
+    static final long DSP_SETTLE_MS = 300;
 
-    /** The bytes AudioRecord's own buffer gets: whole frames, never under four minimum buffers. */
-    static int recordBufferBytes(int minBuffer, int rate, int channels, int sampleBytes) {
-        final int frame = Math.max(1, channels) * Math.max(1, sampleBytes);
-        final long wanted = (long) RECORD_BUFFER_SECONDS * rate * frame;
-        final long bytes = Math.max(Math.min(wanted, RECORD_BUFFER_MAX_BYTES), 4L * minBuffer);
-        return (int) (bytes - bytes % frame);
+    static final class Slot {
+        private MicOpener owner;
+        private boolean pending;
+
+        synchronized boolean acquire(MicOpener opener) {
+            if (owner != null || pending) return false;
+            owner = opener;
+            return true;
+        }
+
+        synchronized void release(MicOpener opener) {
+            if (owner == opener) owner = null;
+        }
+
+        synchronized void pending(boolean value) {
+            pending = value;
+        }
+
+        synchronized boolean pending() {
+            return pending;
+        }
+    }
+
+    // Same size as the working capture path before 16 December. This is
+    // independent of the 20 ms frames passed to the echo canceller.
+    static int recordBufferBytes(int minBuffer) {
+        return 4 * minBuffer;
     }
 
     /** The recorder, as this needs it. */
     interface Device {
+        /** Voice mode result, before AudioRecord. */
+        default String prepare() { return "off"; }
+        default void finish() {}
+        default boolean cancelled() { return false; }
+
         /**
          * Creates a recorder and starts it. Never null: either
          * {@link Outcome#recorder} is recording, or {@link Outcome#failure}
@@ -112,7 +90,7 @@ final class MicOpener {
         final String failure;
         /** Tries made, 1 when the first one worked. */
         final int attempts;
-        /** A try never came back: only a restart of the head unit frees the microphone. */
+        /** The worker was still in Android when our wait ended. */
         final boolean stuck;
 
         Result(Object recorder, String failure, int attempts, boolean stuck) {
@@ -124,15 +102,14 @@ final class MicOpener {
 
         /**
          * For the statistics: "" for a plain opening, "2nd try" for one that
-         * was refused once, or why it failed ("state 1 x2", "STUCK in the
-         * Honda's sound server").
+         * was refused once, or why it failed ("state 1 x2", "open timeout").
          */
         String describe() {
             if (recorder != null) {
                 return attempts <= 1 ? "" : "2nd try";
             }
             if (stuck) {
-                return "STUCK in the Honda's sound server";
+                return "open timeout";
             }
             return attempts > 1 ? failure + " x" + attempts : failure;
         }
@@ -141,25 +118,29 @@ final class MicOpener {
     private final Device device_;
     private final long openTimeoutMs_;
 
+    private final Slot slot_;
+    private boolean reserved_;
+
+    MicOpener(Device device, Slot slot, long timeoutMs) {
+        device_ = device;
+        slot_ = slot;
+        openTimeoutMs_ = timeoutMs;
+    }
+
     MicOpener(Device device) {
         this(device, OPEN_TIMEOUT_MS);
     }
 
     /** With another wait, for the tests. */
     MicOpener(Device device, long openTimeoutMs) {
-        device_ = device;
-        openTimeoutMs_ = openTimeoutMs;
+        this(device, new Slot(), openTimeoutMs);
     }
 
     /** One try, on its own thread. */
-    private static final class Attempt implements Runnable {
-        private final Device device_;
+    private final class Attempt implements Runnable {
         private Outcome outcome_;
         private boolean abandoned_;
 
-        Attempt(Device device) {
-            device_ = device;
-        }
 
         @Override
         public void run() {
@@ -178,11 +159,12 @@ final class MicOpener {
                 outcome_ = outcome;
                 notifyAll();
             }
-            if (orphan && outcome.recorder != null) {
+            if (orphan) {
                 // Nobody waits for it any more: do not leave it recording.
                 try {
-                    device_.close(outcome.recorder);
-                } catch (Throwable ignored) {
+                    if (outcome.recorder != null) device_.close(outcome.recorder);
+                } finally {
+                    slot_.pending(false);
                 }
             }
         }
@@ -210,6 +192,7 @@ final class MicOpener {
             if (outcome_ != null) {
                 return false;
             }
+            slot_.pending(true);
             abandoned_ = true;
             return true;
         }
@@ -228,9 +211,43 @@ final class MicOpener {
     }
 
     Result open() {
+        if (!slot_.acquire(this)) {
+            return new Result(null, "input busy", 0, slot_.pending());
+        }
+        reserved_ = true;
+        boolean handedOff = false;
+        try {
+            final String mode = device_.prepare();
+            if ("ecnc ok".equals(mode)) {
+                device_.pause(DSP_SETTLE_MS);
+            } else if (!"off".equals(mode) && !"bt ok".equals(mode)) {
+                // Starting while the DSP is still switching can strand startRecording.
+                return new Result(null, mode, 0, false);
+            }
+            final Result result = attempts();
+            handedOff = result.recorder != null;
+            return result;
+        } finally {
+            if (!handedOff) finish();
+        }
+    }
+
+    /** Called after release on success, or here on every failed opening. */
+    void finish() {
+        if (!reserved_) return;
+        reserved_ = false;
+        try {
+            device_.finish();
+        } finally {
+            slot_.release(this);
+        }
+    }
+
+    private Result attempts() {
         String failure = "?";
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-            final Attempt running = new Attempt(device_);
+            if (device_.cancelled()) return new Result(null, "cancelled", attempt - 1, false);
+            final Attempt running = new Attempt();
             final Thread thread = new Thread(running, "ODA-MicOpen");
             thread.setDaemon(true);
             thread.start();

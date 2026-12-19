@@ -112,6 +112,9 @@ public class ODAApplication extends MultiDexApplication {
 //        if (Log.isDebug()) Log.d(TAG, "Initialized jni: " + Runtime.handle());
 
         HondaPlatform.init(getApplicationContext());
+        if (Settings.instance().advanced.hondaIntegrationEnabled()) {
+            TestProfiles.configureHondaMicOnce(Settings.instance().testStore());
+        }
         ConnectionManager.init(getApplicationContext());
         USBManager.init(getApplicationContext());
         WIFIManager.init(getApplicationContext());

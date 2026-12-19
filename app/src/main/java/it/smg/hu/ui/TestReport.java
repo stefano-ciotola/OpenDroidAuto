@@ -82,7 +82,7 @@ public final class TestReport {
     private static String soundServer() {
         final it.smg.hu.projection.AudioGate gate = it.smg.hu.projection.AudioGate.app();
         return "sound server: " + (gate.stuck() ? "NOT ANSWERING (" + gate.describe() + ")" : "answering")
-                + " | microphone: " + (MicCheck.microphoneBlocked() ? "BLOCKED until the head unit restarts" : "free");
+                + " | microphone: " + (MicCheck.microphoneBlocked() ? "previous open pending" : "no pending open");
     }
 
     /** The whole file: the tests, then the statistics as they are now. */
