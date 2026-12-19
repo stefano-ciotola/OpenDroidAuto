@@ -179,9 +179,8 @@ public class MainActivity extends FragmentActivity {
         if (ODAService.MODE_WIFI.equals(mode) && usbManager_ != null && usbManager_.aoapDevice() != null) {
             return;
         }
-        if (ODAService.MODE_USB.equals(mode) && it.smg.hu.manager.AutoStart.waitForSettling(this)) {
-            // The head unit has only just started: said on screen, and
-            // Android Auto starts by itself when the wait is over.
+        if (ODAService.MODE_USB.equals(mode) && it.smg.hu.manager.AutoStart.waitForSettling()) {
+            // The pending request will launch after the Honda and audio probes.
             return;
         }
         playerLaunchPending_ = true;

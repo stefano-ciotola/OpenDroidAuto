@@ -42,7 +42,7 @@ public class UsbReceiver extends BroadcastReceiver {
         } else if (USBManager.ATTACH_AOAP_DEVICE.equals(action)) {
             // The box is ready: start Android Auto by itself (once per arrival
             // of the box), otherwise offer it as before.
-            if (AutoStart.startIfReady(context)) {
+            if (AutoStart.startIfReady()) {
                 return;
             }
             if (!MainActivity.isActive()){

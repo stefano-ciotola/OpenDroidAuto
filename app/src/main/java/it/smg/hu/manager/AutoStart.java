@@ -181,21 +181,21 @@ public final class AutoStart {
     private static final AtomicBoolean reading_ = new AtomicBoolean();
 
     /** Both the button and accessory broadcasts arrive on the main looper. */
-    public static boolean waitForSettling(Context context) {
+    public static boolean waitForSettling() {
         if (!HondaPlatform.isAvailable()) return false;
-        return schedule(context, true);
+        return schedule(true);
     }
 
-    public static boolean startIfReady(Context context) {
+    public static boolean startIfReady() {
         final Now now = Now.system();
         if (!Settings.instance().connectivity.autoStart() || !app().eligible(now)) {
             app().onReady(now, false);
             return false;
         }
-        return schedule(context, false);
+        return schedule(false);
     }
 
-    private static boolean schedule(Context context, boolean manual) {
+    private static boolean schedule(boolean manual) {
         USBManager usb = USBManager.instance();
         final LibUsbDevice target = usb == null ? null : usb.aoapDevice();
         if (target == null || PlayerActivity.isActive()
@@ -204,7 +204,7 @@ public final class AutoStart {
             pending_.manual |= manual;
             return true;
         }
-        pending_ = new Pending(context.getApplicationContext(), target, manual);
+        pending_ = new Pending(target, manual);
         pending_.run();
         return true;
     }
@@ -220,15 +220,13 @@ public final class AutoStart {
     }
 
     private static final class Pending implements Runnable {
-        final Context app;
         final LibUsbDevice target;
         final Handler handler = new Handler(Looper.getMainLooper());
         final long since = SystemClock.elapsedRealtime();
         boolean manual;
         boolean notified;
 
-        Pending(Context context, LibUsbDevice target, boolean manual) {
-            this.app = context;
+        Pending(LibUsbDevice target, boolean manual) {
             this.target = target;
             this.manual = manual;
         }
@@ -282,7 +280,7 @@ public final class AutoStart {
             handler.removeCallbacks(this);
             final long now = SystemClock.elapsedRealtime();
             final boolean canProbe = StartupGate.canProbe(state, now, Interruptions.mark().owed());
-            if (canProbe && AudioProbe.readyForStart(app)) {
+            if (canProbe && AudioProbe.readyForStart(USBManager.instance().applicationContext())) {
                 launch();
                 return;
             }
@@ -298,6 +296,7 @@ public final class AutoStart {
             pending_ = null;
             final Now now = Now.system();
             if (!manual && !AutoStart.app().onReady(now, true)) return;
+            final Context app = USBManager.instance().applicationContext();
             final Intent player = new Intent(app, PlayerActivity.class);
             player.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
             player.putExtra("mode", ODAService.MODE_USB);

@@ -61,6 +61,7 @@ public class USBManager {
     private final UsbReconnect reconnect_ = new UsbReconnect();
     private int scanGeneration_;
     private long retryAt_ = -1;
+    private long retryDeadline_ = -1;
     private int attachedDeviceId_ = -1;
     private int pendingPermissionDeviceId_ = -1;
     private int aoapSourceDeviceId_ = -1;
@@ -100,9 +101,14 @@ public class USBManager {
         }
     }
 
+    Context applicationContext() {
+        return ctx_;
+    }
+
     public LibUsbDevice claimSession() {
         synchronized (deviceLock_) {
             if (owner_ != null || usbDevice_ == null) return null;
+            retryDeadline_ = -1;
             ownerDetached_ = false;
             owner_ = usbDevice_;
             return owner_;
@@ -127,6 +133,16 @@ public class USBManager {
         long now = SystemClock.elapsedRealtime();
         AutoStart.app().allowRetry(now);
         retryAt_ = now + delay;
+        final long deadline = retryDeadline_ = now + UsbReconnect.WINDOW_MS;
+        // A missing box must not leave the dashboard saying "preparing".
+        // A new session, permission request or device has its own status.
+        mainHandler_.postDelayed(() -> {
+            ConnectionManager cm = ConnectionManager.instance();
+            if (deadline == retryDeadline_ && usbDevice_ == null
+                    && cm.mode() == null && cm.state() == ConnectionState.IDLE) {
+                cm.detached(ctx_.getString(R.string.connection_usb_disconnected));
+            }
+        }, UsbReconnect.WINDOW_MS);
         scheduleScan();
     }
 
@@ -159,7 +175,7 @@ public class USBManager {
             UsbDevice live = findDeviceById(prepared.originalDevice().getDeviceId());
             if (live == null || !checkAOAPDevice(live) || !usbManager_.hasPermission(live)) {
                 onUsbDetached(prepared.originalDevice());
-            } else if (AutoStart.startIfReady(ctx_)) {
+            } else if (AutoStart.startIfReady()) {
                 return;
             }
         }
@@ -616,6 +632,7 @@ public class USBManager {
             if (owner_ != null) return false;
         }
         scanGeneration_++;
+        retryDeadline_ = -1;
         retryAt_ = -1;
         AutoStart.cancelPending();
         // Publish the busy state before touching the device.  The dashboard
