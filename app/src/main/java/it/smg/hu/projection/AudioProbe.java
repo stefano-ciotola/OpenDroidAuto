@@ -43,6 +43,22 @@ public final class AudioProbe {
 
     /** A question has been asked in this run: the one before any session is not needed any more. */
     private static volatile boolean asked_;
+    private static volatile long answeredAt_ = -1;
+    private static volatile boolean pending_;
+    private static long lastAttempt_ = -1;
+
+    private static boolean recent() {
+        long at = answeredAt_;
+        return at >= 0 && SystemClock.elapsedRealtime() - at < 5000;
+    }
+
+    /** Never block the UI or stack probes if the media service hangs. */
+    public static boolean readyForStart(Context app) {
+        if (AudioGate.app().stuck() || pending_) return false;
+        if (recent()) return true;
+        ask(app, "USB ready");
+        return false;
+    }
 
     private AudioProbe() {
     }
@@ -72,13 +88,17 @@ public final class AudioProbe {
         ask(context.getApplicationContext() != null ? context.getApplicationContext() : context, "session start");
     }
 
-    private static void ask(final Context app, final String when) {
+    private static synchronized void ask(final Context app, final String when) {
+        long now = SystemClock.elapsedRealtime();
+        if (pending_ || recent() || (lastAttempt_ >= 0 && now - lastAttempt_ < 1000)) return;
         final AudioGate gate = AudioGate.app();
         if (gate.stuck()) {
             // Known already: not one more call after the ones that wait.
             return;
         }
         asked_ = true;
+        lastAttempt_ = now;
+        pending_ = true;
         final Thread probe = new Thread(() -> {
             final long askedAt = SystemClock.uptimeMillis();
             final Object call = gate.enter("probe");
@@ -86,6 +106,7 @@ public final class AudioProbe {
                 final AudioManager manager = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
                 if (manager != null) {
                     manager.isMusicActive();
+                    answeredAt_ = SystemClock.elapsedRealtime();
                 }
                 final long took = SystemClock.uptimeMillis() - askedAt;
                 if (took >= AudioGate.STUCK_MS) {
@@ -97,6 +118,7 @@ public final class AudioProbe {
                 Log.e(TAG, "probe failed", e);
             } finally {
                 gate.leave(call);
+                pending_ = false;
             }
         }, "ODA-audio-probe");
         probe.setDaemon(true);

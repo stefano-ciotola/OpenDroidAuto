@@ -1468,6 +1468,19 @@ public class HondaConnectManager {
         }
     }
 
+    /** Called on a worker before the projection registers its callbacks. */
+    StartupGate.State startupState() {
+        if (stateMgrManager_ == null || modeMgrManager_ == null) return StartupGate.State.UNKNOWN;
+        final StateMgrInfo info = stateMgrManager_.getAllState();
+        if (info == null) return StartupGate.State.UNKNOWN;
+        return StartupGate.state(info.openingScreen, info.disclaimer, info.antitheft, info.screenOff,
+                info.videoAddress, info.hftState > 0 || info.hftPopup > 0
+                        || info.siriState == StateMgrServiceConst.STATE_SIRI_ON
+                        || info.voiceTagState == StateMgrServiceConst.STATE_VOICETAG_ON,
+                info.audioResumeCompleted == StateMgrServiceConst.STATE_COMPLETED,
+                info.videoResumeCompleted == StateMgrServiceConst.STATE_COMPLETED);
+    }
+
     public boolean isNight(){
         StateMgrInfo currentState = stateMgrManager_.getAllState();
         if (currentState != null) {

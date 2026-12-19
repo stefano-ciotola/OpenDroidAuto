@@ -64,6 +64,8 @@
 
         <receiver android:name=".manager.UsbReceiver" android:exported="false">
             <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="com.fujitsu_ten.android.action.DISCLAMER_END" />
                 <action android:name="it.smg.hu.USB_PERMISSION" />
                 <action android:name="it.smg.hu.USB_DEVICE_ATTACHED" />
                 <action android:name="it.smg.hu.ATTACH_AOAP_DEVICE" />

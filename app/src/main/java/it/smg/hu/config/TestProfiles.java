@@ -55,8 +55,8 @@ public final class TestProfiles {
     public static final String NORMAL = "normal";
 
     /** The profile this build applies by itself at its first start, and its number: a higher one applies again. */
-    public static final String BUILD_PROFILE = ECHO;
-    public static final int BUILD_VERSION = 5;
+    public static final String BUILD_PROFILE = NORMAL;
+    public static final int BUILD_VERSION = 6;
     static final String APPLIED_VERSION = "test_profile_version";
 
     /** The Honda's voice mode for the microphone (Settings.Advanced), the silence before the voice and the microphone's gain (Settings.Audio). */
@@ -188,8 +188,7 @@ public final class TestProfiles {
         values[SHOW_AT_ONCE] = 1;
         values[ANSWER_FIRST] = 0;
         values[MATCH_FOCUS] = 0;
-        // The echo canceller is left as the car's test left it: it has not
-        // been through a real call yet.
+        // Preserve the echo canceller setting from the car's test.
         values[FAST_CAPTURE] = 0;
         values[MIC_CHANNEL] = 0;
         return values;
@@ -361,7 +360,17 @@ public final class TestProfiles {
         }
         final Profile profile = byId(profileId);
         if (profile != null) {
-            if (previous == 4 && version == 5 && ECHO.equals(profileId)) {
+            if (version == 6 && NORMAL.equals(profileId)) {
+                if (previous < 4) {
+                    prepareHonda(store);
+                    store.putBoolean(Settings.Audio.MIC_ECHO_CANCEL, true);
+                    TestGuide.clear(store);
+                }
+                // Builds 4 and 5 already contain the in-car calibration.
+                // Keep the gain, delay, input, answers and auto-start preference.
+                apply(store, profile);
+                store.putBoolean(Settings.Video.VIDEO_STATS_EXPANDED, false);
+            } else if (previous == 4 && version == 5 && ECHO.equals(profileId)) {
                 // Keep the measured AEC delay, microphone gain, input and
                 // previous answers. Only the two playback tests have changed.
                 store.putInt(LEAD_IN, 0);

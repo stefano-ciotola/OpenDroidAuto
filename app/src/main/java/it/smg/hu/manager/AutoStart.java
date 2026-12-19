@@ -4,7 +4,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
 
+import android.os.Handler;
+import android.os.Looper;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import it.smg.hu.R;
+import it.smg.hu.projection.AudioProbe;
+import it.smg.libs.aasdk.usb.LibUsbDevice;
 import it.smg.hu.config.Settings;
 import it.smg.hu.service.ODAService;
 import it.smg.hu.ui.PlayerActivity;
@@ -34,23 +42,10 @@ public final class AutoStart {
      * because the clock can be corrected after boot.
      */
     static final long REBOOT_MS = 120_000L;
-    /**
-     * Android Auto does not start, by itself or from a tap on Start
-     * (waitForSettling), before the head unit has been up this long.
-     *
-     * A precaution, not a finding. On 18 December 2026, after a forced
-     * restart, a session ran of which there is no log (the stick was not
-     * back yet); when the log begins, minutes later, the sound server no
-     * longer answers. The suspect is the "release" of stuck recordings that
-     * the build of that day still had, gone since; whether starting while
-     * the head unit was still coming up had a part in it is not known.
-     * Waiting costs a minute or two, on the rare cold start only (the head
-     * unit normally sleeps and wakes), and the driver is told how long is
-     * left.
-     */
+    /** Conservative fallback for firmware with no usable resume flags. */
     static final long BOOT_SETTLE_MS = 120_000L;
 
-    /** How long an automatic start still has to wait, the head unit having been up for elapsed ms; 0 when it can go. */
+    /** Time to the legacy fallback, not a mandatory delay. */
     public static long settleLeftMs(long elapsed) {
         return Math.max(0L, BOOT_SETTLE_MS - Math.max(0L, elapsed));
     }
@@ -125,6 +120,8 @@ public final class AutoStart {
 
     /** A session is starting, by hand or from here: this arrival is used. */
     public synchronized void onSessionStarted(Now now) {
+        awaySince_ = -1;
+        cancelRetry();
         memory_.used(now.bootAt(), now.elapsed, now.slept());
     }
 
@@ -135,11 +132,12 @@ public final class AutoStart {
      * before this one no longer counts.
      */
     public synchronized boolean onReady(Now now, boolean wanted) {
-        final boolean used = arrivalUsed(now);
+        final boolean used = !eligible(now);
         awaySince_ = -1;
         if (used || !wanted) {
             return false;
         }
+        cancelRetry();
         memory_.used(now.bootAt(), now.elapsed, now.slept());
         return true;
     }
@@ -158,108 +156,157 @@ public final class AutoStart {
         return awaySince_ < 0 || now.elapsed - awaySince_ < AWAY_MS;
     }
 
-    private static boolean settling_;
-    /** Start was tapped during the wait: when it is over Android Auto starts as that tap would have started it. */
-    private static boolean askedByHand_;
+    // One permit after a recoverable disconnect. It cannot turn a voluntary
+    // exit into a second start, or survive a restart of the application.
+    private long retryUntil_ = -1;
 
-    /**
-     * A tap on Start. True when the head unit has only just started and the
-     * start has to wait (BOOT_SETTLE_MS): the driver is told how long, and
-     * Android Auto starts by itself when the time is up, if the box is
-     * still there. False when the start can go now.
-     */
+    synchronized void allowRetry(long now) {
+        retryUntil_ = now + UsbReconnect.WINDOW_MS;
+    }
+
+    synchronized void cancelRetry() {
+        retryUntil_ = -1;
+    }
+
+    synchronized boolean eligible(Now now) {
+        return now.elapsed <= retryUntil_ || !arrivalUsed(now);
+    }
+
+    private static final ExecutorService reader_ = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "ODA-HondaReady");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private static Pending pending_;
+    private static final AtomicBoolean reading_ = new AtomicBoolean();
+
+    /** Both the button and accessory broadcasts arrive on the main looper. */
     public static boolean waitForSettling(Context context) {
-        final long settle = settleLeftMs(SystemClock.elapsedRealtime());
-        if (settle <= 0) {
+        if (!HondaPlatform.isAvailable()) return false;
+        return schedule(context, true);
+    }
+
+    public static boolean startIfReady(Context context) {
+        final Now now = Now.system();
+        if (!Settings.instance().connectivity.autoStart() || !app().eligible(now)) {
+            app().onReady(now, false);
             return false;
         }
-        synchronized (AutoStart.class) {
-            askedByHand_ = true;
+        return schedule(context, false);
+    }
+
+    private static boolean schedule(Context context, boolean manual) {
+        USBManager usb = USBManager.instance();
+        final LibUsbDevice target = usb == null ? null : usb.aoapDevice();
+        if (target == null || PlayerActivity.isActive()
+                || !ConnectionManager.instance().isManualStartAllowed()) return false;
+        if (pending_ != null && pending_.target == target) {
+            pending_.manual |= manual;
+            return true;
         }
-        if (Log.isInfo()) Log.i(TAG, "Start tapped, but the head unit started " + SystemClock.elapsedRealtime() / 1000 + " s ago: Android Auto starts in " + (settle + 999) / 1000 + " s");
-        UserNotice.answer(R.string.autostart_waiting, (int) ((settle + 999) / 1000));
-        startWhenSettled(context, settle);
+        pending_ = new Pending(context.getApplicationContext(), target, manual);
+        pending_.run();
         return true;
     }
 
-    /** Starts Android Auto once the head unit has settled; one such wait at a time. */
-    private static void startWhenSettled(Context context, long settleMs) {
-        synchronized (AutoStart.class) {
-            if (settling_) {
+    static void recheck() {
+        if (pending_ != null) pending_.run();
+    }
+
+    static void cancelPending() {
+        if (pending_ != null) pending_.handler.removeCallbacks(pending_);
+        pending_ = null;
+        app().cancelRetry();
+    }
+
+    private static final class Pending implements Runnable {
+        final Context app;
+        final LibUsbDevice target;
+        final Handler handler = new Handler(Looper.getMainLooper());
+        final long since = SystemClock.elapsedRealtime();
+        boolean manual;
+        boolean notified;
+
+        Pending(Context context, LibUsbDevice target, boolean manual) {
+            this.app = context;
+            this.target = target;
+            this.manual = manual;
+        }
+
+        boolean current() {
+            if (pending_ != this) return false;
+            if (USBManager.instance().aoapDevice() != target || PlayerActivity.isActive()
+                    || !ConnectionManager.instance().isManualStartAllowed()
+                    || (!manual && (!Settings.instance().connectivity.autoStart()
+                    || !AutoStart.app().eligible(Now.system())))) {
+                pending_ = null;
+                return false;
+            }
+            return true;
+        }
+
+        @Override public void run() {
+            if (!current()) return;
+            handler.removeCallbacks(this);
+            if (SystemClock.elapsedRealtime() - since >= BOOT_SETTLE_MS + 5000) {
+                pending_ = null;
+                if (manual) UserNotice.answer(R.string.autostart_unavailable);
                 return;
             }
-            settling_ = true;
-        }
-        final Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-            final boolean byHand;
-            synchronized (AutoStart.class) {
-                settling_ = false;
-                byHand = askedByHand_;
-                askedByHand_ = false;
+            if (!HondaPlatform.isAvailable()) {
+                launch();
+                return;
             }
+            // Watchdog for a vendor binder that stops returning. Never queue
+            // another binder call behind it or keep the activity alive.
+            handler.postDelayed(this, 1000);
+            if (!reading_.compareAndSet(false, true)) return;
+            reader_.execute(() -> {
+                StartupGate.State state = StartupGate.State.UNKNOWN;
+                try {
+                    HondaConnectManager honda = HondaConnectManager.instance();
+                    if (honda != null) state = honda.startupState();
+                } catch (RuntimeException | LinkageError e) {
+                    if (Log.isWarn()) Log.w(TAG, "Honda status unavailable", e);
+                } finally {
+                    final StartupGate.State snapshot = state;
+                    handler.post(() -> {
+                        reading_.set(false);
+                        if (current()) check(snapshot);
+                    });
+                }
+            });
+        }
+
+        void check(StartupGate.State state) {
+            handler.removeCallbacks(this);
+            final long now = SystemClock.elapsedRealtime();
+            final boolean canProbe = StartupGate.canProbe(state, now, Interruptions.mark().owed());
+            if (canProbe && AudioProbe.readyForStart(app)) {
+                launch();
+                return;
+            }
+            if (manual && !notified && now - since > 750) {
+                notified = true;
+                UserNotice.answer(R.string.autostart_waiting);
+            }
+            handler.postDelayed(this, canProbe && now - since < 1500 ? 75 : 500);
+        }
+
+        void launch() {
+            if (!current()) return;
+            pending_ = null;
+            final Now now = Now.system();
+            if (!manual && !AutoStart.app().onReady(now, true)) return;
+            final Intent player = new Intent(app, PlayerActivity.class);
+            player.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            player.putExtra("mode", ODAService.MODE_USB);
             try {
-                final USBManager usb = USBManager.instance();
-                if (usb == null || usb.aoapDevice() == null) {
-                    if (Log.isInfo()) Log.i(TAG, "the head unit has settled, the box is gone: nothing to start");
-                    return;
-                }
-                if (byHand) {
-                    startAskedByHand(app);
-                } else {
-                    startIfReady(app);
-                }
+                app.startActivity(player);
             } catch (RuntimeException e) {
-                Log.e(TAG, "start after settling failed", e);
+                Log.e(TAG, "USB launch failed", e);
+                UserNotice.answer(R.string.autostart_unavailable);
             }
-        }, settleMs + 250);
-    }
-
-    /** The start a tap asked for while the head unit was settling: as that tap would have made it. */
-    private static void startAskedByHand(Context app) {
-        if (PlayerActivity.isActive() || !ConnectionManager.instance().isManualStartAllowed()) {
-            if (Log.isInfo()) Log.i(TAG, "the head unit has settled: Android Auto is running already, or may not start now");
-            return;
         }
-        if (Log.isInfo()) Log.i(TAG, "the head unit has settled: starting Android Auto, as asked by hand");
-        final Intent player = new Intent(app, PlayerActivity.class);
-        player.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-        player.putExtra("mode", ODAService.MODE_USB);
-        app.startActivity(player);
-    }
-
-    /**
-     * Called when the box is ready (USBManager.ATTACH_AOAP_DEVICE): opens the
-     * projection when the setting is on, nothing is running and this arrival
-     * of the box is still unused. True when it did.
-     */
-    public static boolean startIfReady(Context context) {
-        final boolean wanted = Settings.instance().connectivity.autoStart() && !PlayerActivity.isActive()
-                && ConnectionManager.instance().isManualStartAllowed();
-        final Now now = Now.system();
-        final long settle = settleLeftMs(now.elapsed);
-        if (wanted && settle > 0) {
-            // The head unit has only just started: not yet (BOOT_SETTLE_MS).
-            // The arrival stays unused, and this is asked again when the
-            // time is up, if the box is still there.
-            if (Log.isInfo()) {
-                Log.i(TAG, "box ready, but the head unit started " + now.elapsed / 1000 + " s ago: Android Auto starts by itself in "
-                        + (settle + 999) / 1000 + " s");
-            }
-            // Said on screen too: a projection that does not open looks broken.
-            UserNotice.show(R.string.autostart_waiting, (int) ((settle + 999) / 1000));
-            startWhenSettled(context, settle);
-            return false;
-        }
-        if (!app().onReady(now, wanted)) {
-            if (wanted && Log.isInfo()) Log.i(TAG, "box ready, this arrival already had its session: not starting");
-            return false;
-        }
-        if (Log.isInfo()) Log.i(TAG, "box ready: starting Android Auto");
-        final Intent player = new Intent(context.getApplicationContext(), PlayerActivity.class);
-        player.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-        player.putExtra("mode", ODAService.MODE_USB);
-        context.getApplicationContext().startActivity(player);
-        return true;
     }
 }

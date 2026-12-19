@@ -16,15 +16,20 @@ public class UsbReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (intent == null) return;
         if (Log.isDebug()) Log.d(TAG, "onReceive action= " + intent.getAction());
         USBManager manager = USBManager.instance();
 
-        if (manager == null || intent == null) {
+        if (manager == null) {
             return;
         }
 
         String action = intent.getAction();
-        if (USBManager.ACTION_USB_PERMISSION.equals(action)) {
+        // DISCLAMER is the spelling used by the Fujitsu Ten firmware.
+        if (Intent.ACTION_BOOT_COMPLETED.equals(action) || Intent.ACTION_SCREEN_ON.equals(action)
+                || "com.fujitsu_ten.android.action.DISCLAMER_END".equals(action)) {
+            manager.onHeadUnitReady();
+        } else if (USBManager.ACTION_USB_PERMISSION.equals(action)) {
             UsbDevice device = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
             boolean granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false);
             manager.onUsbPermissionResult(device, granted);

@@ -98,12 +98,8 @@ public class ODAApplication extends MultiDexApplication {
         try {
             if (HondaPlatform.isAvailable() && TestProfiles.applyOnce(settings.testStore(),
                     TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION)) {
-                settings.advanced.set(it.smg.hu.ui.SettingsActivity.LAST_SECTION,
-                        it.smg.hu.ui.SettingsActivity.SECTION_TESTS);
+                settings.advanced.set(it.smg.hu.ui.SettingsActivity.LAST_SECTION, 0);
                 settings.advanced.set(it.smg.hu.ui.SettingsActivity.LAST_SCROLL, 0);
-                settings.video.statsSection(it.smg.hu.ui.PlayerActivity.STATS_TEST);
-                settings.advanced.logDir(Settings.Advanced.ADVANCED_LOG_DIR_DEFAULT_VALUE);
-                android.util.Log.i(TAG, "Honda microphone tests ready, profile " + TestProfiles.BUILD_PROFILE);
             }
         } catch (RuntimeException e) {
             android.util.Log.w(TAG, "settings profile not applied", e);

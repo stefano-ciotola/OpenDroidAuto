@@ -145,4 +145,25 @@ public class AutoStartTest {
         // A clock that says less than nothing waits the whole time, no more.
         assertEquals(AutoStart.BOOT_SETTLE_MS, AutoStart.settleLeftMs(-5L));
     }
+
+    @Test
+    public void earlyTransportFailureGetsOneMoreStartOnTheSameArrival() {
+        AutoStart auto = new AutoStart(new Fields());
+        auto.onSessionStarted(at(37_000));
+        auto.allowRetry(38_000);
+        auto.onDetached(at(39_000));
+        assertTrue(auto.onReady(at(46_000), true));
+        assertFalse(auto.onReady(at(46_010), true));
+    }
+
+    @Test
+    public void expiredOrCancelledRetryCannotReopenPlayer() {
+        AutoStart auto = new AutoStart(new Fields());
+        auto.onSessionStarted(at(1000));
+        auto.allowRetry(2000);
+        auto.cancelRetry();
+        assertFalse(auto.onReady(at(3000), true));
+        auto.allowRetry(4000);
+        assertFalse(auto.onReady(at(4001 + UsbReconnect.WINDOW_MS), true));
+    }
 }

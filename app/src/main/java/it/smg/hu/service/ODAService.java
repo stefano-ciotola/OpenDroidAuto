@@ -55,7 +55,8 @@ public class ODAService extends Service implements IAndroidAutoEntityEventHandle
      */
     private volatile AndroidAutoEntity androidAutoEntity_;
 
-    private  USBManager usbManager_;
+    private USBManager usbManager_;
+    private volatile LibUsbDevice sessionUsbDevice_;
     private  WIFIManager wifiManager_;
 
     private Thread startThread_;
@@ -120,6 +121,8 @@ public class ODAService extends Service implements IAndroidAutoEntityEventHandle
             return;
         }
         currentMode_ = MODE_USB;
+        final LibUsbDevice device = usbManager_.claimSession();
+        sessionUsbDevice_ = device;
         synchronized (entityLock_) {
             stopRequested_ = false;
         }
@@ -134,7 +137,6 @@ public class ODAService extends Service implements IAndroidAutoEntityEventHandle
             AndroidAutoEntity builtEntity = null;
             boolean published = false;
             try {
-                LibUsbDevice device = usbManager_.aoapDevice();
                 if (device != null) {
                     if (Log.isVerbose()) Log.v(TAG, "aoap device available, start in usb mode");
                     try {
@@ -461,8 +463,7 @@ public class ODAService extends Service implements IAndroidAutoEntityEventHandle
         }
 
         try {
-            LibUsbDevice sessionUsbDevice = MODE_USB.equals(currentMode_)
-                    ? usbManager_.aoapDevice() : null;
+            LibUsbDevice sessionUsbDevice = sessionUsbDevice_;
             AndroidAutoEntity entity;
             boolean wasRunning;
             synchronized (entityLock_) {
@@ -541,6 +542,7 @@ public class ODAService extends Service implements IAndroidAutoEntityEventHandle
             androidAutoEntity_ = null;
             startThread_ = null;
             currentMode_ = null;
+            sessionUsbDevice_ = null;
             shutdownRequested_ = false;
             errorQuit_ = false;
             stopping_.set(false);
@@ -586,8 +588,12 @@ public class ODAService extends Service implements IAndroidAutoEntityEventHandle
     @Override
     public void onAndroidAutoQuit() {
         runNativeQuitOnMainThread(() -> {
+            if (currentMode_ == null || stopping_.get()) return;
             if (shutdownRequested_) {
                 ConnectionManager.instance().userExited(getString(R.string.connection_user_stopped));
+            } else if (usbManager_.sessionDetached(sessionUsbDevice_)
+                    && retryUsb("USB_TRANSFER", -1)) {
+                return;
             } else {
                 ConnectionManager.instance().detached(getString(R.string.connection_session_ended));
             }
@@ -599,6 +605,7 @@ public class ODAService extends Service implements IAndroidAutoEntityEventHandle
     @Override
     public void onAndroidAutoQuitOnError(String error, int nativeErrorCode){
         runNativeQuitOnMainThread(() -> {
+            if (currentMode_ == null || stopping_.get()) return;
             if (shutdownRequested_) {
                 if (Log.isInfo()) Log.i(TAG, "transport closed while graceful shutdown was pending");
                 ConnectionManager.instance().userExited(getString(R.string.connection_user_stopped));
@@ -607,12 +614,24 @@ public class ODAService extends Service implements IAndroidAutoEntityEventHandle
             }
             Log.e(TAG, "closing with error " + error + "(" + nativeErrorCode + ")");
             errorQuit_ = true;
+            if (retryUsb(error, nativeErrorCode)) return;
             String message = getString(R.string.connection_native_error_code, error, nativeErrorCode);
             ConnectionManager.instance().failed(currentMode_, message);
             notifyUser(message);
 
             stop();
         });
+    }
+
+    private boolean retryUsb(String error, int code) {
+        if (!MODE_USB.equals(currentMode_) || sessionUsbDevice_ == null) return false;
+        long delay = usbManager_.retryDelay(error, code);
+        if (delay < 0) return false;
+        errorQuit_ = true;
+        stop();
+        ConnectionManager.instance().detached(MODE_USB, getString(R.string.connection_usb_preparing));
+        usbManager_.retryAfterStop(delay);
+        return true;
     }
 
     /**

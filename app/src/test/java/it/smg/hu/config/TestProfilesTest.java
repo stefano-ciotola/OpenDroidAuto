@@ -84,7 +84,7 @@ public class TestProfilesTest {
         assertEquals(48000, store_.getInt(Settings.Audio.MEDIA_SAMPLERATE, -1));
         assertTrue(store_.getBoolean(Settings.Audio.SPEECH_ENABLE_CHANNEL, false));
         assertTrue(store_.getBoolean(Settings.Advanced.ADVANCED_ENABLE_HONDA_INTEGRATION, false));
-        assertTrue(store_.getBoolean(Settings.Video.VIDEO_STATS_EXPANDED, false));
+        assertFalse(store_.getBoolean(Settings.Video.VIDEO_STATS_EXPANDED, false));
         assertTrue(store_.getBoolean(Settings.Connectivity.CONN_AUTO_START, false));
         assertFalse(store_.getBoolean(Settings.Advanced.ADVANCED_HONDA_BLOCK_BT_VOICE, true));
         store_.putBoolean(Settings.Audio.MIC_ECHO_CANCEL, false);
@@ -103,7 +103,7 @@ public class TestProfilesTest {
             TestGuide.answer(store_, TestGuide.step(id), 0, 0, profile(TestProfiles.ECHO),
                     TestGuide.Conditions.of(store_));
         }
-        assertTrue(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
+        assertTrue(TestProfiles.applyOnce(store_, TestProfiles.ECHO, 5));
         assertEquals("siribox", TestGuide.steps().get(store_.getInt("test_step", 0)).id);
         assertEquals(0, TestGuide.answer(store_, TestGuide.step("mic")));
         assertEquals(-1, TestGuide.answer(store_, TestGuide.step("siribox")));
@@ -111,7 +111,7 @@ public class TestProfilesTest {
         assertEquals(18, store_.getInt(TestProfiles.MIC_GAIN, 0));
         assertTrue(store_.getBoolean(Settings.Audio.MIC_ECHO_CANCEL, false));
         store_.putInt("test_step", 5);
-        assertFalse(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
+        assertFalse(TestProfiles.applyOnce(store_, TestProfiles.ECHO, 5));
         assertEquals(5, store_.getInt("test_step", 0));
     }
 
@@ -236,7 +236,7 @@ public class TestProfilesTest {
         store_.putBoolean(Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE, false);
 
         assertTrue(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
-        assertSame(profile(TestProfiles.ECHO), TestProfiles.active(store_));
+        assertSame(profile(TestProfiles.NORMAL), TestProfiles.active(store_));
         assertEquals(Boolean.TRUE, store_.values.get(Settings.Video.VIDEO_DECODER_SHOW_AT_ONCE));
         // The voice mode is back on: without it the microphone brings no voice.
         assertEquals(Boolean.TRUE, store_.values.get(TestProfiles.VOICE_MODE));
@@ -291,7 +291,7 @@ public class TestProfilesTest {
 
     @Test
     public void cleanInstallRunsTheWholeGuideWithoutSwitchingProfilesOrReconnecting() {
-        assertTrue(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
+        assertTrue(TestProfiles.applyOnce(store_, TestProfiles.ECHO, 5));
         TestProfiles.sessionStarted(store_);
         assertSame(profile(TestProfiles.ECHO), TestProfiles.active(store_));
         for (TestGuide.Step step : TestGuide.steps()) {
@@ -356,5 +356,23 @@ public class TestProfilesTest {
         assertEquals(-1, TestGuide.answer(store_, call));
         TestGuide.clear(store_);
         assertEquals(0, TestGuide.answered(store_));
+    }
+
+    @Test
+    public void productionKeepsCalibrationAndSwitchesOffDiagnosticsOnce() {
+        assertTrue(TestProfiles.applyOnce(store_, TestProfiles.ECHO, 5));
+        store_.putBoolean(Settings.Connectivity.CONN_AUTO_START, false);
+        store_.putInt(Settings.Audio.MIC_ECHO_DELAY_MS, 276);
+        store_.putInt(TestProfiles.MIC_GAIN, 9);
+        assertTrue(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
+        assertEquals(276, store_.getInt(Settings.Audio.MIC_ECHO_DELAY_MS, -1));
+        assertEquals(9, store_.getInt(TestProfiles.MIC_GAIN, -1));
+        assertTrue(store_.getBoolean(Settings.Audio.MIC_ECHO_CANCEL, false));
+        assertFalse(store_.getBoolean(Settings.Connectivity.CONN_AUTO_START, true));
+        assertFalse(store_.getBoolean(Settings.Video.VIDEO_STATS_OVERLAY, true));
+        assertFalse(store_.getBoolean(Settings.Advanced.ADVANCED_ENABLED_DEBUG, true));
+        store_.putBoolean(Settings.Advanced.ADVANCED_ENABLED_DEBUG, true);
+        assertFalse(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
+        assertTrue(store_.getBoolean(Settings.Advanced.ADVANCED_ENABLED_DEBUG, false));
     }
 }

@@ -3,6 +3,8 @@ package it.smg.hu.manager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import it.smg.hu.config.Settings;
 import android.hardware.usb.UsbConstants;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbDeviceConnection;
@@ -53,6 +55,12 @@ public class USBManager {
     private final Handler mainHandler_;
     private volatile LibUsbDevice usbDevice_;
     private volatile UsbDevice lastDevice_;
+    // Never close the transport underneath the native I/O workers.
+    private LibUsbDevice owner_;
+    private boolean ownerDetached_;
+    private final UsbReconnect reconnect_ = new UsbReconnect();
+    private int scanGeneration_;
+    private long retryAt_ = -1;
     private int attachedDeviceId_ = -1;
     private int pendingPermissionDeviceId_ = -1;
     private int aoapSourceDeviceId_ = -1;
@@ -87,6 +95,90 @@ public class USBManager {
         LibUsb.init();
         libUsb_ = LibUsb.instance();
         ConnectionManager.init(ctx_);
+        if (HondaPlatform.isAvailable()) {
+            ctx_.registerReceiver(new UsbReceiver(), new IntentFilter(Intent.ACTION_SCREEN_ON));
+        }
+    }
+
+    public LibUsbDevice claimSession() {
+        synchronized (deviceLock_) {
+            if (owner_ != null || usbDevice_ == null) return null;
+            ownerDetached_ = false;
+            owner_ = usbDevice_;
+            return owner_;
+        }
+    }
+
+    public boolean sessionDetached(LibUsbDevice device) {
+        synchronized (deviceLock_) {
+            return device != null && owner_ == device && ownerDetached_;
+        }
+    }
+
+    // Main looper only. Passive scans never reset the bus or request permission.
+    public long retryDelay(String error, int code) {
+        if (!Settings.instance().connectivity.autoStart()
+                || ConnectionManager.instance().state() == ConnectionState.EXITED
+                || ConnectionManager.instance().state() == ConnectionState.DISCONNECTING) return -1;
+        return reconnect_.delay(SystemClock.elapsedRealtime(), error, code);
+    }
+
+    public void retryAfterStop(long delay) {
+        long now = SystemClock.elapsedRealtime();
+        AutoStart.app().allowRetry(now);
+        retryAt_ = now + delay;
+        scheduleScan();
+    }
+
+    void onHeadUnitReady() {
+        if (!HondaPlatform.isAvailable()) return;
+        AutoStart.recheck();
+        if (Settings.instance().connectivity.autoStart()) scheduleScan();
+    }
+
+    private void scheduleScan() {
+        final int generation = ++scanGeneration_;
+        mainHandler_.postDelayed(() -> scan(generation, 0),
+                Math.max(0L, retryAt_ - SystemClock.elapsedRealtime()));
+    }
+
+    private static final long[] SCAN_GAPS = {350, 650, 1000, 2000, 4000, 4000, 4000};
+
+    private void scan(int generation, int attempt) {
+        if (generation != scanGeneration_) return;
+        retryAt_ = -1;
+        ConnectionManager cm = ConnectionManager.instance();
+        if (!cm.isManualStartAllowed() || !Settings.instance().connectivity.autoStart()
+                || !AutoStart.app().eligible(AutoStart.Now.system())) return;
+        synchronized (deviceLock_) {
+            if (owner_ != null || recoveryInProgress_ || aoapSwitching_
+                    || pendingPermissionDeviceId_ != -1) return;
+        }
+        LibUsbDevice prepared = usbDevice_;
+        if (prepared != null) {
+            UsbDevice live = findDeviceById(prepared.originalDevice().getDeviceId());
+            if (live == null || !checkAOAPDevice(live) || !usbManager_.hasPermission(live)) {
+                onUsbDetached(prepared.originalDevice());
+            } else if (AutoStart.startIfReady(ctx_)) {
+                return;
+            }
+        }
+        if (usbDevice_ == null) {
+            UsbDevice target = null;
+            for (UsbDevice d : usbManager_.getDeviceList().values()) {
+                if (!UsbReconnect.candidate(d.getVendorId(), d.getProductId(),
+                        UsbAccessoryIds.maybeSupportsAoap(d), usbManager_.hasPermission(d))) continue;
+                if (target != null) return;
+                target = d;
+            }
+            if (target != null) {
+                onUsbDeviceDetected(target);
+                return;
+            }
+        }
+        if (attempt < SCAN_GAPS.length) {
+            mainHandler_.postDelayed(() -> scan(generation, attempt + 1), SCAN_GAPS[attempt]);
+        }
     }
 
     public boolean checkDevice(UsbDevice device){
@@ -105,9 +197,9 @@ public class USBManager {
             return;
         }
         synchronized (deviceLock_) {
-            if (recoveryInProgress_ || aoapSwitching_) {
-                return;
-            }
+            if (owner_ != null || recoveryInProgress_ || SystemClock.elapsedRealtime() < retryAt_
+                    || (aoapSwitching_ && !checkAOAPDevice(device))) return;
+            if (aoapSwitching_ && !usbManager_.hasPermission(device)) return;
         }
         if (isUsbErrorActive()) {
             // Preserve the visible error and RECUPERAR USB action until the user
@@ -120,12 +212,10 @@ public class USBManager {
             }
             return;
         }
+        if (!UsbAccessoryIds.isAoap(device.getVendorId(), device.getProductId())
+                && !UsbAccessoryIds.maybeSupportsAoap(device)) return;
         if (usbManager_.hasPermission(device)) {
             handleUsbAttached(device);
-            return;
-        }
-        if (!UsbAccessoryIds.isAoap(device.getVendorId(), device.getProductId())
-                && !UsbAccessoryIds.maybeSupportsAoap(device)) {
             return;
         }
         synchronized (deviceLock_) {
@@ -142,6 +232,7 @@ public class USBManager {
         if (Log.isInfo()) Log.i(TAG, "handleUsbAttached " + device);
         boolean aoapDevice = checkAOAPDevice(device);
         synchronized (deviceLock_) {
+            if (owner_ != null || SystemClock.elapsedRealtime() < retryAt_) return;
             if (!aoapDevice && ((aoapSwitching_ && aoapSourceDeviceId_ != device.getDeviceId())
                     || (usbDevice_ != null && attachedDeviceId_ != device.getDeviceId()))) {
                 if (Log.isInfo()) Log.i(TAG, "Ignoring unrelated USB device while Android Auto USB is active");
@@ -182,9 +273,9 @@ public class USBManager {
 
     public void onUsbPermissionResult(UsbDevice device, boolean granted) {
         synchronized (deviceLock_) {
-            if (device == null || pendingPermissionDeviceId_ == device.getDeviceId()) {
-                pendingPermissionDeviceId_ = -1;
-            }
+            if (owner_ != null || pendingPermissionDeviceId_ == -1
+                    || (device != null && pendingPermissionDeviceId_ != device.getDeviceId())) return;
+            pendingPermissionDeviceId_ = -1;
         }
         if (device == null) {
             ConnectionManager.instance().failed("modeUSB", ctx_.getString(R.string.connection_usb_permission_device_error));
@@ -201,13 +292,6 @@ public class USBManager {
         if (device == null) {
             return;
         }
-        if (UsbAccessoryIds.isAoap(device.getVendorId(), device.getProductId())
-                || UsbAccessoryIds.maybeSupportsAoap(device)) {
-            // The box (or its accessory-mode self) went away: how long tells
-            // AutoStart whether its return is a new arrival.
-            AutoStart.app().onDetached(AutoStart.Now.system());
-        }
-
         boolean expectedAoapReenumeration = false;
         boolean activeDeviceDetached = false;
         synchronized (deviceLock_) {
@@ -229,6 +313,11 @@ public class USBManager {
                 }
             } else if (attachedDeviceId_ == deviceId
                     || (lastDevice_ != null && lastDevice_.getDeviceId() == deviceId)) {
+                AutoStart.app().onDetached(AutoStart.Now.system());
+                if (owner_ != null) {
+                    ownerDetached_ = true;
+                    return;
+                }
                 invalidateAoapOperationLocked();
                 invalidateRecoveryOperationLocked();
                 closeUsbDeviceLocked();
@@ -315,7 +404,13 @@ public class USBManager {
             }
         } catch (Throwable error) {
             Log.e(TAG, "AOAP negotiation failed", error);
-            mainHandler_.post(() -> ConnectionManager.instance().failed("modeUSB", ctx_.getString(R.string.connection_usb_switch_error)));
+            mainHandler_.post(() -> {
+                synchronized (deviceLock_) {
+                    if (!isAoapOperationCurrentLocked(operationId)) return;
+                    invalidateAoapOperationLocked();
+                }
+                ConnectionManager.instance().failed("modeUSB", ctx_.getString(R.string.connection_usb_switch_error));
+            });
             return;
         }
         scheduleAoapScan(operationId, 0);
@@ -342,7 +437,14 @@ public class USBManager {
                 }
                 invalidateAoapOperationLocked();
             }
-            handleUsbAttached(accessory);
+            // The PID change can invalidate the original Android permission.
+            // Show the USB action instead of opening a dialog on a wake scan.
+            if (!usbManager_.hasPermission(accessory)) {
+                ConnectionManager.instance().detached("modeUSB", ctx_.getString(R.string.connection_usb_detected));
+                onUsbDeviceDetected(accessory);
+            } else {
+                handleUsbAttached(accessory);
+            }
             return;
         }
 
@@ -472,6 +574,9 @@ public class USBManager {
         if (sessionDevice == null) {
             return;
         }
+        synchronized (deviceLock_) {
+            if (owner_ != sessionDevice || ownerDetached_) return;
+        }
         try {
             sessionDevice.reset();
         } catch (Throwable error) {
@@ -492,13 +597,12 @@ public class USBManager {
             return;
         }
         synchronized (deviceLock_) {
-            if (usbDevice_ == sessionDevice) {
-                closeUsbDeviceLocked();
-                // Keep lastDevice_ on error so a subsequent physical cable unplug is still
-                // matched by onUsbDetached() and clears ERROR back to IDLE.
-                lastDevice_ = keepErrorState ? sessionDevice.originalDevice() : null;
-                pendingPermissionDeviceId_ = -1;
-            }
+            if (usbDevice_ != sessionDevice) return;
+            owner_ = null;
+            closeUsbDeviceLocked();
+            // Only a still-attached device can clear ERROR by unplugging later.
+            lastDevice_ = keepErrorState && !ownerDetached_ ? sessionDevice.originalDevice() : null;
+            pendingPermissionDeviceId_ = -1;
         }
         if (!keepErrorState) {
             mainHandler_.postDelayed(this::rescanAttachedDevices, 750L);
@@ -508,6 +612,12 @@ public class USBManager {
 
     public synchronized boolean recoverConnection() {
         if (Log.isInfo()) Log.i(TAG, "recoverConnection");
+        synchronized (deviceLock_) {
+            if (owner_ != null) return false;
+        }
+        scanGeneration_++;
+        retryAt_ = -1;
+        AutoStart.cancelPending();
         // Publish the busy state before touching the device.  The dashboard
         // keeps its action disabled until a fresh AOAP accessory is attached.
         ConnectionManager.instance().switchingToAoap(ctx_.getString(R.string.connection_usb_preparing));
@@ -644,7 +754,8 @@ public class USBManager {
     public boolean rescanAttachedDevices() {
         UsbDevice recordedLastDevice;
         synchronized (deviceLock_) {
-            if (recoveryInProgress_ || aoapSwitching_) {
+            if (owner_ != null || recoveryInProgress_ || aoapSwitching_
+                    || SystemClock.elapsedRealtime() < retryAt_) {
                 return false;
             }
             recordedLastDevice = lastDevice_;

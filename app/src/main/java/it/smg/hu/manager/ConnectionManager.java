@@ -90,11 +90,13 @@ public final class ConnectionManager {
     }
 
     public synchronized void disconnecting(String message) {
+        AutoStart.cancelPending();
         policy_.disconnecting();
         publish(message);
     }
 
     public synchronized void userExited(String message) {
+        AutoStart.cancelPending();
         policy_.userExited();
         publish(message);
     }
