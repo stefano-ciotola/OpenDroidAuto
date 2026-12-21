@@ -27,12 +27,13 @@ public final class LibUsbDevice {
     private native int nativeDeviceDescriptor();
     private native int nativeOpen(int fd);
     private native void nativeClose();
+    private native void nativeDiscard();
     private native int nativeResetDevice();
     private native byte[] nativeManufacter();
     private native byte[] nativeProduct();
     private native byte[] nativeSerial();
 
-    /*package*/ LibUsbDevice(LibUsb libUsb, UsbDevice device, UsbManager usbManager){
+    /*package*/ LibUsbDevice(LibUsb libUsb, UsbDevice device, UsbManager usbManager, boolean readLabels) {
         usbDevice_ = device;
         usbManager_ = usbManager;
         handle_ = nativeSetup(libUsb);
@@ -41,7 +42,7 @@ public final class LibUsbDevice {
         String _product = String.valueOf(usbDevice_.getProductId());
         String _serial = "Unknown";
 
-        if (open()) {
+        if (readLabels && open()) {
             int result = nativeDeviceDescriptor();
             if (result == LibUsb.SUCCESS) {
                 _manufacter = new String(nativeManufacter(), Charset.forName("US-ASCII"));
@@ -59,6 +60,7 @@ public final class LibUsbDevice {
     }
 
     public boolean open() {
+        if (handle_ == 0) return false;
         if (Log.isDebug()) Log.d(TAG, "open");
         if (usbConnection_ != null){
             if (Log.isWarn()) Log.w(TAG, "usbConnection already opened");
@@ -95,6 +97,7 @@ public final class LibUsbDevice {
     }
 
     public void close(){
+        if (handle_ == 0) return;
         if (Log.isDebug()) Log.d(TAG, "closing connection");
         nativeClose();
         if (Log.isVerbose()) Log.v(TAG, "closed native");
@@ -102,6 +105,18 @@ public final class LibUsbDevice {
             usbConnection_.close();
             usbConnection_ = null;
             if (Log.isVerbose()) Log.v(TAG, "closed android connection");
+        }
+    }
+
+    /** Terminal operation for a failed probe or a reset-only wrapper. Never
+     * used for a device handed to the native session and its I/O callbacks. */
+    public void discardUnclaimed() {
+        if (handle_ == 0) return;
+        try {
+            close();
+        } finally {
+            nativeDiscard();
+            handle_ = 0;
         }
     }
 

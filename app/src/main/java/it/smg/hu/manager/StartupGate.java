@@ -18,6 +18,10 @@ final class StartupGate {
         return audioDone && videoDone ? State.READY : State.RESUMING;
     }
 
+    static boolean fresh(long requestedAt, long now) {
+        return now >= requestedAt && now - requestedAt < 1000;
+    }
+
     /** Some firmware does not keep the resume flags set after boot. */
     static boolean canProbe(State state, long elapsed, boolean repairPending) {
         if (state == State.OCCUPIED) return false;

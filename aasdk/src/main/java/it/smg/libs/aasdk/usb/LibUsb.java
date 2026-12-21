@@ -71,6 +71,12 @@ public class LibUsb {
     }
 
     public LibUsbDevice createDevice(UsbDevice device, UsbManager usbManager){
-        return new LibUsbDevice(this, device, usbManager);
+        return new LibUsbDevice(this, device, usbManager, true);
+    }
+
+    /** The transport needs the endpoints, not the USB display strings. Reading
+     * those strings would open and close the accessory before verification. */
+    public LibUsbDevice createTransport(UsbDevice device, UsbManager usbManager) {
+        return new LibUsbDevice(this, device, usbManager, false);
     }
 }

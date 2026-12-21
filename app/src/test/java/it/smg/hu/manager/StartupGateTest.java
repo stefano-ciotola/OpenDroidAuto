@@ -28,4 +28,12 @@ public class StartupGateTest {
             assertFalse(canProbe(busy, 500_000, false));
         }
     }
+
+    @Test public void rejectHondaRepliesDelayedBySleepOrAStalledService() {
+        assertTrue(fresh(2500, 2500));
+        assertTrue(fresh(2500, 3499));
+        assertFalse(fresh(2500, 3500));
+        assertFalse(fresh(2500, 62000));
+        assertFalse(fresh(2500, 2499));
+    }
 }

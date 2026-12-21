@@ -21,4 +21,10 @@ public class AudioProbeTest {
         assertEquals(35_000, AudioProbe.firstQuestionDelayMs(50_000));
         assertEquals(105_000, AudioProbe.firstQuestionDelayMs(120_000));
     }
+
+    @Test public void theReplyMustComeFromThisWakeCycle() {
+        org.junit.Assert.assertTrue(AudioProbe.freshAnswer(400, 402));
+        org.junit.Assert.assertFalse(AudioProbe.freshAnswer(400, 5400));
+        org.junit.Assert.assertFalse(AudioProbe.freshAnswer(400, 399));
+    }
 }

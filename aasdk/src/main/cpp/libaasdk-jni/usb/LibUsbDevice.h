@@ -36,9 +36,9 @@ public:
     const libusb_interface* interface(const ConfigDescriptorHandle& configDescriptorHandle);
     const libusb_interface_descriptor* interfaceDescriptor(const libusb_interface* interface);
 
-    unsigned char product[256];
-    unsigned char serial[256];
-    unsigned char manufacter[256];
+    unsigned char product[256] = {};
+    unsigned char serial[256] = {};
+    unsigned char manufacter[256] = {};
 
 private:
     DeviceHandle handle_;

@@ -259,6 +259,7 @@ public final class AutoStart {
             // another binder call behind it or keep the activity alive.
             handler.postDelayed(this, 1000);
             if (!reading_.compareAndSet(false, true)) return;
+            final long requestedAt = SystemClock.elapsedRealtime();
             reader_.execute(() -> {
                 StartupGate.State state = StartupGate.State.UNKNOWN;
                 try {
@@ -270,7 +271,11 @@ public final class AutoStart {
                     final StartupGate.State snapshot = state;
                     handler.post(() -> {
                         reading_.set(false);
-                        if (current()) check(snapshot);
+                        if (!current()) return;
+                        // A binder reply from before standby is no longer evidence
+                        // that the screen is available. Query the Honda again.
+                        if (StartupGate.fresh(requestedAt, SystemClock.elapsedRealtime())) check(snapshot);
+                        else run();
                     });
                 }
             });
@@ -280,7 +285,8 @@ public final class AutoStart {
             handler.removeCallbacks(this);
             final long now = SystemClock.elapsedRealtime();
             final boolean canProbe = StartupGate.canProbe(state, now, Interruptions.mark().owed());
-            if (canProbe && AudioProbe.readyForStart(USBManager.instance().applicationContext())) {
+            if (canProbe && AudioProbe.readyForStart(USBManager.instance().applicationContext(),
+                    AutoStart::recheck)) {
                 launch();
                 return;
             }
@@ -288,6 +294,8 @@ public final class AutoStart {
                 notified = true;
                 UserNotice.answer(R.string.autostart_waiting);
             }
+            // A successful audio probe triggers an immediate fresh Honda check.
+            // Keep a slow fallback for an earlier probe, failure or a missing callback.
             handler.postDelayed(this, canProbe && now - since < 1500 ? 75 : 500);
         }
 

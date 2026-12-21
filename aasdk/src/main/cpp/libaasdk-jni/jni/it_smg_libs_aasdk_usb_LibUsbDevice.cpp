@@ -131,3 +131,13 @@ Java_it_smg_libs_aasdk_usb_LibUsbDevice_nativeResetDevice(JNIEnv *env, jobject t
     JLibUsbDevice::Pointer jlibUsbDevice = JLibUsbDevice::getJLibUsbDevice(env, thiz);
     return jlibUsbDevice->resetDevice();
 }
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_it_smg_libs_aasdk_usb_LibUsbDevice_nativeDiscard(JNIEnv *env, jobject thiz) {
+    // Only wrappers which were never passed to JAOAPDevice own both objects.
+    auto* wrapper = JLibUsbDevice::getJLibUsbDevice(env, thiz);
+    if (!wrapper) return;
+    delete wrapper->getLibUsbDevice();
+    delete wrapper;
+}

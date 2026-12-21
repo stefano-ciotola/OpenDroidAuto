@@ -79,6 +79,7 @@ int LibUsbDevice::deviceDescriptor(libusb_device_descriptor &descriptor) {
     int result = libusb_get_device_descriptor(device, &descriptor);
     if (result < LIBUSB_SUCCESS) {
         Log_e("libusb_get_device_descriptor failed: (%d / %s)", result, libusb_error_name(result));
+        return result;
     }
 
     if (descriptor.iManufacturer) {
