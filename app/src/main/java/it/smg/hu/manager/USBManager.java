@@ -1,5 +1,7 @@
 package it.smg.hu.manager;
 
+import it.smg.hu.config.DriveTrace;
+
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -131,6 +133,7 @@ public class USBManager {
 
     public void retryAfterStop(long delay) {
         long now = SystemClock.elapsedRealtime();
+        DriveTrace.event("USB retry delayMs=" + delay);
         AutoStart.app().allowRetry(now);
         retryAt_ = now + delay;
         final long deadline = retryDeadline_ = now + UsbReconnect.WINDOW_MS;
@@ -148,6 +151,7 @@ public class USBManager {
 
     void onHeadUnitReady() {
         if (!HondaPlatform.isAvailable()) return;
+        DriveTrace.event("startup check");
         AutoStart.recheck();
         if (Settings.instance().connectivity.autoStart()) scheduleScan();
     }
@@ -308,6 +312,7 @@ public class USBManager {
         if (device == null) {
             return;
         }
+        DriveTrace.event("USB detach accessory=" + checkAOAPDevice(device));
         boolean expectedAoapReenumeration = false;
         boolean activeDeviceDetached = false;
         synchronized (deviceLock_) {

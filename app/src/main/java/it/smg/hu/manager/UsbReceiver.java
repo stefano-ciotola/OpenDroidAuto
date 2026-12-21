@@ -1,5 +1,7 @@
 package it.smg.hu.manager;
 
+import it.smg.hu.config.DriveTrace;
+
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -28,6 +30,7 @@ public class UsbReceiver extends BroadcastReceiver {
         // DISCLAMER is the spelling used by the Fujitsu Ten firmware.
         if (Intent.ACTION_BOOT_COMPLETED.equals(action) || Intent.ACTION_SCREEN_ON.equals(action)
                 || "com.fujitsu_ten.android.action.DISCLAMER_END".equals(action)) {
+            DriveTrace.event("wake " + action);
             manager.onHeadUnitReady();
         } else if (USBManager.ACTION_USB_PERMISSION.equals(action)) {
             UsbDevice device = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);

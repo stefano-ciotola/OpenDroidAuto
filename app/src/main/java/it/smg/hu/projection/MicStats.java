@@ -1,5 +1,7 @@
 package it.smg.hu.projection;
 
+import it.smg.hu.config.DriveTrace;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.text.SimpleDateFormat;
@@ -566,6 +568,7 @@ public final class MicStats {
     }
 
     private static void addEvent(String event) {
+        DriveTrace.event("mic " + event);
         events_.addFirst(event);
         while (events_.size() > MAX_EVENTS) {
             events_.removeLast();

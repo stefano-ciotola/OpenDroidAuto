@@ -312,7 +312,12 @@
 	<string name="test_profile_echo">Echo canceller</string>
 	<string name="test_profile_echo_about">Ready for the microphone, Siri and calls. Echo cancellation, logs and statistics on.</string>
 	<string name="test_profile_normal">Normal use</string>
-	<string name="test_profile_normal_about">No logs and no statistics on screen: for driving.</string>
+	<string name="test_profile_normal_about">On-screen statistics and system logging off. USB trip logging is independent.</string>
+    <string name="voice_recovery">Recover voice audio on wake</string>
+    <string name="drive_log">USB trip log</string>
+    <string name="drive_waiting">Waiting to write to the USB drive.</string>
+    <string name="drive_written">Last file written to the USB logs folder · %1$s</string>
+    <string name="drive_disabled">Trip log off.</string>
 	<string name="test_profile_active">Profile %1$s: %2$s</string>
 	<string name="test_profile_restart">Part of this profile counts from the next start of Android Auto.</string>
 	<string name="test_profile_custom">No profile is active: a switch was changed by hand.</string>

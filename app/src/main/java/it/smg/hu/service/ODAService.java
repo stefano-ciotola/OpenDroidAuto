@@ -1,5 +1,7 @@
 package it.smg.hu.service;
 
+import it.smg.hu.config.DriveTrace;
+
 import android.app.Notification;
 import android.app.Service;
 import android.content.Intent;
@@ -612,6 +614,7 @@ public class ODAService extends Service implements IAndroidAutoEntityEventHandle
                 stop();
                 return;
             }
+            DriveTrace.event("quit " + error + " code=" + nativeErrorCode);
             Log.e(TAG, "closing with error " + error + "(" + nativeErrorCode + ")");
             errorQuit_ = true;
             if (retryUsb(error, nativeErrorCode)) return;

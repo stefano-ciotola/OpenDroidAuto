@@ -1,0 +1,118 @@
+package it.smg.hu.config;
+
+import android.os.SystemClock;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import it.smg.hu.manager.HondaConnectManager;
+import it.smg.hu.manager.StartTimeline;
+import it.smg.hu.projection.AudioGate;
+import it.smg.hu.projection.AudioStats;
+import it.smg.hu.projection.MicStats;
+import it.smg.hu.projection.VideoOutput;
+
+/**
+ * Road-test APK only. Technical events and counters, independent of global logcat,
+ * the on-screen overlay and the user's production log preferences. No PCM or frames.
+ */
+public final class DriveTrace {
+    public static final String KEY = "road_test_usb_metrics";
+    private static volatile boolean enabled;
+    private static volatile String written;
+    private static final DriveJournal journal = new DriveJournal();
+    private static final AtomicBoolean snapshot = new AtomicBoolean();
+    private static boolean started;
+
+    private DriveTrace() {}
+
+    public static synchronized void configure(boolean on) {
+        enabled = on;
+        if (!on) {
+            written = null;
+            journal.clear();
+            return;
+        }
+        event("JazzPlay road test | wall ms, elapsed ms, uptime ms");
+        if (started) return;
+        started = true;
+        Thread worker = new Thread(DriveTrace::run, "ODA-drive-log");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    public static boolean enabled() { return enabled; }
+    public static String written() { return written; }
+
+    /** Called only on state changes, never for each frame or sample. */
+    public static void event(String detail) {
+        if (!enabled) return;
+        journal.add(stamp() + detail + "\n");
+        snapshot.set(true);
+    }
+
+    private static String stamp() {
+        return System.currentTimeMillis() + " " + SystemClock.elapsedRealtime() + " "
+                + SystemClock.uptimeMillis() + " ";
+    }
+
+    private static void run() {
+        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+        long last = -1;
+        while (true) {
+            try {
+                if (enabled) {
+                    long now = SystemClock.elapsedRealtime();
+                    if (snapshot.getAndSet(false) || (VideoOutput.sessionActive() && now - last >= 10000)) {
+                        last = now;
+                        try {
+                            sample();
+                        } catch (RuntimeException | LinkageError unavailable) {
+                            if (enabled) journal.add(stamp() + "stats unavailable "
+                                    + unavailable.getClass().getSimpleName() + "\n");
+                        }
+                    }
+                    if (journal.pending() && enabled) flush();
+                }
+            } catch (IOException | RuntimeException | LinkageError error) {
+                written = null;
+            }
+            try {
+                Thread.sleep(!enabled ? 5000 : written == null ? 3000 : 1000);
+            } catch (InterruptedException done) {
+                return;
+            }
+        }
+    }
+
+    private static void sample() {
+        StringBuilder text = new StringBuilder(stamp()).append(StartTimeline.app().report());
+        HondaConnectManager honda = HondaConnectManager.instance();
+        if (honda != null) text.append('\n').append(honda.driveStatus());
+        text.append("\nserver stuck=").append(AudioGate.app().stuck())
+                .append('\n').append(AudioStats.report()).append('\n').append(MicStats.report());
+        String video = VideoOutput.activeStatsReport();
+        if (video != null) text.append('\n').append(video);
+        if (enabled) journal.add(text.append("\n\n").toString());
+    }
+
+    private static void flush() throws IOException {
+        String path = Settings.instance().advanced.logDir();
+        if (path == null || path.trim().isEmpty()) {
+            written = null;
+            return;
+        }
+        File base = new File(path.trim()).getCanonicalFile();
+        File logs = new File(base, "logs").getCanonicalFile();
+        // On this unit /mnt/sdcard is internal and usbdrive2 is a separate mount.
+        // Do not create a mount point or use an internal directory as fallback.
+        if (!base.equals(logs.getParentFile()) || !ODALog.verifiedUsb(base)
+                || ODALog.resolveWritableLogBaseDir(base) == null) {
+            written = null;
+            return;
+        }
+        File file = journal.flush(logs, System.currentTimeMillis());
+        written = enabled && file != null ? file.getName() : null;
+    }
+}

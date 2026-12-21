@@ -784,6 +784,7 @@ public class Settings {
 
     public class Advanced extends Base{
 
+        public static final String ROAD_VOICE_RECOVERY = "road_voice_recovery";
         public final static String ADVANCED_ENABLED_DEBUG = "enabledebug";
         public final static String ADVANCED_LOG_DIR = "logDir";
         public final static String ADVANCED_ENABLE_WIFI = "enableWiFi";

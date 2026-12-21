@@ -1,5 +1,7 @@
 package it.smg.hu.projection;
 
+import it.smg.hu.config.DriveTrace;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -277,6 +279,7 @@ public final class AudioStats {
 
     /** To logcat, where there is one (not in the tests on a PC). */
     private static void log(String message) {
+        DriveTrace.event(message);
         try {
             if (it.smg.libs.common.Log.isInfo()) {
                 it.smg.libs.common.Log.i("AudioStats", message);
@@ -288,6 +291,7 @@ public final class AudioStats {
 
     /** The phone started the channel (playback begins). */
     public static void onStart(String channel) {
+        DriveTrace.event("start " + channel);
         synchronized (lock_) {
             final Channel ch = channel(channel);
             if (!ch.started) {
@@ -326,6 +330,7 @@ public final class AudioStats {
 
     /** The phone stopped or suspended the channel. */
     public static void onStop(String channel) {
+        DriveTrace.event("stop " + channel);
         synchronized (lock_) {
             channel(channel).started = false;
         }
@@ -333,6 +338,7 @@ public final class AudioStats {
 
     /** The AudioTrack could not be made or started. */
     public static void onTrackFailed(String channel, String why) {
+        DriveTrace.event("track failed " + channel + " " + why);
         synchronized (lock_) {
             final Channel ch = channel(channel);
             ch.trackFailures++;
@@ -343,6 +349,7 @@ public final class AudioStats {
 
     /** AudioTrack.write returned an error code. */
     public static void onWriteError(String channel, int code) {
+        DriveTrace.event("write failed " + channel + " " + code);
         synchronized (lock_) {
             final Channel ch = channel(channel);
             ch.writeErrors++;

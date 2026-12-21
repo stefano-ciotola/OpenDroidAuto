@@ -1,5 +1,7 @@
 package it.smg.hu.projection;
 
+import it.smg.hu.config.DriveTrace;
+
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
@@ -470,6 +472,9 @@ public class AudioCodec implements IAudioCodec, Runnable {
             // unit's fade passes on it instead of on the first words.
             final long playAt = SystemClock.uptimeMillis();
             boolean firstPacket = prepared;
+            boolean traceFirst = DriveTrace.enabled();
+            boolean traceProgress = traceFirst;
+            if (traceFirst) DriveTrace.event(name_ + " play stream=" + openStream + " prepared=" + prepared);
             final int leadInBytes = VoiceHold.silenceBytes(prepared ? 0 : leadInMs_, sampleRate_, channelConfig_, sampleSize_);
             if (leadInBytes > 0) {
                 if (echo != null && echo.listening()) {
@@ -519,6 +524,21 @@ public class AudioCodec implements IAudioCodec, Runnable {
                         echo.played(data, data.length, gain, trackEmpty(audioTrack, framesWritten));
                     }
                     int written = audioTrack.write(data, 0, data.length);
+                    if (traceFirst || (traceProgress && SystemClock.uptimeMillis() - playAt >= 400)) {
+                        // Only two observations per track. A moving playback head is
+                        // evidence of rendering, not proof the amplifier is audible.
+                        try {
+                            long played = audioTrack.getPlaybackHeadPosition() & 0xFFFFFFFFL;
+                            DriveTrace.event(name_ + (traceFirst ? " first" : " progress")
+                                    + " write=" + written + "/" + data.length
+                                    + " sincePlayMs=" + (SystemClock.uptimeMillis() - playAt)
+                                    + " renderedMs=" + played * 1000 / sampleRate_);
+                        } catch (RuntimeException unavailable) {
+                            DriveTrace.event(name_ + " position unavailable");
+                        }
+                        if (!traceFirst) traceProgress = false;
+                        traceFirst = false;
+                    }
                     if (written < 0) {
                         Log.e(TAG, "AudioTrack.write failed: " + written);
                         AudioStats.onWriteError(name_, written);

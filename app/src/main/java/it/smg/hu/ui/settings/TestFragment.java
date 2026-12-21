@@ -1,5 +1,7 @@
 package it.smg.hu.ui.settings;
 
+import it.smg.hu.config.DriveTrace;
+
 import android.content.Context;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -85,6 +87,13 @@ public class TestFragment extends BaseSettingsFragment {
         note_ = view.findViewById(R.id.test_profile_note);
 
         bindSwitches(view);
+        CheckBox recovery = view.findViewById(R.id.voice_recovery);
+        initCheckBox(recovery, settings.advanced, Settings.Advanced.ROAD_VOICE_RECOVERY, true);
+        CheckBox drive = view.findViewById(R.id.drive_log);
+        initCheckBox(drive, settings.advanced, DriveTrace.KEY, true, () -> {
+            DriveTrace.configure(drive.isChecked());
+            return null;
+        });
 
         view.findViewById(R.id.test_save).setOnClickListener(v -> TestReport.save(v.getContext(), true));
         view.findViewById(R.id.test_clear).setOnClickListener(v -> {
@@ -154,6 +163,29 @@ public class TestFragment extends BaseSettingsFragment {
         styleQuiet((Button) view.findViewById(R.id.test_unmute));
         renderProfiles();
         renderSteps();
+    }
+
+    private final Runnable driveStatus_ = new Runnable() {
+        @Override public void run() {
+            if (getView() == null) return;
+            TextView status = getView().findViewById(R.id.drive_status);
+            String file = DriveTrace.written();
+            if (!DriveTrace.enabled()) status.setText(R.string.drive_disabled);
+            else if (file == null) status.setText(R.string.drive_waiting);
+            else status.setText(getString(R.string.drive_written, file));
+            main_.postDelayed(this, 2000L);
+        }
+    };
+
+    @Override public void onResume() {
+        super.onResume();
+        DriveTrace.event("test settings opened");
+        driveStatus_.run();
+    }
+
+    @Override public void onPause() {
+        main_.removeCallbacks(driveStatus_);
+        super.onPause();
     }
 
     /** The switches the profiles set, each bound to its preference; a change redraws the profiles. */

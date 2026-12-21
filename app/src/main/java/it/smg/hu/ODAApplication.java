@@ -1,5 +1,7 @@
 package it.smg.hu;
 
+import it.smg.hu.config.DriveTrace;
+
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -105,6 +107,9 @@ public class ODAApplication extends MultiDexApplication {
             android.util.Log.w(TAG, "settings profile not applied", e);
         }
         Runtime.initLog(new ODALog());
+        if (HondaPlatform.isAvailable()) {
+            DriveTrace.configure(settings.advanced.get(DriveTrace.KEY, true));
+        }
         ConnectionManager.init(getApplicationContext());
         USBManager.init(getApplicationContext());
         WIFIManager.init(getApplicationContext());
