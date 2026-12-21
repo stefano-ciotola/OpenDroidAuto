@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import it.smg.hu.R;
 import it.smg.hu.projection.AudioProbe;
 import it.smg.libs.aasdk.usb.LibUsbDevice;
+import it.smg.hu.config.DriveTrace;
 import it.smg.hu.config.Settings;
 import it.smg.hu.service.ODAService;
 import it.smg.hu.ui.PlayerActivity;
@@ -225,6 +226,7 @@ public final class AutoStart {
         final long since = SystemClock.elapsedRealtime();
         boolean manual;
         boolean notified;
+        StartupGate.State lastReported;
 
         Pending(LibUsbDevice target, boolean manual) {
             this.target = target;
@@ -285,6 +287,10 @@ public final class AutoStart {
             handler.removeCallbacks(this);
             final long now = SystemClock.elapsedRealtime();
             final boolean canProbe = StartupGate.canProbe(state, now, Interruptions.mark().owed());
+            if (state != lastReported) {
+                lastReported = state;
+                DriveTrace.event("startup Honda=" + state + " canProbe=" + canProbe);
+            }
             if (canProbe && AudioProbe.readyForStart(USBManager.instance().applicationContext(),
                     AutoStart::recheck)) {
                 launch();
@@ -304,6 +310,7 @@ public final class AutoStart {
             pending_ = null;
             final Now now = Now.system();
             if (!manual && !AutoStart.app().onReady(now, true)) return;
+            DriveTrace.event("startup launch manual=" + manual + " waitMs=" + (now.elapsed - since));
             final Context app = USBManager.instance().applicationContext();
             final Intent player = new Intent(app, PlayerActivity.class);
             player.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);

@@ -1,5 +1,7 @@
 package it.smg.hu.manager;
 
+import it.smg.hu.config.DriveTrace;
+
 import android.annotation.SuppressLint;
 import android.app.Instrumentation;
 import android.content.BroadcastReceiver;
@@ -194,6 +196,7 @@ public class HondaConnectManager {
     private BroadcastReceiver btVoiceReceiver_;
     // Media is playing (between MediaAudioOutput start and stop).
     private volatile boolean mediaPlaying_;
+    private final VoiceRecovery voiceRecovery_ = new VoiceRecovery();
 
     // Optional (Advanced > Honda, off by default): hold the Bluetooth voice
     // control rights while the projection is on screen, in case the head unit
@@ -491,14 +494,53 @@ public class HondaConnectManager {
         }
     }
 
+    /** A voice may be the first sound after sleep. Perform the same source
+     * request as media start only when both the grant and actual source are
+     * missing. Never hold the playback thread while the factory radio answers. */
+    public void onSpeechRequested() {
+        int ticket = voiceRecovery_.ticket();
+        if (ticket < 0 || !isPreinstall() || stateMgrManager_ == null || modeMgrManager_ == null) return;
+        if (!DriveTrace.enabled() && (hasAudioFocus_
+                || !settings_.advanced.get(Settings.Advanced.ROAD_VOICE_RECOVERY, true))) return;
+        final long at = SystemClock.elapsedRealtime();
+        modeMgrExecutor_.execute(() -> {
+            if (voiceRecovery_.ticket() != ticket || SystemClock.elapsedRealtime() - at > 1000) return;
+            try {
+                StateMgrInfo info = stateMgrManager_.getAllState();
+                if (info == null) return;
+                int projection = settings_.advanced.modeMgrAudioVideoIdx();
+                boolean eligible = isRunning_ && inForeground_ && !hasAudioFocus_
+                        && !hasAudioFocusForMic_ && !mediaPlaying_
+                        && settings_.advanced.keepSourceOnScreen()
+                        && settings_.advanced.get(Settings.Advanced.ROAD_VOICE_RECOVERY, true)
+                        && startupState(info) == StartupGate.State.READY;
+                boolean blocked;
+                synchronized (headUnitLock_) {
+                    blocked = !Boolean.TRUE.equals(audioPower_) || audioInterruptedLocked()
+                            || info.rdsAlarmInterrupt > 0 || info.rdsInterrupt > 0;
+                }
+                boolean recover = voiceRecovery_.claim(ticket, SystemClock.elapsedRealtime() - at,
+                        eligible, blocked, info.videoAddress, info.audioAddress, projection);
+                DriveTrace.event("speech source=" + info.audioAddress + " video=" + info.videoAddress
+                        + " focus=" + hasAudioFocus_ + " eligible=" + eligible + " blocked=" + blocked
+                        + " recover=" + recover);
+                if (recover) requestAudioFocus();
+            } catch (RuntimeException | LinkageError error) {
+                DriveTrace.event("speech check failed " + error.getClass().getSimpleName());
+            }
+        });
+    }
+
     /** Android Auto media started (MediaAudioOutput.start). */
     public void onMediaStarted(){
+        DriveTrace.event("media start focus=" + hasAudioFocus_ + " source=" + audioSourceAddress());
         mediaPlaying_ = true;
         requestAudioFocus();
     }
 
     /** Android Auto media stopped or was suspended (MediaAudioOutput.stop/suspend). */
     public void onMediaStopped(){
+        DriveTrace.event("media stopped");
         mediaPlaying_ = false;
         releaseAudioFocus();
     }
@@ -528,10 +570,12 @@ public class HondaConnectManager {
                 waitCondOn_ = latch;
                 try {
                     int ret = modeMgrManager_.sendModeMgrOnReqForceVideo(idx, mode);
+                    DriveTrace.event("focus request idx=" + idx + " mode=" + mode + " result=" + ret);
                     if (Log.isDebug()) Log.d(TAG, "requestFocus sendModeMgrOnReqForceVideo result= " + ret);
 
                     if (Log.isDebug()) Log.d(TAG, "requestFocus -> wait for cond");
                     waitForCond(FOCUS_WAIT_TIMEOUT_MS, latch);
+                    DriveTrace.event("focus callback=" + (latch.getCount() == 0) + " granted=" + hasAudioFocus_);
                 } finally {
                     if (waitCondOn_ == latch) {
                         waitCondOn_ = null;
@@ -614,6 +658,9 @@ public class HondaConnectManager {
     public void initAudioBinding(){
         if (Log.isDebug()) Log.d(TAG, "initAudioBinding -> app with auth " + authType());
         inForeground_ = true;
+        voiceRecovery_.visible(true);
+        DriveTrace.event("binding foreground focus=" + hasAudioFocus_ + " keep=" + settings_.advanced.keepSourceOnScreen());
+        if (DriveTrace.enabled() && isPreinstall()) volume_.start();
         // if app has THIRD_PARTY auth will have exclusive audio focus, only bind wheel service
         if (isPreinstall()){
             if (Log.isDebug()) Log.d(TAG, "initAudioBinding -> app auth = preinstall -> register ModeMgr and SW callback");
@@ -775,6 +822,8 @@ public class HondaConnectManager {
     public void sendToBackground(){
         if (Log.isDebug()) Log.d(TAG, "sendToBackground -> app with auth " + authType() + " unregister SW callback");
         inForeground_ = false;
+        voiceRecovery_.visible(false);
+        DriveTrace.event("player background");
         unregisterSteeringMenuCallback();
         unregisterModeMgrSWCallbacks();
         notifySteeringMenuDispMode(0);
@@ -813,6 +862,8 @@ public class HondaConnectManager {
 
     public void endAudioBinding(){
         if (Log.isDebug()) Log.d(TAG, "endAudioBinding -> app with auth " + authType());
+        voiceRecovery_.visible(false);
+        DriveTrace.event("end binding");
         volume_.stop();
 
         inForeground_ = false;
@@ -1472,6 +1523,10 @@ public class HondaConnectManager {
     StartupGate.State startupState() {
         if (stateMgrManager_ == null || modeMgrManager_ == null) return StartupGate.State.UNKNOWN;
         final StateMgrInfo info = stateMgrManager_.getAllState();
+        return startupState(info);
+    }
+
+    private static StartupGate.State startupState(StateMgrInfo info) {
         if (info == null) return StartupGate.State.UNKNOWN;
         return StartupGate.state(info.openingScreen, info.disclaimer, info.antitheft, info.screenOff,
                 info.videoAddress, info.hftState > 0 || info.hftPopup > 0
@@ -1504,6 +1559,7 @@ public class HondaConnectManager {
             wasOn = audioPower_ == null || audioPower_;
             audioPower_ = on;
         }
+        if (wasOn != on) DriveTrace.event("audio power=" + on + " addr=" + address);
         headUnitEvents_.add(on ? "pwr on " + address : "pwr off");
         if (!on && wasOn && isRunning_) {
             mainHandler_.post(() -> Toast.makeText(context_, R.string.honda_audio_off_toast,
@@ -1688,6 +1744,7 @@ public class HondaConnectManager {
     private int noteState(String name, int previous, int value) {
         // Changes only: the first read is the starting point, not an event.
         if (previous != -1 && previous != value) {
+            DriveTrace.event("Honda " + name + " " + previous + " -> " + value);
             headUnitEvents_.add(name + " " + value);
             if (Log.isInfo()) Log.i(TAG, "head unit " + name + " " + previous + " -> " + value);
         }
@@ -1738,6 +1795,18 @@ public class HondaConnectManager {
     public String micVrMode() {
         return !settings_.advanced.hondaMicVrEnabled() ? "off"
                 : settings_.advanced.useBtMicVr() ? "bt" : "ecnc";
+    }
+
+    /** Cached values only, no binder calls or steering wheel history in the log. */
+    public String driveStatus() {
+        synchronized (headUnitLock_) {
+            return "Honda audio=" + audioAddress_ + " video=" + videoAddress_
+                    + " focus=" + hasAudioFocus_ + " foreground=" + inForeground_
+                    + " idx=" + currentIdx_ + " mode=" + currentModeState_
+                    + " media=" + mediaPlaying_ + " power=" + audioPower_
+                    + " interrupted=" + audioInterruptedLocked() + " recoveries=" + reclaims_
+                    + " " + volume_.status();
+        }
     }
 
     public String steeringStatus() {

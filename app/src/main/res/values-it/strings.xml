@@ -297,7 +297,12 @@
 	<string name="test_profile_echo">Antieco</string>
 	<string name="test_profile_echo_about">Pronto per microfono, Siri e chiamate. Antieco, log e statistiche attivi.</string>
 	<string name="test_profile_normal">Uso normale</string>
-	<string name="test_profile_normal_about">Niente log e niente statistiche a schermo: per guidare.</string>
+	<string name="test_profile_normal_about">Statistiche a schermo e log di sistema disattivati. Il registro di viaggio USB è indipendente.</string>
+    <string name="voice_recovery">Recupera audio voce al risveglio</string>
+    <string name="drive_log">Registro di viaggio USB</string>
+    <string name="drive_waiting">Prova completa · In attesa di scrivere sulla chiavetta USB.</string>
+    <string name="drive_written">Prova completa · Ultimo file scritto nella cartella logs della chiavetta USB · %1$s</string>
+    <string name="drive_disabled">Prova completa · Registro di viaggio disattivato.</string>
 	<string name="test_profile_active">Profilo %1$s: %2$s</string>
 	<string name="test_profile_restart">Una parte di questo profilo vale dal prossimo avvio di Android Auto.</string>
 	<string name="test_profile_custom">Nessun profilo attivo: un interruttore è stato cambiato a mano.</string>

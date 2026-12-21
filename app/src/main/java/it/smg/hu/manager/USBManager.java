@@ -1,5 +1,7 @@
 package it.smg.hu.manager;
 
+import it.smg.hu.config.DriveTrace;
+
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -133,6 +135,7 @@ public class USBManager {
 
     public void retryAfterStop(long delay) {
         long now = SystemClock.elapsedRealtime();
+        DriveTrace.event("USB retry delayMs=" + delay);
         AutoStart.app().allowRetry(now);
         retryAt_ = now + delay;
         final long deadline = retryDeadline_ = now + UsbReconnect.WINDOW_MS;
@@ -150,6 +153,7 @@ public class USBManager {
 
     void onHeadUnitReady() {
         if (!HondaPlatform.isAvailable()) return;
+        DriveTrace.event("startup check");
         AutoStart.recheck();
         if (Settings.instance().connectivity.autoStart()) scheduleScan();
     }
@@ -317,6 +321,7 @@ public class USBManager {
         if (device == null) {
             return;
         }
+        DriveTrace.event("USB detach accessory=" + checkAOAPDevice(device));
         boolean expectedAoapReenumeration = false;
         boolean activeDeviceDetached = false;
         synchronized (deviceLock_) {
@@ -503,6 +508,7 @@ public class USBManager {
         if (state != ConnectionState.AOAP_SWITCHING) {
             connection.switchingToAoap(ctx_.getString(R.string.connection_usb_preparing));
         }
+        DriveTrace.event("USB verification queued");
         usbExecutor_.execute(() -> prepareAccessory(request, device));
     }
 
@@ -523,7 +529,11 @@ public class USBManager {
                     if (!preparation_.current(request)) break;
                 }
                 if (transport == null) transport = libUsb_.createTransport(live, usbManager_);
-                if (transport.verifyUsable()) {
+                long started = SystemClock.elapsedRealtime();
+                boolean usable = transport.verifyUsable();
+                DriveTrace.event("USB verification attempt=" + (attempt + 1) + " usable=" + usable
+                        + " durationMs=" + (SystemClock.elapsedRealtime() - started));
+                if (usable) {
                     final LibUsbDevice ready = transport;
                     mainHandler_.post(() -> publishAccessory(request, ready));
                     return;
@@ -533,6 +543,7 @@ public class USBManager {
                 if (attempt == 0) SystemClock.sleep(UsbRetryPolicy.negotiationDelayMs(0));
             }
         } catch (RuntimeException error) {
+            DriveTrace.event("USB verification failed " + error.getClass().getSimpleName());
             Log.w(TAG, "Accessory verification failed", error);
         }
         if (transport != null) {

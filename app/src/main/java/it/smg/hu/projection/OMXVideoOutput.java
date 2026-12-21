@@ -1,5 +1,7 @@
 package it.smg.hu.projection;
 
+import it.smg.hu.config.DriveTrace;
+
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -212,7 +214,7 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
         if (settings.video.decoderSpsLowLatency()) {
             options |= OMXVideoCodec.OPTION_SPS_LOW_LATENCY;
         }
-        if (settings.video.statsOverlay()) {
+        if (settings.video.statsOverlay() || DriveTrace.enabled()) {
             options |= OMXVideoCodec.OPTION_STATS;
         }
         return options;
@@ -342,6 +344,7 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
                 // The first one after the decoder started: the end of a start (StartTimeline).
                 firstFrame_ = false;
                 StartTimeline.app().mark(StartTimeline.FRAME, android.os.SystemClock.elapsedRealtime());
+                DriveTrace.event(StartTimeline.app().report());
             }
             if (Log.isVerbose()) Log.v(TAG, "video message size: " + data.limit());
             videoCodec.mediaDecode(timestamp, data, data.limit());

@@ -295,6 +295,16 @@ public class ODALog implements ILog {
         return points;
     }
 
+    static boolean verifiedUsb(File base) {
+        return verifiedUsb(base.getAbsolutePath(), mountPoints());
+    }
+
+    static boolean verifiedUsb(String path, List<String> mounts) {
+        String mount = mountPointOf(path, mounts);
+        return mount != null && mount.matches("/mnt/sdcard/usbdrive[0-9]+")
+                && path.startsWith(mount + "/");
+    }
+
     private static String canonicalPath(File file) {
         try {
             return file.getCanonicalPath();
