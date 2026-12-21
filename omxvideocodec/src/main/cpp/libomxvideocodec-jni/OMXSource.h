@@ -12,6 +12,8 @@
 #include <mutex>
 #include <thread>
 #include <Data.hpp>
+#include "FrameWake.h"
+#include "H264NalParser.h"
 
 using namespace android;
 
@@ -30,7 +32,8 @@ public:
     status_t start(MetaData *params) override;
     status_t stop() override;
     sp<MetaData> getFormat() override;
-    void queueBuffer(MediaBuffer* buffer);
+    void queueBuffer(MediaBuffer* buffer, const h264::NalInfo& nalInfo);
+    void paceUntil(int64_t pts, FrameWake::Clock::time_point deadline);
 
     // For the software decoder's load monitor: the frames waiting to be
     // decoded, and how many times the backlog limit flushed the queue.
@@ -70,6 +73,7 @@ private:
     std::deque<Pending> pbuffers_;
     std::mutex mutex_;
     std::condition_variable cond_;
+    FrameWake frameWake_;
 
     const std::size_t maxQueuedBuffers_;
     const int64_t maxQueuedDurationUs_;

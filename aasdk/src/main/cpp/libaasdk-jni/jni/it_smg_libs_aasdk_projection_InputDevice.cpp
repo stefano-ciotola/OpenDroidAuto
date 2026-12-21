@@ -1,4 +1,5 @@
 #include <Log.h>
+#include <utility>
 #include <proto/InputEventIndicationMessage.pb.h>
 #include "it_smg_libs_aasdk_projection_InputDevice.h"
 #include "projection/IInputDeviceEventHandler.h"
@@ -136,7 +137,7 @@ Rect JInputDevice::getTouchscreenGeometry() {
 
 void JInputDevice::sendTouchEvent(aasdk::proto::messages::InputEventIndication inputEventIndication) {
     if (eventHandler_ != nullptr){
-        eventHandler_->onTouchEvent(inputEventIndication);
+        eventHandler_->onTouchEvent(std::move(inputEventIndication));
     }
 }
 
@@ -192,8 +193,15 @@ Java_it_smg_libs_aasdk_projection_InputDevice_nativeSendButtonEvent(JNIEnv *env,
 
 extern "C"
 JNIEXPORT void JNICALL
-Java_it_smg_libs_aasdk_projection_InputDevice_nativeSendTouchEvent(JNIEnv *env, jobject thiz, jint action,
-                           jint index, jobjectArray actions) {
+Java_it_smg_libs_aasdk_projection_InputDevice_nativeSendTouchPoints(JNIEnv *env, jobject thiz, jint action,
+                           jint index, jintArray points, jint count) {
+    // One JNI copy, no pinned Java array while building or sending the message.
+    constexpr jint maxPointers = 32;
+    if (!points || count <= 0 || count > maxPointers || index < 0 || index >= count
+            || env->GetArrayLength(points) < count * 3) return;
+    jint packed[maxPointers * 3];
+    env->GetIntArrayRegion(points, 0, count * 3, packed);
+    if (env->ExceptionCheck()) return;
     JInputDevice::Pointer jInputDevice = JInputDevice::getJInputDevice(env, thiz);
 
     aasdk::proto::enums::TouchAction::Enum type;
@@ -227,34 +235,13 @@ Java_it_smg_libs_aasdk_projection_InputDevice_nativeSendTouchEvent(JNIEnv *env, 
     touchEvent->set_touch_action(type);
     touchEvent->set_action_index(index);
 
-    jint len = env->GetArrayLength(actions);
-    for (int i = 0; i < len; i++){
-        jobject jtouch = env->GetObjectArrayElement(actions, i);
-
-        jclass taClass = env->GetObjectClass(jtouch);
-        jfieldID xFieldId = env->GetFieldID(taClass,"x","I");
-        jfieldID yFieldId = env->GetFieldID(taClass,"y","I");
-        jfieldID pointerIdFieldId = env->GetFieldID(taClass,"pointerId","I");
-
-        jint x = env->GetIntField(jtouch, xFieldId);
-        jint y = env->GetIntField(jtouch, yFieldId);
-        jint pointerId = env->GetIntField(jtouch, pointerIdFieldId);
-
-        if(Log::isVerbose()) Log_v("Touch action: [x= %d, y= %d, pointerId= %d, action= %d, actionIndex= %d, timestamp= %ld", x, y, pointerId, action, index, timestamp);
-
-        auto touchLocation = touchEvent->add_touch_location();
-        touchLocation->set_x(x);
-        touchLocation->set_y(y);
-        touchLocation->set_pointer_id(pointerId);
-
-        env->DeleteLocalRef(taClass);
-        taClass = nullptr;
-
-        env->DeleteLocalRef(jtouch);
-        jtouch = nullptr;
+    for (jint i = 0; i < count; ++i) {
+        auto* location = touchEvent->add_touch_location();
+        location->set_x(packed[i * 3]);
+        location->set_y(packed[i * 3 + 1]);
+        location->set_pointer_id(packed[i * 3 + 2]);
     }
-
-    jInputDevice->sendTouchEvent(inputEventIndication);
+    jInputDevice->sendTouchEvent(std::move(inputEventIndication));
 }
 
 extern "C"

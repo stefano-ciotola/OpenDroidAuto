@@ -30,6 +30,7 @@ public class InputDevice extends it.smg.libs.aasdk.projection.InputDevice implem
 
     private final Rect screenGeometry_;
     private final Rect touchScreenGeometry_;
+    private final TouchPoints points_;
     private final boolean isTouchScreenAvailable_;
     private Map<Integer, Integer> supportedButtonCodes_;
 
@@ -80,6 +81,8 @@ public class InputDevice extends it.smg.libs.aasdk.projection.InputDevice implem
         }
         if (Log.isDebug()) Log.d(TAG, "using toucscreen geometry: " + touchScreenGeometry_);
 
+        points_ = new TouchPoints(touchScreenGeometry_.width, touchScreenGeometry_.height,
+                screenGeometry_.width, screenGeometry_.height);
         supportedButtonCodes_ = new HashMap<>();
         for (KeymapFragment.KeyMap c : KeymapFragment.KeyMap.values()){
             int k = settings.keymap.key(c.keyName() + "_code");
@@ -234,15 +237,12 @@ public class InputDevice extends it.smg.libs.aasdk.projection.InputDevice implem
     @Override
     public boolean onTouch(View v, MotionEvent event) {
         int count = event.getPointerCount();
-        if (count > 0) {
-            TouchAction[] ta = new TouchAction[count];
+        int index = event.getActionIndex();
+        if (points_.accepts(count, index)) {
             for (int i = 0; i < count; i++) {
-                final int x = (int) ((event.getX(i) / touchScreenGeometry_.width) * screenGeometry_.width);
-                final int y = (int) ((event.getY(i) / touchScreenGeometry_.height) * screenGeometry_.height);
-                final int owner = event.getPointerId(i);
-                ta[i] = new TouchAction(x, y, owner);
+                points_.set(i, event.getX(i), event.getY(i), event.getPointerId(i));
             }
-            sendTouchEvent(event.getActionMasked(), event.getActionIndex(), ta);
+            sendTouchPoints(event.getActionMasked(), index, points_.data, count);
         }
         return true;
     }

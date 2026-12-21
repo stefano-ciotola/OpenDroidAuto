@@ -1,5 +1,4 @@
 #include "OMXSource.h"
-#include "H264NalParser.h"
 #include "VideoStats.h"
 #include "Log.h"
 
@@ -77,6 +76,7 @@ OMXSource::~OMXSource() {
     {
         std::unique_lock<std::mutex> l(mutex_);
         quitFlag_ = true;
+        frameWake_.stop();
         forwardCond_.notify_one();
     }
     std::lock_guard<std::mutex> guard(joinMutex_);
@@ -89,7 +89,7 @@ OMXSource::~OMXSource() {
     }
 }
 
-void OMXSource::queueBuffer(MediaBuffer* buffer){
+void OMXSource::queueBuffer(MediaBuffer* buffer, const h264::NalInfo& nalInfo) {
     if (Log::isVerbose()) Log_v("add buffer to queue");
     VideoStats& stats = VideoStats::instance();
     std::unique_lock<std::mutex> l(mutex_);
@@ -99,9 +99,6 @@ void OMXSource::queueBuffer(MediaBuffer* buffer){
         return;
     }
 
-    const auto* bufferData = static_cast<const uint8_t*>(buffer->data());
-    const auto* data = bufferData == nullptr ? nullptr : bufferData + buffer->range_offset();
-    const h264::NalInfo nalInfo = h264::inspectNalUnits(data, buffer->range_length());
     if (nalInfo.hasIdr) {
         stats.onKeyFrame(buffer->range_length());
     }
@@ -158,6 +155,7 @@ void OMXSource::queueBuffer(MediaBuffer* buffer){
     }
 
     pbuffers_.push_back(Pending{buffer, nalInfo.hasSlice, false});
+    if (nalInfo.hasSlice) frameWake_.arrived(timestampUs);
     stats.onQueueLength(pbuffers_.size());
 
     if (nalInfo.hasIdr && waitingForSync_) {
@@ -179,6 +177,11 @@ void OMXSource::queueBuffer(MediaBuffer* buffer){
 
 sp<MetaData>  OMXSource::getFormat(){
     return format_;
+}
+
+void OMXSource::paceUntil(int64_t pts, FrameWake::Clock::time_point deadline) {
+    std::unique_lock<std::mutex> lock(mutex_);
+    if (pbuffers_.empty()) frameWake_.waitUntil(lock, pts, deadline);
 }
 
 std::size_t OMXSource::queuedFrames() {
@@ -297,6 +300,7 @@ status_t OMXSource::stop() {
     if (!quitFlag_) {
         if (Log::isInfo()) Log_i("stop");
         quitFlag_ = true;
+        frameWake_.stop();
         if (Log::isVerbose()) Log_v("quit flag to true");
         if (Log::isDebug()) Log_d("delete pbuffer: %d", pbuffers_.size());
         clearQueuedBuffers();

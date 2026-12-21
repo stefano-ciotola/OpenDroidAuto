@@ -345,7 +345,9 @@ void OMXVideoCodec::queueBuffer(common::DataConstBuffer& buffer, int64_t timesta
     mBuffer->meta_data()->clear();
     mBuffer->meta_data()->setInt64(kKeyTime, timestamp);
 
-    source()->queueBuffer(mBuffer);
+    // The SPS rewrite changes parameter values only. Reuse the NAL types
+    // already inspected above rather than parsing the buffer under the queue lock.
+    source()->queueBuffer(mBuffer, nalUnits);
 }
 
 bool OMXVideoCodec::rewriteSps(const uint8_t* data, std::size_t size, std::vector<uint8_t>* patched) {

@@ -3,7 +3,6 @@
 #include "StreamRecorder.h"
 #include "VideoStats.h"
 #include <chrono>
-#include <thread>
 #include <Log.h>
 #include <cstring>
 #include <media/IOMX.h>
@@ -319,9 +318,9 @@ status_t OMXDecoder::read(){
             };
             const int64_t waitUs = pace30_ ? pacer_.waitUs(timestampUs, micros(ready)) : 0;
             int64_t pacedUs = 0;
-            if (waitUs && source_->queuedFrames() == 0) {
-                std::this_thread::sleep_until(ready + std::chrono::microseconds(waitUs));
-                pacedUs = micros(Clock::now()) - micros(ready);
+            if (waitUs) {
+                source_->paceUntil(timestampUs, ready + std::chrono::microseconds(waitUs));
+                if (stats.enabled()) pacedUs = micros(Clock::now()) - micros(ready);
             }
             native_window_set_buffers_timestamp(nativeWindow_.get(),
                                                 NATIVE_WINDOW_TIMESTAMP_AUTO);
@@ -342,10 +341,15 @@ status_t OMXDecoder::read(){
         // release() hands the buffer back to OMXCodec under its lock: the time
         // spent here is how long that lock was held by a callback waiting in
         // OMXSource::read() for the next frame (EarlyReleaseOMX.h).
-        const auto releaseStart = std::chrono::steady_clock::now();
-        videoBuffer->release();
-        VideoStats::instance().onRelease(std::chrono::duration_cast<std::chrono::nanoseconds>(
-                std::chrono::steady_clock::now() - releaseStart).count());
+        VideoStats& stats = VideoStats::instance();
+        if (stats.enabled()) {
+            const auto releaseStart = std::chrono::steady_clock::now();
+            videoBuffer->release();
+            stats.onRelease(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now() - releaseStart).count());
+        } else {
+            videoBuffer->release();
+        }
         videoBuffer = nullptr;
     }
     if (describe) {

@@ -1,11 +1,55 @@
-// c++ -std=c++14 -Iomxvideocodec/src/main/cpp/libomxvideocodec-jni tools/native/frame_pacer_test.cpp -o /tmp/frame_pacer_test && /tmp/frame_pacer_test
+// c++ -std=c++14 -pthread -Iomxvideocodec/src/main/cpp/libomxvideocodec-jni tools/native/frame_pacer_test.cpp -o /tmp/frame_pacer_test && /tmp/frame_pacer_test
 #include "FramePacer.h"
+#include "FrameWake.h"
+#include "H264NalParser.h"
+#include <thread>
 #include <initializer_list>
 #include <cassert>
 #include <cmath>
 #include <cstdio>
 
+static void testWake(bool stop) {
+    using Clock = FrameWake::Clock;
+    FrameWake wake;
+    std::mutex mutex;
+    std::unique_lock<std::mutex> lock(mutex);
+    wake.arrived(100);
+    // The producer cannot acquire the source mutex until waitUntil releases it.
+    std::thread producer([&] {
+        std::lock_guard<std::mutex> guard(mutex);
+        if (stop) wake.stop();
+        else wake.arrived(200);
+    });
+    assert(wake.waitUntil(lock, 100, Clock::now() + std::chrono::seconds(2)));
+    lock.unlock();
+    producer.join();
+    lock.lock();
+    assert(wake.waitUntil(lock, 100, Clock::now()));
+    if (stop) {
+        wake.arrived(200);
+        assert(wake.waitUntil(lock, 200, Clock::now()));
+    } else {
+        // With no new picture, the normal deadline still applies.
+        assert(!wake.waitUntil(lock, 200, Clock::now() + std::chrono::milliseconds(1)));
+    }
+}
+
+static void testPictureTypes() {
+    const uint8_t config[] = {0,0,1,0x67,0x42,0,0,1,0x68,0x21};
+    const uint8_t frame[] = {0,0,0,1,0x67,0x42,0,0,1,0x65,0x80};
+    const uint8_t delta[] = {0,0,1,0x41,0x80};
+    auto sps = h264::inspectNalUnits(config, sizeof(config));
+    assert(sps.hasSps && sps.hasCodecConfig && !sps.hasSlice);
+    auto idr = h264::inspectNalUnits(frame, sizeof(frame));
+    assert(idr.hasSps && idr.hasIdr && idr.hasSlice);
+    auto p = h264::inspectNalUnits(delta, sizeof(delta));
+    assert(!p.hasSps && !p.hasIdr && p.hasSlice);
+}
+
 int main() {
+    testPictureTypes();
+    testWake(false);
+    testWake(true);
     FramePacer pacer;
     const int64_t frame = 33333;
     for (int i = 1; i <= 300; ++i) {

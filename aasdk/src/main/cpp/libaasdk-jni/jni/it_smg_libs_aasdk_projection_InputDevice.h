@@ -33,7 +33,7 @@ private:
     jmethodID hasTouchscreenMethodId_;
     jmethodID getTouchscreenGeometryMethodId_;
 
-    IInputDeviceEventHandler* eventHandler_;
+    IInputDeviceEventHandler* eventHandler_ = nullptr;
 };
 
 }
