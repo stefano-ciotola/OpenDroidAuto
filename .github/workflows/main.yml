@@ -54,6 +54,8 @@ jobs:
       # Builds common's native output first so aasdk's prefab import resolves.
       - name: Build native dependencies for lint
         run: ./gradlew :common:build
+      - name: Compile dashboard instrumentation tests
+        run: ./gradlew :app:compileDebugAndroidTestJavaWithJavac
       # Validate the shipped manifest and resources as well as debug-only diagnostics.
       - name: Lint debug and release
         # Output is captured because a lint task that dies before writing its

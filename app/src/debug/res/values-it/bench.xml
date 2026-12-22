@@ -1,0 +1,8 @@
+<resources>
+	<string name="bench_starting">Banco prova: preparo la riproduzione…</string>
+	<string name="bench_session_active">Chiudi prima Android Auto (Esci dalla proiezione): il banco prova usa lo stesso decoder.</string>
+	<string name="bench_no_recording">Nessuna registrazione trovata. Accendi Video → “Registra il flusso video e le misure per fotogramma”, usa Android Auto per almeno 30 secondi, poi riprova.</string>
+	<string name="bench_saved">Salvato in %1$s</string>
+	<string name="bench_clips_missing">Le clip di riferimento mancano in questa build.</string>
+	<string name="bench_compare_hint">Sinistra: decodificato con le impostazioni attuali. Destra: la stessa immagine disegnata dall\'app. Bande, sfocature o neri diversi solo a sinistra: la perdita è nel decoder o nel percorso verso lo schermo. Uguali: viene dal flusso del box. Indietro per uscire.</string>
+</resources>

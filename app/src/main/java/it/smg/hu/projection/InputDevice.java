@@ -1,8 +1,6 @@
 package it.smg.hu.projection;
 
 import android.content.Context;
-
-import java.lang.ref.WeakReference;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -15,6 +13,7 @@ import android.widget.Toast;
 
 import androidx.annotation.Keep;
 
+import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
 

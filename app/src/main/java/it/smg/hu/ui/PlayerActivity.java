@@ -160,7 +160,7 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
     }
 
     private void initStatsPanel() {
-        getLayoutInflater().inflate(R.layout.player_stats, (FrameLayout) findViewById(R.id.player_content), true);
+        getLayoutInflater().inflate(R.layout.player_stats, (FrameLayout) surfaceView_.getParent(), true);
         statsPanel_ = findViewById(R.id.statsPanel);
         statsPill_ = findViewById(R.id.statsPill);
         statsCard_ = findViewById(R.id.statsCard);

@@ -1,0 +1,8 @@
+<resources>
+    <string name="bench_starting">Banco de testes: preparando a reprodução…</string>
+    <string name="bench_session_active">Feche primeiro o Android Auto (saia da projeção): o banco de testes usa o mesmo decodificador.</string>
+    <string name="bench_no_recording">Nenhuma gravação encontrada. Ative Vídeo → “Gravar o fluxo de vídeo e as medidas por quadro”, use o Android Auto por pelo menos 30 segundos e tente de novo.</string>
+    <string name="bench_saved">Salvo em %1$s</string>
+    <string name="bench_clips_missing">Os clipes de referência faltam nesta versão.</string>
+    <string name="bench_compare_hint">Esquerda: decodificado com as configurações atuais. Direita: a mesma imagem desenhada pelo app. Faixas, borrões ou pretos diferentes só à esquerda: a perda está no decodificador ou no caminho até a tela. Iguais: vem do fluxo do box. Voltar para sair.</string>
+</resources>

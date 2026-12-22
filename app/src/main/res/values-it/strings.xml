@@ -17,8 +17,6 @@
 	<string name="home_stopped_detail">Premi Avvia per ricollegarti.</string>
 	<string name="home_error_title">Problema di connessione</string>
 	<string name="home_error_detail">Controlla il telefono o l\'hotspot, poi riprova.</string>
-	<string name="theme_light">TEMA: CHIARO</string>
-	<string name="theme_dark">TEMA: SCURO</string>
 	<string name="connection_usb_detected">Dispositivo USB rilevato</string>
 	<string name="connection_usb_permission">In attesa del permesso USB</string>
 	<string name="connection_usb_preparing">Preparazione dell\'accessorio USB per Android Auto</string>
@@ -72,10 +70,6 @@
 	<string name="video_settings_experimental_hint">Le statistiche sullo schermo valgono dal prossimo avvio di Android Auto.</string>
 	<string name="video_stats_overlay">Mostra le statistiche video sopra la proiezione</string>
 	<string name="video_decoder_show_at_once">Mostra ogni fotogramma appena decodificato, senza aspettare il successivo (prova; dal prossimo avvio di Android Auto)</string>
-	<string name="bench_starting">Banco prova: preparo la riproduzione…</string>
-	<string name="bench_session_active">Chiudi prima Android Auto (Esci dalla proiezione): il banco prova usa lo stesso decoder.</string>
-	<string name="bench_no_recording">Nessuna registrazione trovata. Accendi Video → “Registra il flusso video e le misure per fotogramma”, usa Android Auto per almeno 30 secondi, poi riprova.</string>
-	<string name="bench_saved">Salvato in %1$s</string>
 	<string name="system_export_start">Esporta i file di sistema della Honda sulla chiavetta (per l\'analisi, sola lettura)</string>
 	<string name="system_export_no_stick">Inserisci una chiavetta FAT32 nell\'altra porta USB e riprova</string>
 	<string name="system_export_progress">Copio i file di sistema (qualche minuto)… %1$d file, %2$d MB</string>
@@ -83,8 +77,6 @@
 	<string name="system_export_failed">Esportazione non riuscita: %1$s</string>
 	<string name="system_export_stop">Ferma</string>
 	<string name="system_export_stopped">Interrotta: %1$d file (%2$d MB) in %3$s.</string>
-	<string name="bench_clips_missing">Le clip di riferimento mancano in questa build.</string>
-	<string name="bench_compare_hint">Sinistra: decodificato con le impostazioni attuali. Destra: la stessa immagine disegnata dall\'app. Bande, sfocature o neri diversi solo a sinistra: la perdita è nel decoder o nel percorso verso lo schermo. Uguali: viene dal flusso del box. Indietro per uscire.</string>
 	<string name="video_software_overload">Video: il processore non regge la decodifica software, passo al decoder Nvidia</string>
 	<string name="video_stats_waiting">Statistiche video: in attesa del primo rapporto…</string>
 	<!-- Tabs of the statistics overlay. -->

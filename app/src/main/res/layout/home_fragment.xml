@@ -54,18 +54,19 @@
             android:textSize="16sp" />
     </LinearLayout>
 
-    <LinearLayout
+    <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginTop="24dp"
-        android:baselineAligned="false"
-        android:orientation="horizontal">
+        android:layout_marginTop="24dp">
 
         <LinearLayout
             android:id="@+id/statusColumn"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_weight="1"
+            android:layout_toLeftOf="@id/startPanel"
+            android:layout_toStartOf="@id/startPanel"
+            android:layout_marginRight="24dp"
+            android:layout_marginEnd="24dp"
             android:orientation="vertical">
 
             <TextView
@@ -136,9 +137,8 @@
 
                 <TextView
                     android:id="@+id/usbStatus"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:textSize="17sp" />
@@ -164,9 +164,8 @@
 
                 <TextView
                     android:id="@+id/wifiStatus"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:textSize="17sp" />
@@ -192,9 +191,8 @@
 
                 <TextView
                     android:id="@+id/videoStatus"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:singleLine="true"
                     android:textSize="17sp" />
             </LinearLayout>
@@ -205,7 +203,8 @@
             android:id="@+id/startPanel"
             android:layout_width="280dp"
             android:layout_height="match_parent"
-            android:layout_marginLeft="24dp" android:layout_marginStart="24dp"
+            android:layout_alignParentRight="true"
+            android:layout_alignParentEnd="true"
             android:orientation="vertical"
             android:padding="24dp">
 
@@ -236,5 +235,5 @@
                 android:ellipsize="end"
                 android:textSize="19sp" />
         </LinearLayout>
-    </LinearLayout>
+    </RelativeLayout>
 </LinearLayout>

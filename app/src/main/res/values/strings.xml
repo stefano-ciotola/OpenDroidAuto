@@ -18,8 +18,6 @@
 	<string name="home_stopped_detail">Press Start when you are ready to open Android Auto again.</string>
 	<string name="home_error_title">Connection needs attention</string>
 	<string name="home_error_detail">Check the phone or hotspot, then try again.</string>
-	<string name="theme_light">THEME: LIGHT</string>
-	<string name="theme_dark">THEME: DARK</string>
 	<string name="connection_usb_detected">USB device detected</string>
 	<string name="connection_usb_permission">Waiting for USB permission</string>
 	<string name="connection_usb_preparing">Preparing Android Auto USB accessory</string>
@@ -73,19 +71,13 @@
 	<string name="video_settings_experimental_hint">The on-screen statistics apply from the next Android Auto start.</string>
 	<string name="video_stats_overlay">Show video statistics over the projection</string>
 	<string name="video_decoder_show_at_once">Show each frame as soon as it is decoded, without waiting for the next one (test; from the next Android Auto start)</string>
-	<string name="bench_starting">Test bench: preparing the replay…</string>
-	<string name="bench_session_active">Close Android Auto first (exit the projection): the test bench uses the same decoder.</string>
-	<string name="bench_no_recording">No recording found. Turn on Video → “Record the video stream and per-frame measurements”, use Android Auto for at least 30 seconds, then try again.</string>
-	<string name="bench_saved">Saved in %1$s</string>
 	<string name="system_export_start">Export the Honda system files to the USB stick (for analysis, read only)</string>
 	<string name="system_export_no_stick">Insert a FAT32 USB stick in the other USB port and try again</string>
-	<string name="system_export_progress">Copying system files… %1$d copied (%2$d MB)</string>
+	<string name="system_export_progress">Copying system files… %1$d (%2$d MB)</string>
 	<string name="system_export_done">Saved %1$d (%2$d MB) in %3$s. Skipped %4$d. Connect the USB drive to your computer.</string>
 	<string name="system_export_failed">Export failed: %1$s</string>
 	<string name="system_export_stop">Stop</string>
 	<string name="system_export_stopped">Stopped after copying %1$d (%2$d MB) to %3$s.</string>
-	<string name="bench_clips_missing">The reference clips are missing from this build.</string>
-	<string name="bench_compare_hint">Left: decoded with the current settings. Right: the same picture drawn by the app. Bands, blur or different blacks only on the left: the loss is in the decoder or the screen path. Both the same: it comes from the box\'s stream. Back to leave.</string>
 	<string name="video_software_overload">Video: the processor cannot keep up with software decoding, switching to the Nvidia decoder</string>
 	<string name="video_stats_waiting">Video statistics: waiting for the first report…</string>
 	<!-- Tabs of the statistics overlay. -->
