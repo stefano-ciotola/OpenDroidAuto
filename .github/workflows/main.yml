@@ -129,7 +129,7 @@ jobs:
           printf '%s\n' "$CERT_OUTPUT"
           if [ "$ODA_STABLE_SIGNING" = "true" ] && [ "$GITHUB_REPOSITORY" = "stefano-ciotola/OpenDroidAuto" ]; then
             # Same certificate as the installed Honda road build. API 15 requires v1.
-            grep -F 'Signer #1 certificate SHA-256 digest: 88cd787e1ea121dbe92eeee6b70ff139cb98fe1f78721db58c4a4ee157bdb997' <<< "$CERT_OUTPUT"
+            grep -F 'certificate SHA-256 digest: 88cd787e1ea121dbe92eeee6b70ff139cb98fe1f78721db58c4a4ee157bdb997' <<< "$CERT_OUTPUT"
             grep -F 'Verified using v1 scheme (JAR signing): true' <<< "$CERT_OUTPUT"
           fi
       - name: Verify release package
