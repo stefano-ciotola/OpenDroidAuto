@@ -174,15 +174,7 @@ public class DayNightSensor implements ISensor, LocationListener {
             HondaConnectManager.instance().setDayNightListener(null);
         }
 
-        if (locationManager_ != null){
-            if (Log.isDebug()) Log.d(TAG, "remove location update");
-            try {
-                locationManager_.removeUpdates(this);
-            } catch (SecurityException revoked) {
-                // Still release the timer thread if location access changed mid-session.
-                if (Log.isWarn()) Log.w(TAG, "Location permission revoked during projection");
-            }
-        }
+        if (locationManager_ != null) removeLocationUpdates();
         Handler handler = handler_;
         HandlerThread handlerThread = handlerThread_;
         handler_ = null;
@@ -198,6 +190,18 @@ public class DayNightSensor implements ISensor, LocationListener {
             handlerThread.quit();
         }
         if (Log.isDebug()) Log.d(TAG, "done");
+    }
+
+    // Lint 8.7 reads the API range prefix "1..22;" as part of the permission.
+    // Both location permissions are declared and checked in the packaged APK.
+    @android.annotation.SuppressLint("MissingPermission")
+    private void removeLocationUpdates() {
+        try {
+            locationManager_.removeUpdates(this);
+        } catch (SecurityException revoked) {
+            // Still release the timer thread if access changed mid-session.
+            if (Log.isWarn()) Log.w(TAG, "Location permission revoked during projection");
+        }
     }
 
     @Override
