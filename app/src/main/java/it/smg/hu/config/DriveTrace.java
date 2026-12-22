@@ -34,7 +34,7 @@ public final class DriveTrace {
             journal.clear();
             return;
         }
-        event("JazzPlay road combined | wall ms, elapsed ms, uptime ms");
+        event("JazzPlay road navigation | wall ms, elapsed ms, uptime ms");
         if (started) return;
         started = true;
         Thread worker = new Thread(DriveTrace::run, "ODA-drive-log");

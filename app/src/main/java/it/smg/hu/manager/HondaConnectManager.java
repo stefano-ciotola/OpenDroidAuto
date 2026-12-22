@@ -494,11 +494,16 @@ public class HondaConnectManager {
         }
     }
 
+    public void onBoxAudioFocus(int request) {
+        if (VoiceRecovery.guidance(request)) onVoiceRequested("GAIN_NAVI");
+    }
+
     /** A voice may be the first sound after sleep. Perform the same source
      * request as media start only when both the grant and actual source are
      * missing. Never hold the playback thread while the factory radio answers. */
-    public void onSpeechRequested() {
+    public void onVoiceRequested(String trigger) {
         int ticket = voiceRecovery_.ticket();
+        if (DriveTrace.enabled()) DriveTrace.event("voice request=" + trigger + " ticket=" + ticket);
         if (ticket < 0 || !isPreinstall() || stateMgrManager_ == null || modeMgrManager_ == null) return;
         if (!DriveTrace.enabled() && (hasAudioFocus_
                 || !settings_.advanced.get(Settings.Advanced.ROAD_VOICE_RECOVERY, true))) return;
@@ -507,13 +512,17 @@ public class HondaConnectManager {
             if (voiceRecovery_.ticket() != ticket || SystemClock.elapsedRealtime() - at > 1000) return;
             try {
                 StateMgrInfo info = stateMgrManager_.getAllState();
-                if (info == null) return;
+                if (info == null) {
+                    DriveTrace.event("voice check unavailable");
+                    return;
+                }
                 int projection = settings_.advanced.modeMgrAudioVideoIdx();
+                StartupGate.State startup = startupState(info);
                 boolean eligible = isRunning_ && inForeground_ && !hasAudioFocus_
                         && !hasAudioFocusForMic_ && !mediaPlaying_
                         && settings_.advanced.keepSourceOnScreen()
                         && settings_.advanced.get(Settings.Advanced.ROAD_VOICE_RECOVERY, true)
-                        && startupState(info) == StartupGate.State.READY;
+                        && startup == StartupGate.State.READY;
                 boolean blocked;
                 synchronized (headUnitLock_) {
                     blocked = !Boolean.TRUE.equals(audioPower_) || audioInterruptedLocked()
@@ -523,7 +532,9 @@ public class HondaConnectManager {
                         eligible, blocked, info.videoAddress, info.audioAddress, projection);
                 DriveTrace.event("speech source=" + info.audioAddress + " video=" + info.videoAddress
                         + " focus=" + hasAudioFocus_ + " eligible=" + eligible + " blocked=" + blocked
-                        + " recover=" + recover);
+                        + " recover=" + recover + " trigger=" + trigger + " startup=" + startup
+                        + " power=" + audioPowerStatus() + " micFocus=" + hasAudioFocusForMic_
+                        + " media=" + mediaPlaying_);
                 if (recover) requestAudioFocus();
             } catch (RuntimeException | LinkageError error) {
                 DriveTrace.event("speech check failed " + error.getClass().getSimpleName());
@@ -569,6 +580,7 @@ public class HondaConnectManager {
                 CountDownLatch latch = new CountDownLatch(1);
                 waitCondOn_ = latch;
                 try {
+                    DriveTrace.event("focus send idx=" + idx + " mode=" + mode);
                     int ret = modeMgrManager_.sendModeMgrOnReqForceVideo(idx, mode);
                     DriveTrace.event("focus request idx=" + idx + " mode=" + mode + " result=" + ret);
                     if (Log.isDebug()) Log.d(TAG, "requestFocus sendModeMgrOnReqForceVideo result= " + ret);
@@ -2108,6 +2120,7 @@ public class HondaConnectManager {
 
             hasAudioFocus_ = (currentModeState_ & ModeMgrMode.NOTIFY_AUDIO) != 0;
             currentIdx_ = idx;
+            DriveTrace.event("focus on idx=" + idx + " mode=" + modestate + " granted=" + hasAudioFocus_);
 
             if (Log.isDebug()) Log.d(TAG, "rcvOnInsCmd currentModeState_ = " + currentModeState_ + ", currentIdx_= " + currentIdx_ + " hasAudioFocus_= " + hasAudioFocus_);
 
@@ -2141,6 +2154,7 @@ public class HondaConnectManager {
                 if (Log.isDebug()) Log.d(TAG, "rcvOffInsCmd currentIdx_ <> idx");
             }
 
+            DriveTrace.event("focus off idx=" + idx + " mode=" + modestate + " granted=" + hasAudioFocus_);
             if (Log.isDebug()) Log.d(TAG, "rcvOffInsCmd hasAudioFocus_ " + hasAudioFocus_ + ", currentModeState_ = " + currentModeState_ + ", currentIdx_= " + currentIdx_);
             if (currentModeState_ == 0) {
                 if (Log.isDebug()) Log.d(TAG, "rcvOffInsCmd currentModeState_ == 0");
@@ -2158,6 +2172,7 @@ public class HondaConnectManager {
         }
 
         public void rcvOnReqCmdFailed(int audioaddr, int videoaddr, int reason) throws RemoteException {
+            DriveTrace.event("focus denied audio=" + audioaddr + " video=" + videoaddr + " reason=" + reason);
             if (Log.isDebug()) Log.d(TAG, "rcvOnReqCmdFailed audioaddr = " + audioaddr + " , videoaddr = " + videoaddr + " , reason = " + reason);
             CountDownLatch onLatch = waitCondOn_;
             if (onLatch != null) {
@@ -2217,6 +2232,7 @@ public class HondaConnectManager {
 
             hasAudioFocus_ = (currentModeState_ & ModeMgrMode.NOTIFY_AUDIO) != 0;
             currentIdx_ = idx;
+            DriveTrace.event("focus on idx=" + idx + " mode=" + modestate + " granted=" + hasAudioFocus_);
 
             if (Log.isDebug()) Log.d(TAG, "rcvOnInsCmd currentModeState_ = " + currentModeState_ + ", currentIdx_= " + currentIdx_ + " hasAudioFocus_= " + hasAudioFocus_);
 
@@ -2253,6 +2269,7 @@ public class HondaConnectManager {
                 if (Log.isDebug()) Log.d(TAG, "rcvOffInsCmd currentIdx_ <> idx");
             }
 
+            DriveTrace.event("focus off idx=" + idx + " mode=" + modestate + " granted=" + hasAudioFocus_);
             if (Log.isDebug()) Log.d(TAG, "rcvOffInsCmd hasAudioFocus_ " + hasAudioFocus_ + ", currentModeState_ = " + currentModeState_ + ", currentIdx_= " + currentIdx_);
             if (currentModeState_ == 0) {
                 if (Log.isDebug()) Log.d(TAG, "rcvOffInsCmd currentModeState_ == 0");
@@ -2270,6 +2287,7 @@ public class HondaConnectManager {
         }
 
         public void rcvOnReqCmdFailed(int audioaddr, int videoaddr, int reason) {
+            DriveTrace.event("focus denied audio=" + audioaddr + " video=" + videoaddr + " reason=" + reason);
             if (Log.isDebug()) Log.d(TAG, "rcvOnReqCmdFailed audioaddr = " + audioaddr + " , videoaddr = " + videoaddr + " , reason = " + reason);
             CountDownLatch onLatch = waitCondOn_;
             if (onLatch != null) {

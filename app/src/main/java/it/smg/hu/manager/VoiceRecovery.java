@@ -3,6 +3,10 @@ package it.smg.hu.manager;
 /** A single opportunity per foreground interval. A stale voice hint cannot
  * change the source after the user has left the player. */
 final class VoiceRecovery {
+    // aasdk/proto/AudioFocusTypeEnum.proto. GAIN_TRANSIENT is ambiguous
+    // (e.g. a call). Only GAIN_NAVI is an explicit early guidance request.
+    static boolean guidance(int request) { return request == 3; }
+
     private int generation;
     private boolean visible;
     private boolean requested;

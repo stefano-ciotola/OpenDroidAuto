@@ -285,9 +285,9 @@
     <string name="test_profile_normal_about">Estatísticas na tela e log do sistema desativados. O registro USB é independente.</string>
     <string name="voice_recovery">Recuperar áudio de voz ao despertar</string>
     <string name="drive_log">Registro de viagem USB</string>
-    <string name="drive_waiting">Teste completo · Aguardando gravação no USB.</string>
-    <string name="drive_written">Teste completo · Último arquivo gravado na pasta logs do USB · %1$s</string>
-    <string name="drive_disabled">Teste completo · Registro de viagem desativado.</string>
+    <string name="drive_waiting">Teste de áudio e navegação · Aguardando gravação no USB.</string>
+    <string name="drive_written">Teste de áudio e navegação · Último arquivo gravado na pasta logs do USB · %1$s</string>
+    <string name="drive_disabled">Teste de áudio e navegação · Registro de viagem desativado.</string>
     <string name="test_profile_active">Perfil %1$s: %2$s</string>
     <string name="test_profile_restart">Parte deste perfil vale a partir do próximo início do Android Auto.</string>
     <string name="test_profile_custom">Nenhum perfil ativo: uma chave foi mudada à mão.</string>

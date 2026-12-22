@@ -315,9 +315,9 @@
 	<string name="test_profile_normal_about">On-screen statistics and system logging off. USB trip logging is independent.</string>
     <string name="voice_recovery">Recover voice audio on wake</string>
     <string name="drive_log">USB trip log</string>
-    <string name="drive_waiting">Combined test · Waiting to write to the USB drive.</string>
-    <string name="drive_written">Combined test · Last file written to the USB logs folder · %1$s</string>
-    <string name="drive_disabled">Combined test · Trip log off.</string>
+    <string name="drive_waiting">Audio and navigation test · Waiting to write to the USB drive.</string>
+    <string name="drive_written">Audio and navigation test · Last file written to the USB logs folder · %1$s</string>
+    <string name="drive_disabled">Audio and navigation test · Trip log off.</string>
 	<string name="test_profile_active">Profile %1$s: %2$s</string>
 	<string name="test_profile_restart">Part of this profile counts from the next start of Android Auto.</string>
 	<string name="test_profile_custom">No profile is active: a switch was changed by hand.</string>

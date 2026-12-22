@@ -214,6 +214,11 @@ void AndroidAutoEntity::onAudioFocusRequest(const aasdk::proto::messages::AudioF
     auto promise = aasdk::channel::SendPromise::defer(strand_, "AndroidAutoEntity_audioFocus");
     promise->then([]() {}, std::bind(&AndroidAutoEntity::onChannelError, this->shared_from_this(), std::placeholders::_1));
     controlServiceChannel_->sendAudioFocusResponse(response, std::move(promise));
+    // Preserve the wire response. A GAIN_NAVI request can precede either
+    // audio output, without a VoiceSession or a navigation screen change.
+    for (const auto& service : serviceList_) {
+        service->audioFocusHint(request.audio_focus_type(), audioFocusState);
+    }
 //    controlServiceChannel_->receive(this->shared_from_this());
 }
 

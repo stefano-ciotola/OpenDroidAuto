@@ -15,6 +15,7 @@ namespace service
         void start() override;
         void stop() override;
         void voiceSession(bool active) override;
+        void audioFocusHint(int request, int response) override;
     private:
         // Control and speech use separate strands. Stop must fence hints
         // before the Java owner deletes its JNI audio output.

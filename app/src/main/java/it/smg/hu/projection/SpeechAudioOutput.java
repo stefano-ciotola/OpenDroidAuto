@@ -27,17 +27,17 @@ public class SpeechAudioOutput extends VoiceAudioOutput {
         if (codec == null || hondaConnectManager_ == null || !hondaConnectManager_.usesHondaStreams()) return;
         if (DriveTrace.enabled()) DriveTrace.event("voice hint=" + active + " focus=" + hondaConnectManager_.hasAudioFocus()
                 + " source=" + hondaConnectManager_.audioSourceAddress());
-        if (active) hondaConnectManager_.onSpeechRequested();
+        if (active) hondaConnectManager_.onVoiceRequested("voice session");
         // A manual lead-in is an alternative to automatic preparation.
         if (active && settings_.audio.voiceLeadInMs() != 0) return;
         codec.prepareVoice(active, currentStreamType());
     }
 
+    @androidx.annotation.Keep
     @Override
-    protected boolean onSoundStarting(int streamType) {
-        // Some boxes do not send a voice-session hint before speech.
-        if (hondaConnectManager_ != null) hondaConnectManager_.onSpeechRequested();
-        return super.onSoundStarting(streamType);
+    public void audioFocusHint(int request, int response) {
+        DriveTrace.event("box audio focus request=" + request + " reply=" + response);
+        if (hondaConnectManager_ != null) hondaConnectManager_.onBoxAudioFocus(request);
     }
 
     @Override

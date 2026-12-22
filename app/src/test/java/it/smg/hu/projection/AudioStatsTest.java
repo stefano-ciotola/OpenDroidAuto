@@ -318,4 +318,62 @@ public class AudioStatsTest {
         assertEquals("system", AudioStats.shortName("SystemAudioOutput"));
         assertEquals("other", AudioStats.shortName("Other"));
     }
+
+    @Test public void musicPacketsCanBeSilentForElevenSeconds() {
+        String channel = "MediaAudioOutput";
+        AudioStats.configure(channel, 48000, 2, 16, 11);
+        AudioStats.onStart(channel);
+        final byte[] silence = pcm(0, 9600);
+        for (int n = 0; n < 110; n++) {
+            AudioStats.onPacket(channel, silence, false);
+            now_ += 100;
+        }
+        assertTrue(AudioStats.report().contains("first packet 0 ms, signal -"));
+        AudioStats.onPacket(channel, pcm(-2000, 960), false);
+        now_ += 150;
+        AudioStats.onPacket(channel, pcm(9000, 960), false);
+        assertTrue(AudioStats.report().contains("first packet 0 ms, signal 11000 ms"));
+    }
+
+    @Test public void lateFirstPacketIsDistinctFromSilentPackets() {
+        String channel = "MediaAudioOutput";
+        AudioStats.configure(channel, 48000, 2, 16, 11);
+        AudioStats.onStart(channel);
+        now_ += 11000;
+        AudioStats.onPacket(channel, pcm(2000, 960), false);
+        assertTrue(AudioStats.report().contains("first packet 11000 ms, signal 11000 ms"));
+    }
+
+    @Test public void delayedSystemGuidanceIsIndependentOfSpeechAndResets() {
+        String system = "SystemAudioOutput";
+        String speech = "SpeechAudioOutput";
+        AudioStats.configure(system, 16000, 1, 16, 15);
+        AudioStats.configure(speech, 16000, 1, 16, 15);
+        AudioStats.onStart(system);
+        AudioStats.onStart(speech);
+        now_ += 20;
+        AudioStats.onPacket(system, pcm(327, 8000), false);
+        AudioStats.onPacket(speech, pcm(328, 160), false);
+        now_ += 620;
+        AudioStats.onPacket(system, pcm(-328, 160), false);
+        String report = AudioStats.report();
+        assertTrue(report.contains("first packet 20 ms, signal 20 ms"));
+        assertTrue(report.contains("first packet 20 ms, signal 640 ms"));
+        AudioStats.onStop(system);
+        AudioStats.onStart(system);
+        assertTrue(!AudioStats.report().contains("signal 640 ms"));
+        now_ += 70;
+        AudioStats.onPacket(system, pcm(-400, 160), false);
+        assertTrue(AudioStats.report().contains("first packet 70 ms, signal 70 ms"));
+    }
+
+    @Test public void stoppedChannelNeverAttributesLateSoundToOldStart() {
+        String channel = "SystemAudioOutput";
+        AudioStats.configure(channel, 16000, 1, 16, 15);
+        AudioStats.onStart(channel);
+        AudioStats.onStop(channel);
+        now_ += 400;
+        AudioStats.onPacket(channel, pcm(2000, 160), false);
+        assertTrue(!AudioStats.report().contains("first packet"));
+    }
 }

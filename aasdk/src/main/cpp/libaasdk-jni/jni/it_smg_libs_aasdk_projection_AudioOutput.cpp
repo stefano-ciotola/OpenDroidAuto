@@ -25,6 +25,7 @@ void JAudioOutput::initJavaMethods() {
     writeMethodId_ = env->GetMethodID(cls, "write", "(JLjava/nio/ByteBuffer;)V" );
 //    writeMethodId_ = env->GetMethodID(cls, "write", "(J[B)V" );
     voiceSessionMethodId_ = env->GetMethodID(cls, "voiceSession", "(Z)V");
+    audioFocusHintMethodId_ = env->GetMethodID(cls, "audioFocusHint", "(II)V");
     startMethodId_ = env->GetMethodID(cls, "start", "()V");
     getSampleSizeMethodId_ = env->GetMethodID(cls, "getSampleSize", "()I");
     getChannelCountMethodId_ = env->GetMethodID(cls, "getChannelCount", "()I");
@@ -53,6 +54,11 @@ bool JAudioOutput::open() {
 void JAudioOutput::voiceSession(bool active) {
     JNIEnv* env = getJniEnv();
     env->CallVoidMethod(androidClass_, voiceSessionMethodId_, active ? JNI_TRUE : JNI_FALSE);
+}
+
+void JAudioOutput::audioFocusHint(int request, int response) {
+    JNIEnv* env = getJniEnv();
+    env->CallVoidMethod(androidClass_, audioFocusHintMethodId_, request, response);
 }
 
 void JAudioOutput::start() {

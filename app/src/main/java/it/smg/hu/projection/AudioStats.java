@@ -42,7 +42,8 @@ public final class AudioStats {
     private static final Clock SYSTEM_CLOCK = new Clock() {
         @Override
         public long nowMs() {
-            return System.currentTimeMillis();
+            // Channel intervals must survive a wall-clock correction at startup.
+            return android.os.SystemClock.elapsedRealtime();
         }
     };
 
@@ -83,7 +84,8 @@ public final class AudioStats {
         /** That sound carried on a track held open: the Honda's channel was already switched. */
         boolean onsetHeld;
         long onsetStartMs;
-        long onsetWaitMs;
+        long onsetWaitMs = -1;
+        long firstSignalMs = -1;
         int onsetFrames;
         int onsetWindowPeak;
         int onsetFirstPeak;
@@ -207,6 +209,15 @@ public final class AudioStats {
             if (ch.onsetPending) {
                 measureOnset(channel, ch, data, now);
             }
+            // The 10 ms onset analysis ends at 500 ms. Keep watching the
+            // already computed peak so long silence can be told from late data.
+            if (ch.started && ch.pcm16 && ch.firstSignalMs < 0 && peak >= ONSET_SOUND_PEAK) {
+                ch.firstSignalMs = Math.max(0, now - ch.startedAtMs);
+                if (DriveTrace.enabled()) {
+                    DriveTrace.event("signal " + shortName(channel) + " firstPacketMs=" + ch.onsetWaitMs
+                            + " firstSignalMs=" + ch.firstSignalMs);
+                }
+            }
             if (ch.windowStartMs == 0) {
                 ch.windowStartMs = now;
             }
@@ -303,6 +314,7 @@ public final class AudioStats {
                 ch.onsetHeld = false;
                 ch.onsetStartMs = ch.startedAtMs;
                 ch.onsetWaitMs = -1;
+                ch.firstSignalMs = -1;
                 ch.onsetFrames = 0;
                 ch.onsetWindowPeak = 0;
                 ch.onsetFirstPeak = 0;
@@ -332,7 +344,9 @@ public final class AudioStats {
     public static void onStop(String channel) {
         DriveTrace.event("stop " + channel);
         synchronized (lock_) {
-            channel(channel).started = false;
+            Channel ch = channel(channel);
+            ch.started = false;
+            ch.onsetPending = false;
         }
     }
 
@@ -388,6 +402,11 @@ public final class AudioStats {
                             .append(" rms ").append(ch.levelRms < 0 ? "?" : MicStats.decibels(ch.levelRms));
                 }
                 text.append(" | starts ").append(ch.starts);
+                if (ch.onsetWaitMs >= 0) {
+                    text.append(" | first packet ").append(ch.onsetWaitMs).append(" ms, signal ");
+                    if (ch.firstSignalMs < 0) text.append("-");
+                    else text.append(ch.firstSignalMs).append(" ms");
+                }
                 if (ch.onMusic > 0 || ch.onNavi > 0) {
                     text.append(" | all speakers x").append(ch.onMusic).append(", navi x").append(ch.onNavi);
                 }
