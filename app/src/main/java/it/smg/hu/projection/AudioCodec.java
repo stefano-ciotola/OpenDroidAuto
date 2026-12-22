@@ -154,17 +154,21 @@ public class AudioCodec implements IAudioCodec, Runnable {
         final byte[] data = new byte[size];
         source.get(data);
 
+        // Read voice samples before handing them to the player, which can
+        // change their gain in place. Music needs no PCM scan in release.
+        final boolean duck = reportsVoice_;
+        final boolean keys = voiceTakesKeys_;
+        final boolean audible = (duck || keys) && VoiceDucking.audible(data);
         final boolean dropped = !queue_.offer(data);
         if (dropped) {
             queue_.poll();
             queue_.offer(data);
         }
-        final int peak = AudioStats.onPacket(name_, data, dropped);
-        if (reportsVoice_ && peak >= VoiceDucking.AUDIBLE_PEAK) {
-            VoiceDucking.app().voiceHeard(SystemClock.uptimeMillis());
-        }
-        if (voiceTakesKeys_ && peak >= VoiceDucking.AUDIBLE_PEAK) {
-            VoiceVolume.app().voiceHeard(SystemClock.uptimeMillis());
+        if (it.smg.hu.BuildConfig.DEBUG) AudioStats.onPacket(name_, data, dropped);
+        if (audible) {
+            final long now = SystemClock.uptimeMillis();
+            if (duck) VoiceDucking.app().voiceHeard(now);
+            if (keys) VoiceVolume.app().voiceHeard(now);
         }
     }
 

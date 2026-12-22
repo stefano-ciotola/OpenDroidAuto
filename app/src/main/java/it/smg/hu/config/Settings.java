@@ -380,7 +380,7 @@ public class Settings {
         }
 
         public boolean statsOverlay() {
-            return get(VIDEO_STATS_OVERLAY, VIDEO_STATS_OVERLAY_DEFAULT_VALUE);
+            return it.smg.hu.BuildConfig.DEBUG && get(VIDEO_STATS_OVERLAY, VIDEO_STATS_OVERLAY_DEFAULT_VALUE);
         }
         public void statsOverlay(boolean value){
             set(VIDEO_STATS_OVERLAY, value);
@@ -842,7 +842,7 @@ public class Settings {
         }
 
         public boolean enabledDebug(){
-            return SP.getBoolean(ADVANCED_ENABLED_DEBUG, ADVANCED_ENABLED_DEBUG_DEFAULT_VALUE);
+            return it.smg.hu.BuildConfig.DEBUG && SP.getBoolean(ADVANCED_ENABLED_DEBUG, ADVANCED_ENABLED_DEBUG_DEFAULT_VALUE);
         }
 
         public void enableWiFi(boolean enabled){
@@ -855,7 +855,8 @@ public class Settings {
 
 
         public int logLevel(){
-            return SP.getInt(ADVANCED_LOG_LEVEL, ADVANCED_LOG_LEVEL_DEFAULT_VALUE);
+            return it.smg.hu.BuildConfig.DEBUG
+                    ? SP.getInt(ADVANCED_LOG_LEVEL, ADVANCED_LOG_LEVEL_DEFAULT_VALUE) : android.util.Log.ERROR;
         }
 
         public void logLevel(int logLevel){
@@ -863,7 +864,7 @@ public class Settings {
         }
 
         public boolean logProtocol(){
-            return SP.getBoolean(ADVANCED_LOG_PROTOCOL, ADVANCED_LOG_PROTOCOL_DEFAULT_VALUE);
+            return it.smg.hu.BuildConfig.DEBUG && SP.getBoolean(ADVANCED_LOG_PROTOCOL, ADVANCED_LOG_PROTOCOL_DEFAULT_VALUE);
         }
 
         public void logProtocol(boolean logProtocol){

@@ -344,7 +344,7 @@ public class OMXVideoOutput extends VideoOutput /*implements Runnable*/ {
                 // The first one after the decoder started: the end of a start (StartTimeline).
                 firstFrame_ = false;
                 StartTimeline.app().mark(StartTimeline.FRAME, android.os.SystemClock.elapsedRealtime());
-                DriveTrace.event(StartTimeline.app().report());
+                if (DriveTrace.enabled()) DriveTrace.event(StartTimeline.app().report());
             }
             if (Log.isVerbose()) Log.v(TAG, "video message size: " + data.limit());
             videoCodec.mediaDecode(timestamp, data, data.limit());

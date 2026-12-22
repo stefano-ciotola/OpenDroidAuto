@@ -10,6 +10,17 @@ public class VoiceDuckingTest {
     private static final float LOW = VoiceDucking.DUCKED_GAIN;
 
     @Test
+    public void fastVoiceGateMatchesTheOriginalPeakForEveryPcm16Value() {
+        byte[] packet = new byte[5];
+        packet[4] = 127; // incomplete sample
+        for (int value = Short.MIN_VALUE; value <= Short.MAX_VALUE; value++) {
+            packet[2] = (byte) value;
+            packet[3] = (byte) (value >> 8);
+            assertEquals(Math.abs(value) >= VoiceDucking.AUDIBLE_PEAK, VoiceDucking.audible(packet));
+        }
+    }
+
+    @Test
     public void theMusicIsLowWhileAVoiceSpeaks() {
         final VoiceDucking ducking = new VoiceDucking();
         assertEquals(1f, ducking.gain(1_000), EPS);

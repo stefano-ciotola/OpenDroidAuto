@@ -17,33 +17,6 @@
         <View style="@style/SettingsDivider" android:tag="divider" />
         <CheckBox android:id="@+id/honda_return_to_projection" style="@style/SettingsSwitch" android:text="@string/advanced_settings_honda_return_to_projection" />
         <View style="@style/SettingsDivider" android:tag="divider" />
-        <CheckBox android:id="@+id/honda_block_bt_voice" style="@style/SettingsSwitch" android:text="@string/advanced_settings_honda_block_bt_voice" />
-        <View style="@style/SettingsDivider" android:tag="divider" />
         <CheckBox android:id="@+id/enable_hondaimid" style="@style/SettingsSwitch" android:text="@string/advanced_settings_enablehondaimid" />
-    </LinearLayout>
-
-    <TextView style="@style/SettingsSection" android:tag="section" android:text="@string/settings_section_indexes" />
-
-    <LinearLayout style="@style/SettingsGroup" android:tag="group">
-        <TextView style="@style/SettingsHint" android:tag="hint" android:text="@string/honda_indexes_hint" />
-        <LinearLayout style="@style/SettingsFieldRow">
-            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/modemgraudiovideo_idx" android:text="@string/advanced_settings_modeMgrAudioVideoIdx" />
-            <EditText android:id="@+id/modemgraudiovideo_idx" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="number" android:maxLines="1" />
-        </LinearLayout>
-        <View style="@style/SettingsDivider" android:tag="divider" />
-        <LinearLayout style="@style/SettingsFieldRow">
-            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/modemgrvideo_idx" android:text="@string/advanced_settings_modeMgrVideoIdx" />
-            <EditText android:id="@+id/modemgrvideo_idx" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="number" android:maxLines="1" />
-        </LinearLayout>
-        <View style="@style/SettingsDivider" android:tag="divider" />
-        <LinearLayout style="@style/SettingsFieldRow">
-            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/sw_mode" android:text="@string/advanced_settings_swmode" />
-            <Spinner android:id="@+id/sw_mode" style="@style/SettingsFieldValue" />
-        </LinearLayout>
-        <View style="@style/SettingsDivider" android:tag="divider" />
-        <LinearLayout style="@style/SettingsFieldRow">
-            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/steeringwheel_idx" android:text="@string/advanced_settings_steeringWheelIdx" />
-            <EditText android:id="@+id/steeringwheel_idx" style="@style/SettingsFieldValue" android:enabled="false" android:imeOptions="actionDone" android:inputType="number" android:maxLines="1" />
-        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

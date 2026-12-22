@@ -359,6 +359,29 @@ public class TestProfilesTest {
     }
 
     @Test
+    public void combinedRoadBuildUpgradesWithoutResettingTheCar() {
+        assertTrue(TestProfiles.applyOnce(store_, TestProfiles.NORMAL, 6));
+        store_.putBoolean(DriveTrace.KEY, true);
+        store_.putBoolean(Settings.Video.VIDEO_STATS_OVERLAY, true);
+        store_.putBoolean(Settings.Advanced.ADVANCED_ENABLED_DEBUG, true);
+        store_.putInt(TestProfiles.MIC_GAIN, 18);
+        store_.putInt(Settings.Audio.MIC_ECHO_DELAY_MS, 192);
+        store_.putInt(Settings.Audio.VOICE_GAIN_DB, 3);
+        store_.putBoolean(Settings.Connectivity.CONN_AUTO_START, false);
+        assertTrue(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
+        assertFalse(store_.getBoolean(DriveTrace.KEY, true));
+        assertFalse(store_.getBoolean(Settings.Video.VIDEO_STATS_OVERLAY, true));
+        assertFalse(store_.getBoolean(Settings.Advanced.ADVANCED_ENABLED_DEBUG, true));
+        assertTrue(store_.getBoolean(Settings.Advanced.ROAD_VOICE_RECOVERY, false));
+        assertEquals(18, store_.getInt(TestProfiles.MIC_GAIN, -1));
+        assertEquals(192, store_.getInt(Settings.Audio.MIC_ECHO_DELAY_MS, -1));
+        assertEquals(3, store_.getInt(Settings.Audio.VOICE_GAIN_DB, -1));
+        assertTrue(store_.getBoolean(Settings.Audio.MIC_ECHO_CANCEL, false));
+        assertFalse(store_.getBoolean(Settings.Connectivity.CONN_AUTO_START, true));
+        assertFalse(TestProfiles.applyOnce(store_, TestProfiles.BUILD_PROFILE, TestProfiles.BUILD_VERSION));
+    }
+
+    @Test
     public void productionKeepsCalibrationAndSwitchesOffDiagnosticsOnce() {
         assertTrue(TestProfiles.applyOnce(store_, TestProfiles.ECHO, 5));
         store_.putBoolean(Settings.Connectivity.CONN_AUTO_START, false);

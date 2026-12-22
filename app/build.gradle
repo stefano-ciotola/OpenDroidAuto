@@ -15,7 +15,6 @@ android {
         targetSdkVersion rootProject.ext.targetSdk
         versionCode rootProject.ext.versionCode
         versionName rootProject.ext.versionName
-        versionNameSuffix "-fork"
         multiDexEnabled true
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -27,9 +26,11 @@ android {
             }
         }
 
-        buildFeatures {
-            aidl = true;
-        }
+    }
+
+    buildFeatures {
+        aidl = true
+        buildConfig = true
     }
 
     splits {
@@ -72,6 +73,7 @@ android {
         release {
             signingConfig signingConfigs.release.storeFile != null ? signingConfigs.release : signingConfigs.debug
             minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
 
 //            packagingOptions {

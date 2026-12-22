@@ -169,7 +169,7 @@
 	<string name="mic_channel_both">Both, averaged</string>
 	<string name="mic_channel_left">Left only</string>
 	<string name="mic_channel_right">Right only</string>
-	<string name="advanced_settings_mic_echo_cancel">Echo canceller in calls: takes the caller\'s own voice out of the microphone (test)</string>
+	<string name="advanced_settings_mic_echo_cancel">Call echo cancellation</string>
 	<string name="advanced_settings_enablehondaimid">Enable Honda iMid</string>
 	<string name="advanced_settings_honda_keep_source">Android Auto is the audio source while it is on screen: the steering wheel keys go to it and the radio goes quiet</string>
 	<string name="advanced_settings_honda_return_to_projection">Return to Android Auto after calls, reverse camera and Honda voice</string>
@@ -275,7 +275,7 @@
 	<string name="conn_settings_auto_start">Start Android Auto by itself when the box is ready</string>
 	<string name="conn_auto_start_hint">Once each time the car is switched on or the box is plugged in: after you leave the projection it does not start again until the car is switched off or the box plugged in again.</string>
 	<string name="advanced_settings_voice_all_speakers">Voice on every speaker: Siri and the navigator mixed into the music, at its volume, the music lowered while they speak (with the radio on they stay on the driver\'s speaker)</string>
-	<string name="advanced_settings_voice_gain">Voice volume on the driver\'s speaker (also with the steering wheel\'s volume keys while it speaks)</string>
+	<string name="advanced_settings_voice_gain">Siri and navigation volume</string>
 	<string name="voice_gain_label">Voice</string>
 	<string name="advanced_settings_voice_lead_in">Silence before the voice</string>
 	<string name="advanced_settings_voice_test_hint">Voice channel test: four low beeps, then four high ones, one every quarter of a second. If the Honda cuts the beginning you hear fewer low beeps: 3 = about a quarter of a second is cut, 2 = half a second, 1 = three quarters, 0 = a second or more. With enough silence before, you hear all four.</string>
@@ -367,7 +367,7 @@
 	<string name="test_unmute_no_service">This head unit does not have the Honda\'s service for it.</string>
 	<string name="test_unmute_failed">The Honda did not take the command.</string>
 	<string name="advanced_settings_mic_gain">Microphone gain</string>
-	<string name="audio_mic_gain_hint">Only if the microphone test in Tests says the level is low: it raises the noise together with the voice.</string>
+	<string name="audio_mic_gain_hint">Higher gain also amplifies background noise.</string>
 	<string name="test_step_mic">Siri, by tapping a message</string>
 	<string name="test_step_mic_text">Tap a message in CarPlay and dictate a reply without saying «Hey Siri». Did Siri get the words right? Cancel before sending.</string>
 	<string name="test_step_call">Call</string>

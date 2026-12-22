@@ -31,7 +31,7 @@
             android:layout_width="match_parent"
             android:layout_height="8dp" />
 
-        <!-- Seven sections: they scroll when the head unit's own bars leave too little height. -->
+        <!-- Sections: they scroll when the head unit's own bars leave too little height. -->
         <ScrollView
             android:id="@+id/settingsNavScroll"
             android:layout_width="match_parent"
@@ -77,6 +77,7 @@
 
                 <TextView
                     android:id="@+id/test_settings"
+                    android:visibility="gone"
                     style="@style/SettingsNavItem"
                     android:text="@string/settings_nav_tests" />
             </LinearLayout>

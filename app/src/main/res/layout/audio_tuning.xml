@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView style="@style/SettingsSection" android:tag="section" android:text="@string/settings_nav_advanced" />
+    <LinearLayout style="@style/SettingsGroup" android:tag="group">
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/voice_lead_in" android:text="@string/advanced_settings_voice_lead_in" />
+            <Spinner android:id="@+id/voice_lead_in" style="@style/SettingsFieldValue" />
+        </LinearLayout>
+        <TextView style="@style/SettingsHint" android:tag="hint" android:paddingTop="0dp" android:paddingBottom="12dp"
+            android:text="@string/audio_voice_lead_in_hint" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <CheckBox android:id="@+id/enable_hondamicvr" style="@style/SettingsSwitch" android:text="@string/advanced_settings_enablehondamicvr" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <CheckBox android:id="@+id/enable_usebtmicvr" style="@style/SettingsSwitch" android:text="@string/advanced_settings_usebtmicvr" />
+        <View style="@style/SettingsDivider" android:tag="divider" />
+        <LinearLayout style="@style/SettingsFieldRow">
+            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/mic_source" android:text="@string/advanced_settings_mic_source" />
+            <Spinner android:id="@+id/mic_source" style="@style/SettingsFieldValue" />
+        </LinearLayout>
+    </LinearLayout>
+</merge>

@@ -28,6 +28,7 @@ public final class DriveTrace {
     private DriveTrace() {}
 
     public static synchronized void configure(boolean on) {
+        if (!it.smg.hu.BuildConfig.DEBUG) return;
         enabled = on;
         if (!on) {
             written = null;
@@ -42,12 +43,12 @@ public final class DriveTrace {
         worker.start();
     }
 
-    public static boolean enabled() { return enabled; }
+    public static boolean enabled() { return it.smg.hu.BuildConfig.DEBUG && enabled; }
     public static String written() { return written; }
 
     /** Called only on state changes, never for each frame or sample. */
     public static void event(String detail) {
-        if (!enabled) return;
+        if (!enabled()) return;
         journal.add(stamp() + detail + "\n");
         snapshot.set(true);
     }

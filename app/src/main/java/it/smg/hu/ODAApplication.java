@@ -107,7 +107,7 @@ public class ODAApplication extends MultiDexApplication {
             android.util.Log.w(TAG, "settings profile not applied", e);
         }
         Runtime.initLog(new ODALog());
-        if (HondaPlatform.isAvailable()) {
+        if (BuildConfig.DEBUG && HondaPlatform.isAvailable()) {
             DriveTrace.configure(settings.advanced.get(DriveTrace.KEY, true));
         }
         ConnectionManager.init(getApplicationContext());

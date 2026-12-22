@@ -38,7 +38,7 @@ import it.smg.libs.common.Log;
  * switches say, so the answers give way to a note that says how to start it
  * again; the step is among the preferences and is here again afterwards.
  *
- * The panel takes every touch that falls on it (activity_player.xml), not
+ * The panel takes every touch that falls on it (player_stats.xml), not
  * only those on its buttons: the card hides what CarPlay has underneath.
  *
  * The same steps, answers and profiles as the Prove section of the settings:
@@ -52,7 +52,7 @@ final class TestOverlay {
     private static final String TAG = "TestOverlay";
 
     /** The layout its views are in (PlayerActivity inflates it), named so tools/ui_ids_check.py checks them. */
-    static final int LAYOUT = R.layout.activity_player;
+    static final int LAYOUT = R.layout.player_stats;
     /** The step shown, among the preferences: the projection is closed and opened again during a test session. */
     static final String STEP = "test_step";
     /** An answer stays lit this long before the next step comes up; taps on the answers are ignored meanwhile. */

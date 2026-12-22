@@ -184,7 +184,7 @@
     <string name="mic_channel_both">Os dois, em média</string>
     <string name="mic_channel_left">Só o esquerdo</string>
     <string name="mic_channel_right">Só o direito</string>
-    <string name="advanced_settings_mic_echo_cancel">Anti-eco nas chamadas: tira do microfone a voz de quem liga (teste)</string>
+    <string name="advanced_settings_mic_echo_cancel">Cancelamento de eco nas chamadas</string>
     <string name="advanced_settings_enablehondaimid">Enable Honda iMid</string>
     <string name="advanced_settings_honda_keep_source">O Android Auto é a fonte de áudio quando está na tela: as teclas do volante vão para ele e o rádio fica em silêncio</string>
     <string name="advanced_settings_honda_return_to_projection">Voltar ao Android Auto após chamadas, câmera de ré e comandos de voz Honda</string>
@@ -248,7 +248,7 @@
     <string name="conn_settings_auto_start">Iniciar o Android Auto sozinho quando o box estiver pronto</string>
     <string name="conn_auto_start_hint">Uma vez a cada vez que o carro é ligado ou o box é conectado: depois de sair da projeção, não reinicia até desligar o carro ou reconectar o box.</string>
     <string name="advanced_settings_voice_all_speakers">Voz em todos os alto-falantes: Siri e navegador misturados à música, no seu volume, com a música mais baixa enquanto falam (com o rádio ligado ficam no alto-falante do motorista)</string>
-    <string name="advanced_settings_voice_gain">Volume da voz no alto-falante do motorista (também com as teclas de volume do volante enquanto fala)</string>
+    <string name="advanced_settings_voice_gain">Volume da Siri e navegação</string>
     <string name="voice_gain_label">Voz</string>
     <string name="advanced_settings_voice_lead_in">Silêncio antes da voz</string>
     <string name="advanced_settings_voice_test_hint">Teste do canal da voz: quatro bipes graves e depois quatro agudos, um a cada quarto de segundo. Se o Honda corta o início, ouvem-se menos bipes graves: 3 = corta cerca de um quarto de segundo, 2 = meio segundo, 1 = três quartos, 0 = um segundo ou mais. Com silêncio suficiente antes, ouvem-se os quatro.</string>
@@ -337,7 +337,7 @@
     <string name="test_unmute_no_service">Este rádio não tem o serviço do Honda necessário.</string>
     <string name="test_unmute_failed">O Honda não aceitou o comando.</string>
     <string name="advanced_settings_mic_gain">Ganho do microfone</string>
-    <string name="audio_mic_gain_hint">Só se o teste do microfone em Testes disser que o nível está baixo: aumenta o ruído junto com a voz.</string>
+    <string name="audio_mic_gain_hint">Um ganho maior também amplifica o ruído de fundo.</string>
     <string name="test_step_mic">Siri, tocando numa mensagem</string>
     <string name="test_step_mic_text">Toque em uma mensagem no CarPlay e dite uma resposta sem dizer «E aí Siri». A Siri entendeu a frase? Cancele antes de enviar.</string>
     <string name="test_step_call">Chamada</string>

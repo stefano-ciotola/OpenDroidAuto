@@ -156,11 +156,11 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
         if (Settings.instance().video.surfaceRgbx()) {
             surfaceView_.getHolder().setFormat(android.graphics.PixelFormat.RGBX_8888);
         }
-        initStatsPanel();
         surfaceView_.getHolder().addCallback(this);
     }
 
     private void initStatsPanel() {
+        getLayoutInflater().inflate(R.layout.player_stats, (FrameLayout) findViewById(R.id.player_content), true);
         statsPanel_ = findViewById(R.id.statsPanel);
         statsPill_ = findViewById(R.id.statsPill);
         statsCard_ = findViewById(R.id.statsCard);
@@ -451,9 +451,10 @@ public class PlayerActivity extends Activity implements ServiceConnection, Surfa
 
         statsHandler_.removeCallbacks(statsTick_);
         if (Settings.instance().video.statsOverlay()) {
+            if (statsPanel_ == null) initStatsPanel();
             statsPanel_.setVisibility(View.VISIBLE);
             statsHandler_.post(statsTick_);
-        } else {
+        } else if (statsPanel_ != null) {
             statsPanel_.setVisibility(View.GONE);
         }
     }

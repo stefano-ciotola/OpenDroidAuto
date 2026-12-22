@@ -37,7 +37,9 @@ jobs:
         run: ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/17.2.4988734 bash aasdk/src/main/cpp/libs/openssl/build.sh
       - name: Check it on an emulated Cortex-A9
         run: ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/17.2.4988734 bash tools/native/openssl_check.sh
+      # Keep the tested production commit immutable. Regenerate on a topic branch.
       - name: Commit the libraries
+        if: github.ref != 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

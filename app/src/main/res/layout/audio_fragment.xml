@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Audio: the voice of Siri and of the navigator, and the microphone.
-     Ids are the ones AudioFragment binds. The tests on them are in Prove. -->
+     Ids are the ones AudioFragment binds. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -12,13 +12,6 @@
 
     <LinearLayout style="@style/SettingsGroup" android:tag="group">
         <LinearLayout style="@style/SettingsFieldRow">
-            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/voice_lead_in" android:text="@string/advanced_settings_voice_lead_in" />
-            <Spinner android:id="@+id/voice_lead_in" style="@style/SettingsFieldValue" />
-        </LinearLayout>
-        <TextView style="@style/SettingsHint" android:tag="hint" android:paddingTop="0dp" android:paddingBottom="12dp"
-            android:text="@string/audio_voice_lead_in_hint" />
-        <View style="@style/SettingsDivider" android:tag="divider" />
-        <LinearLayout style="@style/SettingsFieldRow">
             <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/voice_gain" android:text="@string/advanced_settings_voice_gain" />
             <Spinner android:id="@+id/voice_gain" style="@style/SettingsFieldValue" />
         </LinearLayout>
@@ -27,14 +20,7 @@
     <TextView style="@style/SettingsSection" android:tag="section" android:text="@string/settings_section_microphone" />
 
     <LinearLayout style="@style/SettingsGroup" android:tag="group">
-        <CheckBox android:id="@+id/enable_hondamicvr" style="@style/SettingsSwitch" android:text="@string/advanced_settings_enablehondamicvr" />
-        <View style="@style/SettingsDivider" android:tag="divider" />
-        <CheckBox android:id="@+id/enable_usebtmicvr" style="@style/SettingsSwitch" android:text="@string/advanced_settings_usebtmicvr" />
-        <View style="@style/SettingsDivider" android:tag="divider" />
-        <LinearLayout style="@style/SettingsFieldRow">
-            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/mic_source" android:text="@string/advanced_settings_mic_source" />
-            <Spinner android:id="@+id/mic_source" style="@style/SettingsFieldValue" />
-        </LinearLayout>
+        <CheckBox android:id="@+id/call_echo" style="@style/SettingsSwitch" android:text="@string/advanced_settings_mic_echo_cancel" />
         <View style="@style/SettingsDivider" android:tag="divider" />
         <LinearLayout style="@style/SettingsFieldRow">
             <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/mic_gain" android:text="@string/advanced_settings_mic_gain" />

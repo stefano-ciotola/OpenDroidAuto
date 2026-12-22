@@ -32,6 +32,15 @@ final class VoiceDucking {
         return APP;
     }
 
+    /** PCM16 little endian. Stop as soon as the packet crosses the voice threshold. */
+    static boolean audible(byte[] data) {
+        for (int i = 0; i + 1 < data.length; i += 2) {
+            int sample = (data[i] & 255) | (data[i + 1] << 8);
+            if (sample >= AUDIBLE_PEAK || sample <= -AUDIBLE_PEAK) return true;
+        }
+        return false;
+    }
+
     /** A voice sound starts on the music's channel. */
     synchronized void voiceStarted(long now) {
         active_++;

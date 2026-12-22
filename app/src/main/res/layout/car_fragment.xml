@@ -46,43 +46,4 @@
         <View style="@style/SettingsDivider" android:tag="divider" />
         <CheckBox android:id="@+id/left_drive" style="@style/SettingsSwitch" android:text="@string/car_settings_left_drive" />
     </LinearLayout>
-
-    <TextView style="@style/SettingsSection" android:tag="section" android:text="@string/settings_section_vehicle" />
-
-    <LinearLayout style="@style/SettingsGroup" android:tag="group">
-        <LinearLayout style="@style/SettingsFieldRow">
-            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/hu_name" android:text="@string/car_settings_hu_name" />
-            <EditText android:id="@+id/hu_name" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="text" android:maxLines="1" />
-        </LinearLayout>
-        <View style="@style/SettingsDivider" android:tag="divider" />
-        <LinearLayout style="@style/SettingsFieldRow">
-            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/car_model" android:text="@string/car_settings_model" />
-            <EditText android:id="@+id/car_model" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="text" android:maxLines="1" />
-        </LinearLayout>
-        <View style="@style/SettingsDivider" android:tag="divider" />
-        <LinearLayout style="@style/SettingsFieldRow">
-            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/car_year" android:text="@string/car_settings_year" />
-            <EditText android:id="@+id/car_year" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="number" android:maxLines="1" />
-        </LinearLayout>
-        <View style="@style/SettingsDivider" android:tag="divider" />
-        <LinearLayout style="@style/SettingsFieldRow">
-            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/hu_make" android:text="@string/car_settings_hu_make" />
-            <EditText android:id="@+id/hu_make" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="text" android:maxLines="1" />
-        </LinearLayout>
-        <View style="@style/SettingsDivider" android:tag="divider" />
-        <LinearLayout style="@style/SettingsFieldRow">
-            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/hu_model" android:text="@string/car_settings_hu_model" />
-            <EditText android:id="@+id/hu_model" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="text" android:maxLines="1" />
-        </LinearLayout>
-        <View style="@style/SettingsDivider" android:tag="divider" />
-        <LinearLayout style="@style/SettingsFieldRow">
-            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/sw_build" android:text="@string/car_settings_sw_build" />
-            <EditText android:id="@+id/sw_build" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="text" android:maxLines="1" />
-        </LinearLayout>
-        <View style="@style/SettingsDivider" android:tag="divider" />
-        <LinearLayout style="@style/SettingsFieldRow">
-            <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/sw_version" android:text="@string/car_settings_sw_version" />
-            <EditText android:id="@+id/sw_version" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="text" android:maxLines="1" />
-        </LinearLayout>
-    </LinearLayout>
 </LinearLayout>

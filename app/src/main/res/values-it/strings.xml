@@ -5,9 +5,9 @@
 	<string name="home_status_waiting">IN ATTESA</string>
 	<string name="home_status_ready">PRONTO</string>
 	<string name="home_waiting_title">Collega il telefono</string>
-	<string name="home_waiting_detail">Usa il cavo USB. Il pulsante di avvio comparirà qui a destra.</string>
+	<string name="home_waiting_detail">Collega il telefono o l\'adattatore via USB.</string>
 	<string name="home_ready_title">Telefono pronto</string>
-	<string name="home_ready_detail">Collegato via USB. Premi Avvia per aprire Android Auto.</string>
+	<string name="home_ready_detail">Premi Avvia per aprire la proiezione.</string>
 	<string name="home_usb_waiting">USB in attesa</string>
 	<string name="home_wifi_off">Wi-Fi spento</string>
 	<string name="home_retry">RIPROVA</string>
@@ -21,16 +21,16 @@
 	<string name="home_status_stopped">TERMINATO</string>
 	<string name="home_status_error">VERIFICA CONNESSIONE</string>
 	<string name="home_permission_title">In attesa del permesso USB</string>
-	<string name="home_permission_detail">Consenti l\'accesso USB per preparare Android Auto.</string>
-	<string name="home_connecting_title">Connessione ad Android Auto</string>
-	<string name="home_aoap_detail">Preparazione automatica della USB. Tieni il cavo collegato durante il ripristino.</string>
-	<string name="home_connecting_detail">Avvio della sessione Android Auto.</string>
-	<string name="home_stopping_title">Chiusura di Android Auto</string>
+	<string name="home_permission_detail">Consenti l\'accesso USB per continuare.</string>
+	<string name="home_connecting_title">Connessione in corso</string>
+	<string name="home_aoap_detail">Preparazione USB. Lascia il cavo collegato.</string>
+	<string name="home_connecting_detail">Avvio della proiezione.</string>
+	<string name="home_stopping_title">Chiusura della sessione</string>
 	<string name="home_stopping_detail">Rilascio della connessione USB, attendi.</string>
-	<string name="home_connected_title">Android Auto connesso</string>
-	<string name="home_connected_detail">La proiezione di Android Auto è attiva.</string>
+	<string name="home_connected_title">Dispositivo connesso</string>
+	<string name="home_connected_detail">Proiezione attiva.</string>
 	<string name="home_stopped_title">Sessione terminata</string>
-	<string name="home_stopped_detail">Premi Avvia quando vuoi riaprire Android Auto.</string>
+	<string name="home_stopped_detail">Premi Avvia per ricollegarti.</string>
 	<string name="home_error_title">Problema di connessione</string>
 	<string name="home_error_detail">Controlla il telefono o l\'hotspot, poi riprova.</string>
 	<string name="home_usb_ready">USB pronta</string>
@@ -65,7 +65,7 @@
 	<string name="connection_user_stopping">Chiusura di Android Auto e rilascio della USB</string>
 	<string name="connection_native_error">Errore di Android Auto: %1$s</string>
 	<string name="connection_native_error_code">Errore di Android Auto: %1$s (codice %2$d)</string>
-	<string name="car_settings">Impostazioni auto</string>
+	<string name="car_settings">Auto</string>
 	<string name="car_settings_hu_name">Nome</string>
 	<string name="car_settings_model">Modello</string>
 	<string name="car_settings_year">Anno</string>
@@ -73,16 +73,16 @@
 	<string name="car_settings_hu_model">Modello dell\'autoradio</string>
 	<string name="car_settings_sw_build">Build del software</string>
 	<string name="car_settings_sw_version">Versione del software</string>
-	<string name="car_settings_play_media_during_vr">Continua l\'audio dell\'auto durante i comandi vocali</string>
+	<string name="car_settings_play_media_during_vr">Mantieni la musica durante i comandi vocali</string>
 	<string name="car_settings_hide_clock">Nascondi l\'orologio di Android Auto</string>
-	<string name="car_settings_hide_hu_clock">Nascondi l\'orologio dell\'autoradio durante Android Auto (Honda Connect)</string>
+	<string name="car_settings_hide_hu_clock">Nascondi l\'orologio Honda durante la proiezione</string>
 	<string name="car_settings_left_drive">Guida a sinistra</string>
 	<string name="car_settings_aa_wifi">Usa Android Auto wireless</string>
 	<string name="app_language">Lingua dell\'app</string>
 	<string name="app_language_system">Lingua del sistema</string>
 
 	<string name="video_settings_sw_dec">Usa il decoder software (può essere lento)</string>
-	<string name="video_settings">Impostazioni video</string>
+	<string name="video_settings">Video</string>
 	<string name="video_settings_resolution">Risoluzione</string>
 	<string name="video_settings_dpi">DPI</string>
 	<string name="video_settings_margin">Margini</string>
@@ -90,10 +90,10 @@
 	<string name="video_settings_nightmode">Modalità notte</string>
 	<string name="video_settings_light_sensor_missing">Sensore di luce non disponibile, uso ORARIO/GPS</string>
 	<string name="audio_settings_micsource">Sorgente del microfono</string>
-	<string name="video_show_media_notification">Mostra la notifica multimediale quando l\'app è in background</string>
-	<string name="video_show_navigation_notification">Mostra la notifica di navigazione quando l\'app è in background</string>
-	<string name="video_show_app_badge">Mostra l\'icona dell\'app quando è in background</string>
-	<string name="video_show_start_popup">Mostra «Android Auto disponibile» in alto quando si collega il telefono o il box</string>
+	<string name="video_show_media_notification">Notifiche musicali</string>
+	<string name="video_show_navigation_notification">Indicazioni del navigatore</string>
+	<string name="video_show_app_badge">Icona di JazzPlay</string>
+	<string name="video_show_start_popup">Avviso di dispositivo collegato</string>
 	<string name="video_settings_experimental">Diagnostica e opzioni sperimentali del decoder</string>
 	<string name="video_settings_experimental_hint">Le statistiche sullo schermo valgono dal prossimo avvio di Android Auto.</string>
 	<string name="video_stats_overlay">Mostra le statistiche video sopra la proiezione</string>
@@ -138,9 +138,9 @@
 	<string name="input_audio_settings">Microfono</string>
 	<string name="input_settings_mic_source">Tipo di sorgente</string>
 
-	<string name="conn_settings">Impostazioni di connessione</string>
-	<string name="conn_settings_enableAd2p">Attiva A2DP</string>
-	<string name="conn_settings_enableHfp">Attiva HFP</string>
+	<string name="conn_settings">Connessione</string>
+	<string name="conn_settings_enableAd2p">Musica via Bluetooth (A2DP)</string>
+	<string name="conn_settings_enableHfp">Vivavoce Bluetooth (HFP)</string>
 
 	<string name="keymap_steeringwheel_desc">Volante</string>
 	<string name="keymap_settings_btnleft">Sinistra</string>
@@ -150,15 +150,15 @@
 	<string name="keymap_settings_btnminus">-</string>
 	<string name="keymap_press_key">Premi il tasto da assegnare a %1$s</string>
 
-	<string name="audio_settings">Impostazioni audio</string>
+	<string name="audio_settings">Audio</string>
 
 	<string name="advanced_settings">Avanzate</string>
 	<string name="advanced_settings_logDir">Cartella dei log esterni</string>
 	<string name="advanced_settings_enabledebug">Attiva il log esterno</string>
 	<string name="advanced_settings_enabletoast">Mostra i log a schermo</string>
 	<string name="advanced_settings_enablewifi">Attiva Android Auto wireless</string>
-	<string name="advanced_settings_enablewifi_hint">Collega l\'autoradio all\'hotspot del telefono. Resta in ascolto delle connessioni in ingresso (porta 5288) o si collega al server per autoradio del telefono (porta 5277).</string>
-	<string name="advanced_settings_enablehondaintegration">Attiva l\'integrazione Honda</string>
+	<string name="advanced_settings_enablewifi_hint">Collega prima l\'autoradio all\'hotspot del telefono.</string>
+	<string name="advanced_settings_enablehondaintegration">Integrazione Honda Connect</string>
 	<string name="advanced_settings_enablehondamicvr">Microfono Honda per i comandi vocali (prova: Android Auto potrebbe non sentirti)</string>
 	<string name="advanced_settings_usebtmicvr">Microfono Bluetooth per i comandi vocali</string>
 	<string name="advanced_settings_mic_source">Sorgente del microfono</string>
@@ -168,10 +168,10 @@
 	<string name="mic_channel_both">Entrambi, in media</string>
 	<string name="mic_channel_left">Solo sinistro</string>
 	<string name="mic_channel_right">Solo destro</string>
-	<string name="advanced_settings_mic_echo_cancel">Antieco in chiamata: toglie dal microfono la voce di chi ti chiama (prova)</string>
-	<string name="advanced_settings_enablehondaimid">Attiva l\'i-MID Honda</string>
-	<string name="advanced_settings_honda_keep_source">Android Auto è la sorgente audio quando è a schermo: i tasti al volante vanno a lui e la radio tace</string>
-	<string name="advanced_settings_honda_return_to_projection">Torna ad Android Auto dopo chiamate, retrocamera e comandi vocali Honda</string>
+	<string name="advanced_settings_mic_echo_cancel">Antieco nelle chiamate</string>
+	<string name="advanced_settings_enablehondaimid">Display i-MID</string>
+	<string name="advanced_settings_honda_keep_source">Usa l\'audio di JazzPlay durante la proiezione</string>
+	<string name="advanced_settings_honda_return_to_projection">Torna a JazzPlay dopo chiamate, retrocamera o comandi vocali</string>
 	<string name="advanced_settings_honda_block_bt_voice">Blocca la Siri Honda via Bluetooth mentre Android Auto è a schermo (sperimentale)</string>
 	<string name="advanced_settings_logLevel">Livello di log</string>
 	<string name="advanced_settings_logProtocol">Registra il protocollo (serve il livello VERBOSE)</string>
@@ -227,8 +227,8 @@
 	<string name="home_value_usb_error">Non disponibile</string>
 	<string name="home_value_wifi_off">Spento</string>
 	<string name="home_value_wifi_waiting">In attesa</string>
-	<string name="home_panel_wait_title">Avvia comparirà qui</string>
-	<string name="home_panel_wait_detail">quando il telefono è collegato</string>
+	<string name="home_panel_wait_title">In attesa</string>
+	<string name="home_panel_wait_detail">di un dispositivo</string>
 	<string name="home_panel_start">Avvia</string>
 	<string name="home_panel_recover">Ripristina</string>
 	<string name="home_panel_recover_detail">la connessione USB</string>
@@ -256,14 +256,14 @@
 	<string name="theme_option_light">Chiaro</string>
 
 	<string name="keymap_section_wheel">TASTI AL VOLANTE</string>
-	<string name="keymap_wheel_hint">Tocca un riquadro blu e poi premi il tasto sul volante: l\'app lo impara. Tieni premuto il riquadro per cancellarlo.</string>
+	<string name="keymap_wheel_hint">Tocca un riquadro blu e premi il tasto sul volante. Tieni premuto il riquadro per cancellare.</string>
 	<string name="keymap_section_actions">COSA FANNO IN ANDROID AUTO</string>
 	<string name="keymap_settings_btntalk">Comando vocale</string>
 	<string name="settings_section_start">AVVIO</string>
-	<string name="conn_settings_auto_start">Avvia Android Auto da solo quando il box è pronto</string>
-	<string name="conn_auto_start_hint">Una volta a ogni accensione dell\'auto o collegamento del box: se esci dalla proiezione non riparte finché non spegni l\'auto o ricolleghi il box.</string>
+	<string name="conn_settings_auto_start">Avvio automatico via USB</string>
+	<string name="conn_auto_start_hint">Dopo Esci, ricollega il dispositivo o riaccendi l\'auto per riavviare la proiezione.</string>
 	<string name="advanced_settings_voice_all_speakers">Voce su tutte le casse: Siri e navigatore mescolati alla musica, al suo volume, con la musica che si abbassa mentre parlano (con la radio accesa restano sulla cassa del guidatore)</string>
-	<string name="advanced_settings_voice_gain">Volume della voce sulla cassa del guidatore (anche con i tasti del volume al volante mentre parla)</string>
+	<string name="advanced_settings_voice_gain">Volume di Siri e navigatore</string>
 	<string name="voice_gain_label">Voce</string>
 	<string name="advanced_settings_voice_lead_in">Silenzio prima della voce</string>
 	<string name="advanced_settings_voice_test_hint">Prova del canale della voce: quattro bip bassi e poi quattro alti, uno ogni quarto di secondo. Se la Honda taglia l\'inizio senti meno bip bassi: 3 = taglia circa un quarto di secondo, 2 = mezzo secondo, 1 = tre quarti, 0 = un secondo o più. Con abbastanza silenzio prima li senti tutti e quattro.</string>
@@ -352,7 +352,7 @@
 	<string name="test_unmute_no_service">Su questa autoradio il servizio della Honda che serve non c\'è.</string>
 	<string name="test_unmute_failed">La Honda non ha accettato il comando.</string>
 	<string name="advanced_settings_mic_gain">Guadagno del microfono</string>
-	<string name="audio_mic_gain_hint">Solo se la prova del microfono in Prove dice che il livello è basso: alza anche il rumore insieme alla voce.</string>
+	<string name="audio_mic_gain_hint">Un guadagno alto amplifica anche i rumori di fondo.</string>
 	<string name="test_step_mic">Siri, toccando un messaggio</string>
 	<string name="test_step_mic_text">In CarPlay tocca un messaggio e detta una risposta senza dire «Ehi Siri». Siri riporta la frase corretta? Annulla prima di inviarla.</string>
 	<string name="test_step_call">Chiamata</string>

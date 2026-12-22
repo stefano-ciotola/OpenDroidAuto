@@ -41,11 +41,14 @@ public class HondaFragment extends BaseSettingsFragment {
         CheckBox returnToProjection = view.findViewById(R.id.honda_return_to_projection);
         initCheckBox(returnToProjection, settings.advanced, Settings.Advanced.ADVANCED_HONDA_RETURN_TO_PROJECTION, Settings.Advanced.ADVANCED_HONDA_RETURN_TO_PROJECTION_DEFAULT_VALUE);
 
-        CheckBox blockBtVoice = view.findViewById(R.id.honda_block_bt_voice);
-        initCheckBox(blockBtVoice, settings.advanced, Settings.Advanced.ADVANCED_HONDA_BLOCK_BT_VOICE, Settings.Advanced.ADVANCED_HONDA_BLOCK_BT_VOICE_DEFAULT_VALUE);
-
         CheckBox enableHondaiMid = view.findViewById(R.id.enable_hondaimid);
         initCheckBox(enableHondaiMid, settings.advanced, Settings.Advanced.ADVANCED_ENABLE_HONDA_IMID, Settings.Advanced.ADVANCED_ENABLE_HONDA_IMID_DEFAULT_VALUE);
+
+        if (!it.smg.hu.BuildConfig.DEBUG) return view;
+        inflater.inflate(R.layout.honda_indexes, (ViewGroup) view, true);
+
+        CheckBox blockBtVoice = view.findViewById(R.id.honda_block_bt_voice);
+        initCheckBox(blockBtVoice, settings.advanced, Settings.Advanced.ADVANCED_HONDA_BLOCK_BT_VOICE, Settings.Advanced.ADVANCED_HONDA_BLOCK_BT_VOICE_DEFAULT_VALUE);
 
         Spinner swMode = view.findViewById(R.id.sw_mode);
         initSpinner(swMode, R.array.swmode, R.array.swmode, settings.advanced, Settings.Advanced.ADVANCED_SW_MODE, Settings.Advanced.ADVANCED_SW_MODE_DEFAULT_VALUE, () -> {

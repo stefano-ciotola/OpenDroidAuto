@@ -44,6 +44,10 @@ jobs:
       # how fast an optimised build runs.
       - name: Echo canceller tests
         run: bash tools/native/aec_test.sh --bench
+      - name: Video pacing and frame wake tests
+        run: |
+          c++ -std=c++14 -pthread -Iomxvideocodec/src/main/cpp/libomxvideocodec-jni tools/native/frame_pacer_test.cpp -o "$RUNNER_TEMP/frame_pacer_test"
+          "$RUNNER_TEMP/frame_pacer_test"
       # A view looked up in a layout the screen does not inflate compiles and
       # is null on the head unit: the screen crashes when it is opened.
       - name: Screens look up views of their own layouts
@@ -123,9 +127,22 @@ jobs:
           APKSIGNER_PATH=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           CERT_OUTPUT=$("$APKSIGNER_PATH" verify --verbose --print-certs app/build/outputs/apk/release/HondaAppCenter_A1.apk)
           printf '%s\n' "$CERT_OUTPUT"
-          #if [ "$ODA_STABLE_SIGNING" = "true" ]; then
-          #  printf '%s' "$CERT_OUTPUT" | tr '[:upper:]' '[:lower:]' | grep -F "ddf49d726ddbb5a7ff5fea219daa27666994e2f337f7e338eecdf9c4abb73cb6"
-          #fi
+          if [ "$ODA_STABLE_SIGNING" = "true" ] && [ "$GITHUB_REPOSITORY" = "stefano-ciotola/OpenDroidAuto" ]; then
+            # Same certificate as the installed Honda road build. API 15 requires v1.
+            grep -F 'Signer #1 certificate SHA-256 digest: 88cd787e1ea121dbe92eeee6b70ff139cb98fe1f78721db58c4a4ee157bdb997' <<< "$CERT_OUTPUT"
+            grep -F 'Verified using v1 scheme (JAR signing): true' <<< "$CERT_OUTPUT"
+          fi
+      - name: Verify release package
+        run: |
+          APK=app/build/outputs/apk/release/HondaAppCenter_A1.apk
+          AAPT=$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name aapt | sort -V | tail -n 1)
+          "$AAPT" dump badging "$APK" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='it.smg.hu.fork'" "$RUNNER_TEMP/badging.txt"
+          grep -F "sdkVersion:'15'" "$RUNNER_TEMP/badging.txt"
+          if grep -E 'application-debuggable|android.permission.(READ_LOGS|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)' "$RUNNER_TEMP/badging.txt"; then
+            exit 1
+          fi
+          if unzip -Z1 "$APK" | grep '^assets/bench/'; then exit 1; fi
       # Every native library the app loads has to be in the APK; the echo
       # canceller's is loaded on demand, so its absence would not show at start.
       - name: Check the APK's native libraries

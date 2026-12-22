@@ -56,7 +56,7 @@ public final class TestProfiles {
 
     /** The profile this build applies by itself at its first start, and its number: a higher one applies again. */
     public static final String BUILD_PROFILE = NORMAL;
-    public static final int BUILD_VERSION = 6;
+    public static final int BUILD_VERSION = 7;
     static final String APPLIED_VERSION = "test_profile_version";
 
     /** The Honda's voice mode for the microphone (Settings.Advanced), the silence before the voice and the microphone's gain (Settings.Audio). */
@@ -360,16 +360,20 @@ public final class TestProfiles {
         }
         final Profile profile = byId(profileId);
         if (profile != null) {
-            if (version == 6 && NORMAL.equals(profileId)) {
+            if (version >= 6 && NORMAL.equals(profileId)) {
                 if (previous < 4) {
                     prepareHonda(store);
                     store.putBoolean(Settings.Audio.MIC_ECHO_CANCEL, true);
                     TestGuide.clear(store);
                 }
-                // Builds 4 and 5 already contain the in-car calibration.
+                // From build 4 onward the car already has its calibration.
                 // Keep the gain, delay, input, answers and auto-start preference.
                 apply(store, profile);
                 store.putBoolean(Settings.Video.VIDEO_STATS_EXPANDED, false);
+                if (version >= 7) {
+                    store.putBoolean(DriveTrace.KEY, false);
+                    store.putBoolean(Settings.Advanced.ROAD_VOICE_RECOVERY, true);
+                }
             } else if (previous == 4 && version == 5 && ECHO.equals(profileId)) {
                 // Keep the measured AEC delay, microphone gain, input and
                 // previous answers. Only the two playback tests have changed.

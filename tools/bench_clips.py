@@ -14,7 +14,7 @@ draws over the decoded right half. All at high quality: what looks wrong on
 the screen does not come from the encoding.
 
 Needs numpy, Pillow and ffmpeg with libx264:
-  python3 tools/bench_clips.py app/src/main/assets/bench
+  python3 tools/bench_clips.py app/src/debug/assets/bench
 """
 import os
 import subprocess
@@ -143,4 +143,4 @@ def main(folder):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else 'app/src/main/assets/bench')
+    main(sys.argv[1] if len(sys.argv) > 1 else 'app/src/debug/assets/bench')

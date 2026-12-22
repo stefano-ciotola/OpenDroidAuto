@@ -16,6 +16,7 @@ import android.widget.TextView;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 
+import it.smg.hu.BuildConfig;
 import it.smg.hu.R;
 import it.smg.hu.config.AppLocale;
 import it.smg.hu.config.Settings;
@@ -34,11 +35,8 @@ import it.smg.libs.common.Log;
  * named. Switching section is instant on purpose: it happens tens of times in
  * a row, and any transition would only make it feel slower.
  *
- * Seven sections: the car, the picture, the sound, the connection, the
- * steering wheel keys, the Honda head unit, and the tests ("Prove"), which
- * gather every test switch, the logs and the statistics in one place. The
- * section left open and how far it was scrolled are kept while the app runs:
- * a test goes back and forth between the projection and this screen.
+ * The final section and the diagnostic layouts are for debug builds only.
+ * Keep the six production positions stable across upgrades.
  */
 public class SettingsActivity extends FragmentActivity implements InputDevice.OnKeyHolder {
     private static final String TAG = "SettingsActivity";
@@ -65,20 +63,27 @@ public class SettingsActivity extends FragmentActivity implements InputDevice.On
     public static final String LAST_SCROLL = "settings_last_scroll";
     /** The place of "Prove" in the rail: a test build opens the settings there the first time. */
     public static final int SECTION_TESTS = 6;
+    private static final int SECTION_COUNT = BuildConfig.DEBUG ? NAVIGATION_IDS.length : SECTION_TESTS;
+    private static final String STATE_VERSION = "settingsVersion";
     private View.OnKeyListener keyListener_;
     private int selectedNavigationId_ = R.id.car_settings;
     private Ui.Palette palette_;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Old saved fragment state can point at a removed test page.
+        if (savedInstanceState != null && savedInstanceState.getInt(STATE_VERSION) != BuildConfig.VERSION_CODE) {
+            savedInstanceState = null;
+        }
         super.onCreate(savedInstanceState);
         AppLocale.apply(this);
         setContentView(R.layout.activity_settings);
 
+        if (BuildConfig.DEBUG) findViewById(R.id.test_settings).setVisibility(View.VISIBLE);
         Button back = findViewById(R.id.settingsBackBtn);
         back.setOnClickListener(v -> onBackPressed());
         Ui.pressFeedback(back);
-        for (int i = 0; i < NAVIGATION_IDS.length; i++) {
+        for (int i = 0; i < SECTION_COUNT; i++) {
             final int section = i;
             findViewById(NAVIGATION_IDS[i]).setOnClickListener(v -> showSection(section, 0));
         }
@@ -98,7 +103,11 @@ public class SettingsActivity extends FragmentActivity implements InputDevice.On
             } catch (RuntimeException e) {
                 // A preference of another type: the first section, from the top.
             }
-            showSection(section >= 0 && section < NAVIGATION_IDS.length ? section : 0, Math.max(0, scrollY));
+            if (section < 0 || section >= SECTION_COUNT) {
+                section = 0;
+                scrollY = 0;
+            }
+            showSection(section, Math.max(0, scrollY));
         } else {
             ((TextView) findViewById(R.id.settingsTitle)).setText(titleForNavigation(selectedNavigationId_));
             renderNavigation();
@@ -119,14 +128,14 @@ public class SettingsActivity extends FragmentActivity implements InputDevice.On
             case 5:
                 return new HondaFragment();
             case SECTION_TESTS:
-                return new TestFragment();
+                return BuildConfig.DEBUG ? new TestFragment() : new CarFragment();
             default:
                 return new CarFragment();
         }
     }
 
     private static int sectionOf(int navigationId) {
-        for (int i = 0; i < NAVIGATION_IDS.length; i++) {
+        for (int i = 0; i < SECTION_COUNT; i++) {
             if (NAVIGATION_IDS[i] == navigationId) {
                 return i;
             }
@@ -213,7 +222,7 @@ public class SettingsActivity extends FragmentActivity implements InputDevice.On
         }
         Ui.Palette p = palette_;
         int iconSize = Ui.dp(this, 22);
-        for (int i = 0; i < NAVIGATION_IDS.length; i++) {
+        for (int i = 0; i < SECTION_COUNT; i++) {
             boolean selected = NAVIGATION_IDS[i] == selectedNavigationId_;
             TextView item = findViewById(NAVIGATION_IDS[i]);
             if (selected) {
@@ -238,6 +247,7 @@ public class SettingsActivity extends FragmentActivity implements InputDevice.On
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
+        outState.putInt(STATE_VERSION, BuildConfig.VERSION_CODE);
         outState.putInt(SELECTED_NAVIGATION_ID, selectedNavigationId_);
         super.onSaveInstanceState(outState);
     }
