@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:required="false" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:required="false" />
     <!-- Diagnostic builds on legacy head units only. No system log access in release. -->
-    <uses-permission android:name="android.permission.READ_LOGS" android:maxSdkVersion="15"
+    <uses-permission android:name="android.permission.READ_LOGS"
         android:required="false" tools:ignore="ProtectedPermissions" />
 
     <application>

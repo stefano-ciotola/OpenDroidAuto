@@ -44,9 +44,14 @@ public class HondaFragment extends BaseSettingsFragment {
         CheckBox enableHondaiMid = view.findViewById(R.id.enable_hondaimid);
         initCheckBox(enableHondaiMid, settings.advanced, Settings.Advanced.ADVANCED_ENABLE_HONDA_IMID, Settings.Advanced.ADVANCED_ENABLE_HONDA_IMID_DEFAULT_VALUE);
 
-        if (!it.smg.hu.BuildConfig.DEBUG) return view;
-        inflater.inflate(R.layout.honda_indexes, (ViewGroup) view, true);
+        if (it.smg.hu.BuildConfig.DEBUG) {
+            inflater.inflate(R.layout.honda_indexes, (ViewGroup) view, true);
+            bindIndexes(view);
+        }
+        return view;
+    }
 
+    private void bindIndexes(View view) {
         CheckBox blockBtVoice = view.findViewById(R.id.honda_block_bt_voice);
         initCheckBox(blockBtVoice, settings.advanced, Settings.Advanced.ADVANCED_HONDA_BLOCK_BT_VOICE, Settings.Advanced.ADVANCED_HONDA_BLOCK_BT_VOICE_DEFAULT_VALUE);
 
@@ -72,8 +77,6 @@ public class HondaFragment extends BaseSettingsFragment {
 
         EditText steeringWheelIdx = view.findViewById(R.id.steeringwheel_idx);
         initEditText(steeringWheelIdx, settings.advanced, Settings.Advanced.ADVANCED_SW_IDX, Settings.Advanced.ADVANCED_SW_IDX_DEFAULT_VALUE);
-
-        return view;
     }
 
     @Override

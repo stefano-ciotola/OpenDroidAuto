@@ -62,7 +62,17 @@ public class DayNightSensor implements ISensor, LocationListener {
         twilightCalculator_ = new TwilightCalculator();
 
         locationManager_ = (LocationManager) context_.getSystemService(Context.LOCATION_SERVICE);
-        locationManager_.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0, 0, this);
+        if (locationManager_ == null) {
+            currentState_ = IS_DAY;
+            return;
+        }
+        try {
+            // Twilight changes slowly. Avoid processing every GPS fix.
+            locationManager_.requestLocationUpdates(LocationManager.GPS_PROVIDER, 60_000L, 0, this);
+        } catch (IllegalArgumentException | SecurityException unavailable) {
+            // GPS is optional. The timer can still use a cached network fix.
+            if (Log.isWarn()) Log.w(TAG, "GPS unavailable for automatic night mode");
+        }
 
         Location l = getLastKnownLocation();
         if (l != null){
@@ -93,10 +103,20 @@ public class DayNightSensor implements ISensor, LocationListener {
     }
 
     private Location getLastKnownLocation() {
-        List<String> providers = locationManager_.getProviders(true);
+        final List<String> providers;
+        try {
+            providers = locationManager_.getProviders(true);
+        } catch (SecurityException unavailable) {
+            return null;
+        }
         Location bestLocation = null;
         for (String provider : providers) {
-            Location l = locationManager_.getLastKnownLocation(provider);
+            Location l;
+            try {
+                l = locationManager_.getLastKnownLocation(provider);
+            } catch (SecurityException | IllegalArgumentException unavailable) {
+                continue;
+            }
             if (l == null) {
                 continue;
             }
@@ -156,7 +176,12 @@ public class DayNightSensor implements ISensor, LocationListener {
 
         if (locationManager_ != null){
             if (Log.isDebug()) Log.d(TAG, "remove location update");
-            locationManager_.removeUpdates(this);
+            try {
+                locationManager_.removeUpdates(this);
+            } catch (SecurityException revoked) {
+                // Still release the timer thread if location access changed mid-session.
+                if (Log.isWarn()) Log.w(TAG, "Location permission revoked during projection");
+            }
         }
         Handler handler = handler_;
         HandlerThread handlerThread = handlerThread_;
