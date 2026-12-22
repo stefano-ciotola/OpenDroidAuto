@@ -19,11 +19,6 @@
         <item>60</item>
     </string-array>
 
-    <integer-array name="video_fps_values">
-        <item>1</item>
-        <item>2</item>
-    </integer-array>
-
     <!-- Stored values (compared in DayNightSensor/DeviceFactory): never translate. -->
     <string-array name="video_nightmode" translatable="false">
         <item>DEVICE</item>
@@ -53,15 +48,6 @@
         <item>pt</item>
         <item>system</item>
     </string-array>
-
-    <string-array name="audio_codec_labels">
-        <item>Android AudioTrack</item>
-    </string-array>
-
-    <integer-array name="audio_codec_values">
-        <item>1</item>
-        <item>2</item>
-    </integer-array>
 
     <!-- See android.media.MediaRecorder -->
     <string-array name="mic_source_labels">
@@ -159,43 +145,6 @@
         <item>7</item>
     </integer-array>
 
-    <string-array name="mic_channels_labels">
-        <item>MONO</item>
-        <item>STEREO</item>
-    </string-array>
-
-    <integer-array name="mic_channels_values">
-        <item>1</item>
-        <item>2</item>
-    </integer-array>
-
-    <!-- See android.media.AudioFormat -->
-    <string-array name="audio_channels_labels">
-        <item>MONO</item>
-        <item>STEREO</item>
-        <item>QUAD</item>
-        <item>5POINT1</item>
-        <item>7POINT1_SURROUND</item>
-    </string-array>
-
-    <integer-array name="audio_channels_values">
-        <item>1</item>
-        <item>2</item>
-        <item>4</item>
-        <item>6</item>
-        <item>8</item>
-    </integer-array>
-
-    <string-array name="audio_samplesize_labels">
-        <item>16bit</item>
-        <item>8bit</item>
-    </string-array>
-
-    <integer-array name="audio_samplesize_values">
-        <item>16</item>
-        <item>8</item>
-    </integer-array>
-
     <!-- See android.util.Log -->
     <string-array name="loglevel_labels">
         <item>VERBOSE</item>
@@ -213,9 +162,9 @@
         <item>6</item>
     </integer-array>
 
-    <string-array name="keymap_btn_labels">
+    <string-array name="keymap_btn_labels" translatable="false">
         <item>NONE</item>
-        <item>MICROPHONE_2</item>
+        <item>MIC 2</item>
         <item>MENU</item>
         <item>HOME</item>
         <item>BACK</item>
@@ -226,7 +175,7 @@
         <item>LEFT</item>
         <item>RIGHT</item>
         <item>ENTER</item>
-        <item>MICROPHONE_1</item>
+        <item>MIC 1</item>
         <item>TOGGLE_PLAY</item>
         <item>NEXT</item>
         <item>PREV</item>

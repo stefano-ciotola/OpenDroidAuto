@@ -192,7 +192,8 @@ final class TestOverlay {
         // A profile set here that Android Auto has not started with yet.
         final boolean restart = TestProfiles.restartNeeded(store);
 
-        title_.setText((index + 1) + "/" + steps.size() + " \u00B7 " + activity_.getString(TestTexts.stepTitle(step.id)));
+        title_.setText(activity_.getString(R.string.test_step_number, index + 1, steps.size(),
+                activity_.getString(TestTexts.stepTitle(step.id))));
         text_.setText(TestTexts.stepText(step.id));
 
         button(prev_, false);

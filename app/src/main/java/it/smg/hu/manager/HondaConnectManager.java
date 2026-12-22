@@ -854,7 +854,7 @@ public class HondaConnectManager {
         }
         returnPolicy_.onPlayerVisible(visible);
         if (visible) {
-            registerBtVoiceReceiver();
+            if (it.smg.hu.BuildConfig.DEBUG) registerBtVoiceReceiver();
             runOnModeMgrExecutor(this::refreshHeadUnitState);
         }
         runOnModeMgrExecutor(() -> updateVoiceGuard(visible));
@@ -1884,7 +1884,12 @@ public class HondaConnectManager {
             filter.addAction(ACTION_SIRI_STATUS);
             filter.addAction(ACTION_BVRA_START);
             try {
-                context_.registerReceiver(receiver, filter);
+                // Debug status only. The sender is the Honda Bluetooth system app.
+                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    context_.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
+                } else {
+                    context_.registerReceiver(receiver, filter);
+                }
                 btVoiceReceiver_ = receiver;
             } catch (RuntimeException e) {
                 Log.w(TAG, "could not listen for the Bluetooth voice status", e);

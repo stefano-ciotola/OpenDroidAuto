@@ -29,7 +29,7 @@ public enum ChannelId {
     }
 
     public static ChannelId from(byte data){
-        switch (new Byte(data).intValue()){
+        switch (data){
             case 0:
                 return CONTROL;
             case 1:

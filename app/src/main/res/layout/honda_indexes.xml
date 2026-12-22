@@ -7,12 +7,12 @@
         <TextView style="@style/SettingsHint" android:tag="hint" android:text="@string/honda_indexes_hint" />
         <LinearLayout style="@style/SettingsFieldRow">
             <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/modemgraudiovideo_idx" android:text="@string/advanced_settings_modeMgrAudioVideoIdx" />
-            <EditText android:id="@+id/modemgraudiovideo_idx" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="number" android:maxLines="1" />
+            <EditText android:id="@+id/modemgraudiovideo_idx" android:hint="@string/advanced_settings_modeMgrAudioVideoIdx" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="number" android:maxLines="1" />
         </LinearLayout>
         <View style="@style/SettingsDivider" android:tag="divider" />
         <LinearLayout style="@style/SettingsFieldRow">
             <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/modemgrvideo_idx" android:text="@string/advanced_settings_modeMgrVideoIdx" />
-            <EditText android:id="@+id/modemgrvideo_idx" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="number" android:maxLines="1" />
+            <EditText android:id="@+id/modemgrvideo_idx" android:hint="@string/advanced_settings_modeMgrVideoIdx" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="number" android:maxLines="1" />
         </LinearLayout>
         <View style="@style/SettingsDivider" android:tag="divider" />
         <LinearLayout style="@style/SettingsFieldRow">
@@ -22,7 +22,7 @@
         <View style="@style/SettingsDivider" android:tag="divider" />
         <LinearLayout style="@style/SettingsFieldRow">
             <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/steeringwheel_idx" android:text="@string/advanced_settings_steeringWheelIdx" />
-            <EditText android:id="@+id/steeringwheel_idx" style="@style/SettingsFieldValue" android:enabled="false" android:imeOptions="actionDone" android:inputType="number" android:maxLines="1" />
+            <EditText android:id="@+id/steeringwheel_idx" android:hint="@string/advanced_settings_steeringWheelIdx" style="@style/SettingsFieldValue" android:enabled="false" android:imeOptions="actionDone" android:inputType="number" android:maxLines="1" />
         </LinearLayout>
     </LinearLayout>
 </merge>

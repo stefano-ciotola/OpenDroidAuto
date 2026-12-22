@@ -1,6 +1,6 @@
 package it.smg.hu.ui.notification;
 
-import android.content.Context;
+import android.app.Application;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -21,17 +21,7 @@ public class NavigationUpdateNotification extends Notification {
 
     private static final String TAG = "NavigationUpdateNotification";
 
-    private static NavigationUpdateNotification instance_;
-
-    public static NavigationUpdateNotification instance(Context ctx){
-        if (instance_ == null){
-            instance_ = new NavigationUpdateNotification(ctx);
-        }
-
-        return instance_;
-    }
-
-    private NavigationUpdateNotification(Context ctx){
+    NavigationUpdateNotification(Application ctx){
         super(ctx);
 
         layoutResId_ = R.layout.navigation_update_notification;
@@ -57,6 +47,7 @@ public class NavigationUpdateNotification extends Notification {
 
         // set turn image
         ImageView imageView = dialog_.findViewById(R.id.navigation_update_image);
+        imageView.setImageResource(R.drawable.logo);
         if (turnEvent.image != null){
             byte[] image = turnEvent.image;
             BitmapFactory.Options opts = new BitmapFactory.Options();
@@ -72,7 +63,7 @@ public class NavigationUpdateNotification extends Notification {
 
         // set distance
         TextView distanceTxt = dialog_.findViewById(R.id.navigation_update_dist);
-        distanceTxt.setText(distanceEvent.meters + " " + distanceEvent.distanceUnit);
+        distanceTxt.setText(ctx_.getString(R.string.navigation_distance, distanceEvent.meters, distanceEvent.distanceUnit));
 
         // set time
         TextView timeTxt = dialog_.findViewById(R.id.navigation_update_time);

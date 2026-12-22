@@ -18,6 +18,8 @@ import it.smg.libs.common.Log;
 public class NativeVideoOutput extends VideoOutput implements Runnable {
 
     private static final String TAG = "NativeVideoOutput";
+    // MediaFormat.MIMETYPE_VIDEO_AVC only has a named constant from API 21.
+    private static final String AVC = "video/avc";
 
     /**
      * Input-buffer wait, in microseconds. This runs on the transport thread that
@@ -61,9 +63,9 @@ public class NativeVideoOutput extends VideoOutput implements Runnable {
             codecThread_ = new Thread(this);
             codecThread_.setName("NativeVideoOutput-thread");
 
-            if (Log.isInfo()) Log.i(TAG, "create codec type= " + MediaFormat.MIMETYPE_VIDEO_AVC + ", width= " + width + ", height= " + height);
-            codec_ = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
-            MediaFormat format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height);
+            if (Log.isInfo()) Log.i(TAG, "create codec type= " + AVC + ", width= " + width + ", height= " + height);
+            codec_ = MediaCodec.createDecoderByType(AVC);
+            MediaFormat format = MediaFormat.createVideoFormat(AVC, width, height);
             format.setInteger(MediaFormat.KEY_FRAME_RATE, fps_);
 //            format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
             format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 655360);

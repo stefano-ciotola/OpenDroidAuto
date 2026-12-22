@@ -1,6 +1,6 @@
 package it.smg.hu.ui.notification;
 
-import android.content.Context;
+import android.app.Application;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -21,17 +21,7 @@ public class MediaUpdateNotification extends Notification {
 
     private static final String TAG = "MediaUpdateNotification";
 
-    private static MediaUpdateNotification instance_;
-
-    public static MediaUpdateNotification instance(Context ctx){
-        if (instance_ == null){
-            instance_ = new MediaUpdateNotification(ctx);
-        }
-
-        return instance_;
-    }
-
-    private MediaUpdateNotification(Context ctx){
+    MediaUpdateNotification(Application ctx){
         super(ctx);
 
         layoutResId_ = R.layout.media_update_notification;
@@ -61,6 +51,7 @@ public class MediaUpdateNotification extends Notification {
 
         // set album art image
         ImageView imageView = dialog_.findViewById(R.id.media_update_albumart);
+        imageView.setImageResource(R.drawable.logo);
         if (metadataUpdateEvent.albumArt != null){
             byte[] image = metadataUpdateEvent.albumArt;
             BitmapFactory.Options opts = new BitmapFactory.Options();
@@ -96,13 +87,14 @@ public class MediaUpdateNotification extends Notification {
                 artist_album += metadataUpdateEvent.albumName;
             }
 
+            artistTxt.setVisibility(View.VISIBLE);
             artistTxt.setText(artist_album);
         }
 
         ProgressBar progressBar =  dialog_.findViewById(R.id.media_update_progress);
-        progressBar.setProgress(playbackEvent.trackProgress);
         progressBar.setIndeterminate(false);
         progressBar.setMax(metadataUpdateEvent.trackLength);
+        progressBar.setProgress(playbackEvent.trackProgress);
     }
 
     @Override

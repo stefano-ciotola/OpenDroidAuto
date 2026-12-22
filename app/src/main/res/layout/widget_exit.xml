@@ -12,7 +12,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:background="@null"
-        android:contentDescription="@null"
+        android:contentDescription="@string/widget_exit_label"
         android:scaleType="fitCenter"
         android:src="@drawable/widget_logo"/>
 
@@ -21,11 +21,11 @@
         android:textColor="#fff0f0f0"
         android:layout_width="wrap_content"
         android:layout_height="93dp"
-        android:layout_alignRight="@id/widget_exit"
+        android:layout_alignRight="@id/widget_exit" android:layout_alignEnd="@id/widget_exit"
         android:layout_alignBottom="@id/widget_exit"
-        android:layout_alignParentLeft="true"
-        android:paddingRight="1dp"
+        android:layout_alignParentLeft="true" android:layout_alignParentStart="true"
+        android:paddingRight="1dp" android:paddingEnd="1dp"
         android:text="@string/widget_exit_label"
-        android:textSize="27dp"
+        android:textSize="27sp"
         android:gravity="center"/>
 </RelativeLayout>

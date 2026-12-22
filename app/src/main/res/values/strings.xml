@@ -1,26 +1,10 @@
 <resources>
 	<string name="app_name">JazzPlay</string>
 	<string name="app_label" translatable="false">JazzPlay</string>
-	<string name="home_subtitle">Android Auto for legacy head units</string>
-	<string name="home_connection_status">Connection status</string>
-	<string name="home_status_waiting">WAITING</string>
-	<string name="home_status_ready">READY</string>
 	<string name="home_waiting_title">Connect your phone</string>
 	<string name="home_waiting_detail">Use the USB cable. The start button will appear on the right.</string>
 	<string name="home_ready_title">Ready to start</string>
 	<string name="home_ready_detail">USB is prepared. Press Start to open Android Auto.</string>
-	<string name="home_usb_waiting">USB waiting</string>
-	<string name="home_wifi_off">Wi-Fi off</string>
-	<string name="home_retry">TRY AGAIN</string>
-	<string name="home_recover_usb">RECOVER USB</string>
-	<string name="home_start">START ANDROID AUTO</string>
-	<string name="home_loading">Loading...</string>
-	<string name="home_status_permission">PERMISSION</string>
-	<string name="home_status_connecting">CONNECTING</string>
-	<string name="home_status_stopping">STOPPING</string>
-	<string name="home_status_connected">CONNECTED</string>
-	<string name="home_status_stopped">STOPPED</string>
-	<string name="home_status_error">CHECK CONNECTION</string>
 	<string name="home_permission_title">Waiting for USB permission</string>
 	<string name="home_permission_detail">Allow USB access to prepare Android Auto.</string>
 	<string name="home_connecting_title">Connecting Android Auto</string>
@@ -34,10 +18,6 @@
 	<string name="home_stopped_detail">Press Start when you are ready to open Android Auto again.</string>
 	<string name="home_error_title">Connection needs attention</string>
 	<string name="home_error_detail">Check the phone or hotspot, then try again.</string>
-	<string name="home_usb_ready">USB ready</string>
-	<string name="home_wifi_waiting">Wi-Fi waiting</string>
-	<string name="home_wifi_ready">Wi-Fi: %1$s</string>
-	<string name="home_wifi_listening">Wi-Fi: %1$s (%2$s:%3$d)</string>
 	<string name="theme_light">THEME: LIGHT</string>
 	<string name="theme_dark">THEME: DARK</string>
 	<string name="connection_usb_detected">USB device detected</string>
@@ -48,7 +28,6 @@
 	<string name="connection_usb_permission_device_error">USB permission result did not include a device</string>
 	<string name="connection_usb_permission_denied">USB permission was denied</string>
 	<string name="connection_usb_disconnected">USB device disconnected</string>
-	<string name="connection_usb_recovered">USB connection recovered. Press Start.</string>
 	<string name="connection_hotspot_gateway_error">Phone hotspot has no gateway yet</string>
 	<string name="connection_hotspot_ready">Phone hotspot ready: %1$s</string>
 	<string name="connection_hotspot_disconnected">Phone hotspot disconnected</string>
@@ -64,7 +43,6 @@
 	<string name="connection_mode_missing">No connection mode was provided</string>
 	<string name="connection_user_stopped">Android Auto stopped. Press Start to connect again.</string>
 	<string name="connection_user_stopping">Closing Android Auto and releasing USB</string>
-	<string name="connection_native_error">Android Auto error: %1$s</string>
 	<string name="connection_native_error_code">Android Auto error: %1$s (code %2$d)</string>
 	<string name="car_settings">Car Settings</string>
 	<string name="car_settings_hu_name">Name</string>
@@ -78,11 +56,9 @@
 	<string name="car_settings_hide_clock">Hide the Android Auto clock</string>
 	<string name="car_settings_hide_hu_clock">Hide the head unit clock during Android Auto (Honda Connect)</string>
 	<string name="car_settings_left_drive">Left Drive</string>
-	<string name="car_settings_aa_wifi">Use Android Auto Wireless</string>
 	<string name="app_language">App language</string>
 	<string name="app_language_system">System language</string>
 
-	<string name="video_settings_sw_dec">Use software decoder (can be slow)</string>
 	<string name="video_settings">Video Settings</string>
 	<string name="video_settings_resolution">Resolution</string>
 	<string name="video_settings_dpi">DPI</string>
@@ -90,12 +66,10 @@
 	<string name="video_settings_margin_error">Wrong margin format, it must be x,y</string>
 	<string name="video_settings_nightmode">Night Mode</string>
 	<string name="video_settings_light_sensor_missing">Light sensor not available, switching to TIME/GPS</string>
-	<string name="audio_settings_micsource">Mic Source</string>
 	<string name="video_show_media_notification">Show Media notification when app is in background</string>
 	<string name="video_show_navigation_notification">Show Navigation notification when app is in background</string>
 	<string name="video_show_app_badge">Show an application badge when app is in background</string>
 	<string name="video_show_start_popup">Show “Android Auto available” at the top when the phone or box connects</string>
-	<string name="video_settings_experimental">Diagnostics and experimental decoder options</string>
 	<string name="video_settings_experimental_hint">The on-screen statistics apply from the next Android Auto start.</string>
 	<string name="video_stats_overlay">Show video statistics over the projection</string>
 	<string name="video_decoder_show_at_once">Show each frame as soon as it is decoded, without waiting for the next one (test; from the next Android Auto start)</string>
@@ -105,11 +79,11 @@
 	<string name="bench_saved">Saved in %1$s</string>
 	<string name="system_export_start">Export the Honda system files to the USB stick (for analysis, read only)</string>
 	<string name="system_export_no_stick">Insert a FAT32 USB stick in the other USB port and try again</string>
-	<string name="system_export_progress">Copying the system files (a few minutes)… %1$d files, %2$d MB</string>
-	<string name="system_export_done">Done: %1$d files (%2$d MB) in %3$s. Skipped: %4$d. Bring the stick to the computer.</string>
+	<string name="system_export_progress">Copying system files… %1$d copied (%2$d MB)</string>
+	<string name="system_export_done">Saved %1$d (%2$d MB) in %3$s. Skipped %4$d. Connect the USB drive to your computer.</string>
 	<string name="system_export_failed">Export failed: %1$s</string>
 	<string name="system_export_stop">Stop</string>
-	<string name="system_export_stopped">Stopped: %1$d files (%2$d MB) in %3$s.</string>
+	<string name="system_export_stopped">Stopped after copying %1$d (%2$d MB) to %3$s.</string>
 	<string name="bench_clips_missing">The reference clips are missing from this build.</string>
 	<string name="bench_compare_hint">Left: decoded with the current settings. Right: the same picture drawn by the app. Bands, blur or different blacks only on the left: the loss is in the decoder or the screen path. Both the same: it comes from the box\'s stream. Back to leave.</string>
 	<string name="video_software_overload">Video: the processor cannot keep up with software decoding, switching to the Nvidia decoder</string>
@@ -127,18 +101,6 @@
 	<string name="stats_saved">Statistics saved: %1$s</string>
 	<string name="stats_save_failed">Could not save the statistics</string>
 
-	<string name="enable_media_channel_settings">Enable Media Audio Channel</string>
-	<string name="enable_speech_channel_settings">Enable Speech Audio Channel</string>
-	<string name="enable_audioinput_channel_settings">Enable Audio Input Channel</string>
-	<string name="media_audio_settings">Media Audio Settings</string>
-	<string name="speech_audio_settings">Speech Audio Settings</string>
-	<string name="system_audio_settings">System Audio Settings</string>
-	<string name="samplerate_settings">Sample Rate</string>
-	<string name="samplesize_settings">Sample Size</string>
-	<string name="channelcount_settings">Channel Count</string>
-	<string name="input_audio_settings">Microphone Settings</string>
-	<string name="input_settings_mic_source">Source Type</string>
-
 	<string name="conn_settings">Connectivity Settings</string>
 	<string name="conn_settings_enableAd2p">Enable AD2P</string>
 	<string name="conn_settings_enableHfp">Enable HFP</string>
@@ -153,10 +115,8 @@
 
 	<string name="audio_settings">Audio Settings</string>
 
-	<string name="advanced_settings">Advanced</string>
 	<string name="advanced_settings_logDir">External log directory</string>
 	<string name="advanced_settings_enabledebug">Enable external log</string>
-	<string name="advanced_settings_enabletoast">Enable Toast log</string>
 	<string name="advanced_settings_enablewifi">Enable Android Auto Wireless</string>
 	<string name="advanced_settings_enablewifi_hint">Connect the head unit to the phone hotspot. Listens for incoming connections (port 5288) or connects to the phone head unit server (port 5277).</string>
 	<string name="advanced_settings_enablehondaintegration">Enable Honda Integration</string>
@@ -182,44 +142,25 @@
 	<string name="advanced_settings_swmode">SteeringWheel Key Mode</string>
 
 	<string name="settings">Settings</string>
-	<string name="settings_back">BACK</string>
 	<string name="settings_subtitle">Configure while the vehicle is parked</string>
 	<string name="settings_invalid_number">Enter a valid whole number</string>
 	<string name="exit">Exit</string>
-	<string name="start">Start WiFi</string>
-	<string name="start_usb">Start</string>
-	<string name="usb_connection_icon">USB connection</string>
-	<string name="wifi_connection_icon">WiFi connection</string>
-
-	<string name="loading_device">Connecting to %1$s</string>
 
 	<string name="keymap_settings">KeyMap</string>
-	<string name="main_settings">Main</string>
 
 	<string name="main_notification_title">Android Auto Mode</string>
 	<string name="main_notification_content">Android Auto Mode</string>
 	<string name="popup_notification_content">Android Auto available, click to connect</string>
 	<string name="notification_turn_off">Turn off</string>
 
-	<string name="media_status_update_message">Media Status Update: source %1$s, status %2$s, progress %3$d</string>
 <!--	<string name="media_metadata_update_message">Media Metadata Update: track %1$s, album: %2$s, artist %3$s, length %4$d</string>-->
 
 	<!-- Widgets -->
-	<string name="widget_start_label_no_usb">No USB</string>
-	<string name="widget_start_label">Start</string>
 
 	<string name="widget_exit_label">Exit</string>
 	<string name="widget_exit_preview_text">Exit</string>
 
 	<!-- error messages -->
-	<string name="usb_config_error">USB configuration error. Native AA error: %1$d</string>
-	<string name="usb_transfer_error">USB communication error. Native AA error: %1$d</string>
-	<string name="aoap_error">AOAP Device error. Native AA error: %1$d</string>
-	<string name="ssl_error">Securing connection error. Native AA error: %1$d</string>
-	<string name="operation_aborted_error">Operation aborted. Native AA error: %1$d</string>
-	<string name="protocol_error">Protocol error. Native AA error: %1$d</string>
-	<string name="wifi_transfer_error">Wifi comunication error. Native AA error: %1$d</string>
-	<string name="generic_error">Generic error. Native AA error: %1$d</string>
 
 	<!-- New UI: home readout, start panel, settings rail and sections -->
 	<string name="home_row_usb" translatable="false">USB</string>
@@ -258,11 +199,8 @@
 	<string name="settings_section_vehicle">VEHICLE</string>
 	<string name="settings_section_projection">PROJECTION</string>
 	<string name="settings_section_background">IN THE BACKGROUND</string>
-	<string name="settings_section_diagnostics">DIAGNOSTICS</string>
 	<string name="settings_section_bluetooth" translatable="false">BLUETOOTH</string>
-	<string name="settings_section_log" translatable="false">LOG</string>
 	<string name="settings_section_wireless">WIRELESS</string>
-	<string name="settings_section_honda" translatable="false">HONDA</string>
 	<string name="theme_title">Theme</string>
 	<string name="theme_option_dark">Dark</string>
 	<string name="theme_option_light">Light</string>
@@ -274,13 +212,9 @@
 	<string name="settings_section_start">START</string>
 	<string name="conn_settings_auto_start">Start Android Auto by itself when the box is ready</string>
 	<string name="conn_auto_start_hint">Once each time the car is switched on or the box is plugged in: after you leave the projection it does not start again until the car is switched off or the box plugged in again.</string>
-	<string name="advanced_settings_voice_all_speakers">Voice on every speaker: Siri and the navigator mixed into the music, at its volume, the music lowered while they speak (with the radio on they stay on the driver\'s speaker)</string>
 	<string name="advanced_settings_voice_gain">Siri and navigation volume</string>
 	<string name="voice_gain_label">Voice</string>
 	<string name="advanced_settings_voice_lead_in">Silence before the voice</string>
-	<string name="advanced_settings_voice_test_hint">Voice channel test: four low beeps, then four high ones, one every quarter of a second. If the Honda cuts the beginning you hear fewer low beeps: 3 = about a quarter of a second is cut, 2 = half a second, 1 = three quarters, 0 = a second or more. With enough silence before, you hear all four.</string>
-	<string name="advanced_settings_voice_test_plain">Test without silence</string>
-	<string name="advanced_settings_voice_test_lead">Test with the chosen silence</string>
 	<string-array name="voice_lead_in_labels">
 		<item>0 ms (as before)</item>
 		<item>300 ms</item>
@@ -324,7 +258,7 @@
 	<string name="test_prepare">Set «%1$s»</string>
 	<string name="test_prepared">«%1$s» is on</string>
 	<string name="test_restart_now">Now close Android Auto with the head unit\'s Back key and start it again: the profile counts from that start. The step and its answers wait for you here.</string>
-	<string name="test_all_done">You gave %1$d of %2$d answers. Tap Save to check the file location.</string>
+	<string name="test_all_done">You answered %1$d of %2$d. Tap Save to check the file location.</string>
 	<string name="test_save">Save the results on the stick</string>
 	<string name="test_clear">Clear the answers</string>
 	<string name="test_step_mictest">Microphone, by itself</string>
@@ -387,4 +321,8 @@
 	<string name="test_step_scroll_text">While parked, collapse the panel, pan the map for 10 seconds and reopen Tests. Was the motion smooth?</string>
 	<string name="test_answer_smooth">Smooth</string>
 	<string name="test_answer_stutter">Choppy</string>
+    <string name="notification_cross" translatable="false">×</string>
+    <string name="navigation_distance" translatable="false">%1$d %2$s</string>
+    <string name="test_step_number" translatable="false">%1$d/%2$d · %3$s</string>
+    <string name="notification_options">Notification options</string>
 </resources>

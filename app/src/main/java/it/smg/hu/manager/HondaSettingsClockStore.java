@@ -106,11 +106,10 @@ final class HondaSettingsClockStore implements HondaClockLocation.Store {
 
     @Override
     public void saveValue(String value) {
-        // commit(): the value must be on disk before the setting changes.
-        if (value == null) {
-            preferences().edit().remove(KEY_SAVED).commit();
-        } else {
-            preferences().edit().putString(KEY_SAVED, value).commit();
+        // Persist the original clock position before touching the Honda setting.
+        // putString(key, null) removes the key after restoration.
+        if (!preferences().edit().putString(KEY_SAVED, value).commit()) {
+            throw new IllegalStateException("Could not save Honda clock position");
         }
     }
 

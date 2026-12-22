@@ -11,8 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  # Gates the APK build so a failing unit test cannot produce a releasable
-  # artifact. Lint remains advisory while the legacy API backlog is triaged.
+  # A failing test or lint error blocks release packaging.
   check:
     runs-on: ubuntu-22.04
     steps:
@@ -55,20 +54,15 @@ jobs:
       # Builds common's native output first so aasdk's prefab import resolves.
       - name: Build native dependencies for lint
         run: ./gradlew :common:build
-      # Reported, not enforced. This is a minSdk 15 project built against a
-      # modern compileSdk, so lint starts from a sizeable pre-existing backlog;
-      # gating every push on it would just train everyone to ignore a red run.
-      # The report is uploaded below - triage it and tighten this once the
-      # genuine API-level findings are dealt with.
-      - name: Lint
-        continue-on-error: true
+      # Validate the shipped manifest and resources as well as debug-only diagnostics.
+      - name: Lint debug and release
         # Output is captured because a lint task that dies before writing its
         # report leaves nothing behind to diagnose from. pipefail matters here:
         # without it the step reports the exit code of tee and a failing lint
         # looks like a pass.
         run: |
           set -o pipefail
-          ./gradlew :app:lintDebug --stacktrace 2>&1 | tee lint-output.log
+          ./gradlew :app:lintDebug :app:lintRelease --stacktrace 2>&1 | tee lint-output.log
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4

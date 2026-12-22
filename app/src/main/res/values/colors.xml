@@ -1,34 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
     <color name="transparent">#00000000</color>
-    <color name="oda_surface">#0B0D10</color>
     <color name="oda_surface_elevated">#14171C</color>
-    <color name="oda_surface_pressed">#1E2530</color>
-    <color name="oda_outline">#2A303A</color>
     <color name="oda_text_primary">#F2F4F7</color>
-    <color name="oda_text_secondary">#9AA4B2</color>
-    <color name="oda_accent">#4C9EFF</color>
-    <color name="oda_accent_pressed">#3B8CEB</color>
-    <color name="oda_on_accent">#0B0D10</color>
-    <color name="oda_success">#3DD68C</color>
-    <color name="oda_error">#FF7A7A</color>
-    <color name="settings_surface">#F3F5F8</color>
     <color name="settings_input">#FFFFFF</color>
-    <color name="settings_outline">#C5CDD8</color>
     <color name="settings_text_primary">#121820</color>
-    <color name="settings_text_secondary">#5D6877</color>
-    <color name="home_light_surface">#F3F5F8</color>
-    <color name="home_light_surface_elevated">#FFFFFF</color>
-    <color name="home_light_outline">#C5CDD8</color>
-    <color name="home_light_text_primary">#121820</color>
-    <color name="home_light_text_secondary">#5D6877</color>
     <!-- New UI palette (dark is the default theme). Alpha first: #AARRGGBB. -->
     <color name="ui_dark_bg">#0B0D10</color>
     <color name="ui_dark_rail">#101318</color>

@@ -1,26 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">JazzPlay</string>
-    <string name="home_subtitle">Android Auto para multimídias legadas</string>
-    <string name="home_connection_status">Estado da conexão</string>
-    <string name="home_status_waiting">AGUARDANDO</string>
-    <string name="home_status_ready">PRONTO</string>
     <string name="home_waiting_title">Conecte seu telefone</string>
     <string name="home_waiting_detail">Use o cabo USB. O botão de iniciar aparece à direita.</string>
     <string name="home_ready_title">Pronto para iniciar</string>
     <string name="home_ready_detail">O USB está preparado. Pressione Iniciar para abrir o Android Auto.</string>
-    <string name="home_usb_waiting">USB aguardando</string>
-    <string name="home_wifi_off">Wi-Fi desligado</string>
-    <string name="home_retry">TENTAR NOVAMENTE</string>
-    <string name="home_recover_usb">RECUPERAR USB</string>
-    <string name="home_start">INICIAR ANDROID AUTO</string>
-    <string name="home_loading">Carregando...</string>
-    <string name="home_status_permission">PERMISSÃO</string>
-    <string name="home_status_connecting">CONECTANDO</string>
-    <string name="home_status_stopping">ENCERRANDO</string>
-    <string name="home_status_connected">CONECTADO</string>
-    <string name="home_status_stopped">ENCERRADO</string>
-    <string name="home_status_error">VERIFIQUE A CONEXÃO</string>
     <string name="home_permission_title">Aguardando permissão USB</string>
     <string name="home_permission_detail">Autorize o acesso USB para preparar o Android Auto.</string>
     <string name="home_connecting_title">Conectando ao Android Auto</string>
@@ -34,10 +18,6 @@
     <string name="home_stopped_detail">Pressione Start para iniciar novamente quando o dispositivo estiver pronto.</string>
     <string name="home_error_title">Falha na conexão</string>
     <string name="home_error_detail">Confira o cabo ou hotspot e use a opção de recuperação.</string>
-    <string name="home_usb_ready">USB pronto</string>
-    <string name="home_wifi_waiting">Wi-Fi aguardando</string>
-    <string name="home_wifi_ready">Wi-Fi: %1$s</string>
-    <string name="home_wifi_listening">Wi-Fi: %1$s (%2$s:%3$d)</string>
     <string name="theme_light">TEMA: CLARO</string>
     <string name="theme_dark">TEMA: ESCURO</string>
     <string name="connection_usb_detected">Dispositivo USB detectado</string>
@@ -48,7 +28,6 @@
     <string name="connection_usb_permission_device_error">A resposta da permissão USB não incluiu o dispositivo</string>
     <string name="connection_usb_permission_denied">A permissão USB foi negada</string>
     <string name="connection_usb_disconnected">Dispositivo USB desconectado</string>
-    <string name="connection_usb_recovered">Conexão USB recuperada. Pressione Start.</string>
     <string name="connection_hotspot_gateway_error">O hotspot do telefone ainda não forneceu um gateway</string>
     <string name="connection_hotspot_ready">Hotspot do telefone pronto: %1$s</string>
     <string name="connection_hotspot_disconnected">Hotspot do telefone desconectado</string>
@@ -64,31 +43,19 @@
     <string name="connection_mode_missing">Nenhum modo de conexão foi informado</string>
     <string name="connection_user_stopped">Android Auto encerrado. Pressione Start para conectar novamente.</string>
     <string name="connection_user_stopping">Encerrando o Android Auto e liberando o USB</string>
-    <string name="connection_native_error">Erro do Android Auto: %1$s</string>
     <string name="connection_native_error_code">Erro do Android Auto: %1$s (código %2$d)</string>
     <string name="settings">Configurações</string>
-    <string name="settings_back">VOLTAR</string>
     <string name="settings_subtitle">Configure com o veículo parado</string>
     <string name="settings_invalid_number">Digite um número inteiro válido</string>
     <string name="car_settings">Veículo</string>
     <string name="video_settings">Vídeo</string>
     <string name="conn_settings">Conectividade</string>
     <string name="keymap_settings">Comandos</string>
-    <string name="advanced_settings">Avançado</string>
     <string name="exit">Sair</string>
-    <string name="start">Iniciar Wi-Fi</string>
-    <string name="start_usb">Iniciar</string>
-    <string name="usb_connection_icon">Conexão USB</string>
-    <string name="wifi_connection_icon">Conexão Wi-Fi</string>
-    <string name="loading_device">Conectando a %1$s</string>
-    <string name="main_settings">Principal</string>
     <string name="main_notification_title">Modo Android Auto</string>
     <string name="main_notification_content">Modo Android Auto</string>
     <string name="popup_notification_content">Android Auto disponível. Toque para conectar.</string>
     <string name="notification_turn_off">Desativar</string>
-    <string name="media_status_update_message">Atualização de mídia: fonte %1$s, estado %2$s, progresso %3$d</string>
-    <string name="widget_start_label_no_usb">Sem USB</string>
-    <string name="widget_start_label">Iniciar</string>
     <string name="widget_exit_label">Sair</string>
     <string name="widget_exit_preview_text">Sair</string>
     <string name="car_settings_hu_name">Nome</string>
@@ -102,22 +69,18 @@
     <string name="car_settings_hide_clock">Ocultar o relógio do Android Auto</string>
     <string name="car_settings_hide_hu_clock">Ocultar o relógio da central durante o Android Auto (Honda Connect)</string>
     <string name="car_settings_left_drive">Volante à esquerda</string>
-    <string name="car_settings_aa_wifi">Usar Android Auto sem fio</string>
     <string name="app_language">Idioma do app</string>
     <string name="app_language_system">Idioma do sistema</string>
-    <string name="video_settings_sw_dec">Usar decodificador por software (pode ficar lento)</string>
     <string name="video_settings_resolution">Resolução</string>
     <string name="video_settings_dpi">DPI</string>
     <string name="video_settings_margin">Margem</string>
     <string name="video_settings_margin_error">Formato de margem inválido, use x,y</string>
     <string name="video_settings_nightmode">Modo noturno</string>
     <string name="video_settings_light_sensor_missing">Sensor de luz indisponível, usando HORA/GPS</string>
-    <string name="audio_settings_micsource">Fonte do microfone</string>
     <string name="video_show_media_notification">Mostrar notificação de mídia em segundo plano</string>
     <string name="video_show_navigation_notification">Mostrar notificação de navegação em segundo plano</string>
     <string name="video_show_app_badge">Mostrar indicador do aplicativo em segundo plano</string>
     <string name="video_show_start_popup">Mostrar “Android Auto disponível” no topo quando o telefone ou a caixa se conecta</string>
-    <string name="video_settings_experimental">Diagnóstico e opções experimentais do decodificador</string>
     <string name="video_settings_experimental_hint">As estatísticas na tela valem a partir do próximo início do Android Auto.</string>
     <string name="video_stats_overlay">Mostrar estatísticas de vídeo sobre a projeção</string>
     <string name="video_decoder_show_at_once">Mostrar cada quadro assim que é decodificado, sem esperar o seguinte (teste; a partir do próximo início do Android Auto)</string>
@@ -148,17 +111,6 @@
     <string name="stats_tab_save">Salvar</string>
     <string name="stats_saved">Estatísticas salvas: %1$s</string>
     <string name="stats_save_failed">Não foi possível salvar as estatísticas</string>
-    <string name="enable_media_channel_settings">Ativar canal de áudio de mídia</string>
-    <string name="enable_speech_channel_settings">Ativar canal de áudio de fala</string>
-    <string name="enable_audioinput_channel_settings">Ativar canal de entrada de áudio</string>
-    <string name="media_audio_settings">Áudio de mídia</string>
-    <string name="speech_audio_settings">Áudio de fala</string>
-    <string name="system_audio_settings">Áudio do sistema</string>
-    <string name="samplerate_settings">Taxa de amostragem</string>
-    <string name="samplesize_settings">Tamanho da amostra</string>
-    <string name="channelcount_settings">Quantidade de canais</string>
-    <string name="input_audio_settings">Configurações do microfone</string>
-    <string name="input_settings_mic_source">Fonte</string>
     <string name="conn_settings_enableAd2p">Ativar A2DP</string>
     <string name="conn_settings_enableHfp">Ativar HFP</string>
     <string name="keymap_steeringwheel_desc">Comandos do volante</string>
@@ -171,7 +123,6 @@
     <string name="audio_settings">Áudio</string>
     <string name="advanced_settings_logDir">Pasta externa de logs</string>
     <string name="advanced_settings_enabledebug">Ativar log externo</string>
-    <string name="advanced_settings_enabletoast">Exibir logs na tela</string>
     <string name="advanced_settings_enablewifi">Ativar Android Auto sem fio</string>
     <string name="advanced_settings_enablewifi_hint">Conecte a multimídia ao hotspot do celular. Escuta conexões recebidas (porta 5288) ou conecta ao servidor da central multimídia do celular (porta 5277).</string>
     <string name="advanced_settings_enablehondaintegration">Ativar integração Honda</string>
@@ -192,17 +143,9 @@
     <string name="advanced_settings_logLevel">Nível de log</string>
     <string name="advanced_settings_logProtocol">Registrar protocolo (requer nível detalhado)</string>
     <string name="advanced_settings_modeMgrAudioVideoIdx">Índice de áudio do gerenciador de modo</string>
-    <string name="advanced_settings_modeMgrVideoIdx">Mode mgr video idx</string>
+    <string name="advanced_settings_modeMgrVideoIdx">Índice de vídeo do ModeMgr</string>
     <string name="advanced_settings_steeringWheelIdx">Índice dos comandos do volante</string>
     <string name="advanced_settings_swmode">Modo dos comandos do volante</string>
-    <string name="usb_config_error">Erro de configuração USB. Código nativo: %1$d</string>
-    <string name="usb_transfer_error">Erro de comunicação USB. Código nativo: %1$d</string>
-    <string name="aoap_error">Erro no dispositivo AOAP. Código nativo: %1$d</string>
-    <string name="ssl_error">Erro ao proteger a conexão. Código nativo: %1$d</string>
-    <string name="operation_aborted_error">Operação cancelada. Código nativo: %1$d</string>
-    <string name="protocol_error">Erro de protocolo. Código nativo: %1$d</string>
-    <string name="wifi_transfer_error">Erro de comunicação Wi-Fi. Código nativo: %1$d</string>
-    <string name="generic_error">Erro genérico. Código nativo: %1$d</string>
 
     <!-- New UI: home readout, start panel, settings rail and sections -->
     <string name="home_row_video">Vídeo</string>
@@ -234,7 +177,6 @@
     <string name="settings_section_vehicle">VEÍCULO</string>
     <string name="settings_section_projection">PROJEÇÃO</string>
     <string name="settings_section_background">EM SEGUNDO PLANO</string>
-    <string name="settings_section_diagnostics">DIAGNÓSTICO</string>
     <string name="settings_section_wireless">SEM FIO</string>
     <string name="theme_title">Tema</string>
     <string name="theme_option_dark">Escuro</string>
@@ -247,13 +189,9 @@
     <string name="settings_section_start">INÍCIO</string>
     <string name="conn_settings_auto_start">Iniciar o Android Auto sozinho quando o box estiver pronto</string>
     <string name="conn_auto_start_hint">Uma vez a cada vez que o carro é ligado ou o box é conectado: depois de sair da projeção, não reinicia até desligar o carro ou reconectar o box.</string>
-    <string name="advanced_settings_voice_all_speakers">Voz em todos os alto-falantes: Siri e navegador misturados à música, no seu volume, com a música mais baixa enquanto falam (com o rádio ligado ficam no alto-falante do motorista)</string>
     <string name="advanced_settings_voice_gain">Volume da Siri e navegação</string>
     <string name="voice_gain_label">Voz</string>
     <string name="advanced_settings_voice_lead_in">Silêncio antes da voz</string>
-    <string name="advanced_settings_voice_test_hint">Teste do canal da voz: quatro bipes graves e depois quatro agudos, um a cada quarto de segundo. Se o Honda corta o início, ouvem-se menos bipes graves: 3 = corta cerca de um quarto de segundo, 2 = meio segundo, 1 = três quartos, 0 = um segundo ou mais. Com silêncio suficiente antes, ouvem-se os quatro.</string>
-    <string name="advanced_settings_voice_test_plain">Testar sem silêncio</string>
-    <string name="advanced_settings_voice_test_lead">Testar com o silêncio escolhido</string>
     <string-array name="voice_lead_in_labels">
         <item>0 ms (como antes)</item>
         <item>300 ms</item>
@@ -357,4 +295,5 @@
     <string name="test_step_scroll_text">Com o carro parado, minimize o painel, mova o mapa por 10 segundos e reabra Testes. O movimento foi fluido?</string>
     <string name="test_answer_smooth">Fluido</string>
     <string name="test_answer_stutter">Travando</string>
+    <string name="notification_options">Opções de notificação</string>
 </resources>

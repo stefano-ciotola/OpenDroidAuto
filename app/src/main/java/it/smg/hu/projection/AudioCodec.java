@@ -94,7 +94,8 @@ public class AudioCodec implements IAudioCodec, Runnable {
             case 6:
                 return AudioFormat.CHANNEL_OUT_5POINT1;
             case 8:
-                return AudioFormat.CHANNEL_OUT_7POINT1_SURROUND;
+                return android.os.Build.VERSION.SDK_INT >= 23
+                        ? AudioFormat.CHANNEL_OUT_7POINT1_SURROUND : AudioFormat.CHANNEL_OUT_7POINT1;
             default:
                 return -1;
         }

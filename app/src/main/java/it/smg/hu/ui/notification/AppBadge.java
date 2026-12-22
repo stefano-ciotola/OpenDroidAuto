@@ -1,6 +1,6 @@
 package it.smg.hu.ui.notification;
 
-import android.content.Context;
+import android.app.Application;
 import android.content.Intent;
 import android.view.DragEvent;
 import android.view.Gravity;
@@ -25,7 +25,7 @@ public class AppBadge extends Notification{
     private int oriX_;
     private int oriY_;
 
-    public static void init(Context ctx){
+    public static void init(Application ctx){
         if (instance_ == null){
             instance_ = new AppBadge(ctx);
         }
@@ -35,7 +35,7 @@ public class AppBadge extends Notification{
         return instance_;
     }
 
-    private AppBadge(Context ctx){
+    private AppBadge(Application ctx){
         super(ctx);
 
         x_ = -1;
@@ -128,9 +128,8 @@ public class AppBadge extends Notification{
 
     @Override
     public void dismiss() {
-        if (Settings.instance().video.showAppBadge()) {
-            super.dismiss();
-        }
+        // An existing badge must also close when its switch has just been disabled.
+        super.dismiss();
     }
 
     @Override

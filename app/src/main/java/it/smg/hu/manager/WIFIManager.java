@@ -55,7 +55,7 @@ public class WIFIManager {
     private Thread serverThread;
 
     private WIFIManager(Context ctx){
-        ctx_ = ctx;
+        ctx_ = ctx.getApplicationContext();
         localBroadcastManager_ = LocalBroadcastManager.getInstance(ctx_);
         WirelessAutoTrigger.warmUpBluetoothAdapter();
     }
@@ -136,11 +136,15 @@ public class WIFIManager {
     }
 
     private String currentSsidSafe() {
-        WifiManager wifi = (WifiManager) ctx_.getSystemService(Context.WIFI_SERVICE);
+        WifiManager wifi = (WifiManager) ctx_.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
         if (wifi == null) {
             return "";
         }
         WifiInfo info = wifi.getConnectionInfo();
+        return ssidOf(info);
+    }
+
+    private static String ssidOf(WifiInfo info) {
         String raw = info != null ? info.getSSID() : null;
         String stripped = WirelessAutoTrigger.stripSsidQuotes(raw);
         if ("<unknown ssid>".equalsIgnoreCase(stripped)) {
@@ -176,13 +180,13 @@ public class WIFIManager {
                     broadcastDisconnected = true;
                 }
             } else if (isConnected()) {
-                WifiManager wifi = (WifiManager) ctx_.getSystemService(Context.WIFI_SERVICE);
+                WifiManager wifi = (WifiManager) ctx_.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
                 DhcpInfo d = wifi != null ? wifi.getDhcpInfo() : null;
                 WifiInfo info = wifi != null ? wifi.getConnectionInfo() : null;
 
                 ipAddress_ = d != null ? WirelessAutoTrigger.formatIpv4Address(d.gateway) : null;
                 localIpAddress_ = resolveLocalIpv4(d, info);
-                String currentSsid = currentSsidSafe();
+                String currentSsid = ssidOf(info);
                 networkSsid_ = currentSsid;
                 bssid_ = info != null ? info.getBSSID() : null;
 

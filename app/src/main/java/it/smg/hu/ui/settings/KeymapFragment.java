@@ -80,9 +80,9 @@ public class KeymapFragment extends BaseSettingsFragment implements View.OnClick
                 int currentValue = settings.keymap.key(c.keyName() + "_code");
                 if (currentValue == 0){
                     settings.keymap.key(c.keyName() + "_code", c.defaultValue());
-                    b.setText("" + c.defaultValue());
+                    b.setText(String.valueOf(c.defaultValue()));
                 } else if (currentValue != -1){
-                    b.setText("" + currentValue);
+                    b.setText(String.valueOf(currentValue));
                 } else {
                     b.setText("");
                 }

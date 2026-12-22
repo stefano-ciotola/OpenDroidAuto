@@ -1,6 +1,6 @@
 # JazzPlay · OpenDroidAuto
 
-JazzPlay 2.7.0 is a fork of OpenDroidAuto for legacy ARM32 head units. The Honda Jazz profile supports USB projection with a compatible Android Auto phone or CarPlay adapter.
+JazzPlay 2.7.1 is a fork of OpenDroidAuto for legacy ARM32 head units. The Honda Jazz profile supports USB projection with a compatible Android Auto phone or CarPlay adapter.
 
 ## Install or update
 

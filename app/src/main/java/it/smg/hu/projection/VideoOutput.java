@@ -2,6 +2,8 @@ package it.smg.hu.projection;
 
 import android.view.SurfaceView;
 
+import java.lang.ref.WeakReference;
+
 import it.smg.hu.config.Settings;
 import it.smg.libs.common.Log;
 
@@ -12,7 +14,8 @@ public abstract class VideoOutput extends it.smg.libs.aasdk.projection.VideoOutp
     protected SurfaceView surfaceView_;
 
     /** The output of the running session, for the statistics overlay. */
-    private static volatile VideoOutput active_;
+    // VideoService owns the session. Diagnostics must never retain its SurfaceView.
+    private static volatile WeakReference<VideoOutput> active_ = new WeakReference<>(null);
     private static volatile Runnable restartRequester_;
 
     /**
@@ -36,22 +39,23 @@ public abstract class VideoOutput extends it.smg.libs.aasdk.projection.VideoOutp
      * does not collect any. Cheap and non-blocking, safe on the UI thread.
      */
     public static String activeStatsReport() {
-        VideoOutput output = active_;
+        VideoOutput output = active_.get();
         return output == null ? null : output.statsReport();
     }
 
     /** True while a projection session has a video output running. */
     public static boolean sessionActive() {
-        return active_ != null;
+        return active_.get() != null;
     }
 
     protected static void setActive(VideoOutput output) {
-        active_ = output;
+        active_ = new WeakReference<>(output);
     }
 
     protected static void clearActive(VideoOutput output) {
-        if (active_ == output) {
-            active_ = null;
+        final WeakReference<VideoOutput> session = active_;
+        if (session.get() == output) {
+            session.clear();
         }
     }
 

@@ -234,7 +234,7 @@ public class SettingsActivity extends FragmentActivity implements InputDevice.On
             }
             item.setTextColor(selected ? p.text : p.body);
             item.setSelected(selected);
-            Drawable icon = getResources().getDrawable(NAVIGATION_ICONS[i]).mutate();
+            Drawable icon = androidx.core.content.ContextCompat.getDrawable(this, NAVIGATION_ICONS[i]).mutate();
             icon.setColorFilter(selected ? p.accent : p.body, PorterDuff.Mode.SRC_IN);
             icon.setBounds(0, 0, iconSize, iconSize);
             item.setCompoundDrawables(icon, null, null, null);

@@ -48,7 +48,7 @@
         <activity android:name=".ui.SettingsActivity" android:label="Settings" android:screenOrientation="landscape" android:exported="false">
         </activity>
 
-        <activity android:name=".ui.PlayerActivity"  android:screenOrientation="landscape" android:launchMode="singleTask" android:exported="false"> <!--android:excludeFromRecents="true" android:noHistory="true"-->
+        <activity android:name=".ui.PlayerActivity" android:theme="@style/PlayerTheme" android:screenOrientation="landscape" android:launchMode="singleTask" android:exported="false"> <!--android:excludeFromRecents="true" android:noHistory="true"-->
         </activity>
 
         <service android:enabled="true" android:name=".service.ODAService" android:exported="false">

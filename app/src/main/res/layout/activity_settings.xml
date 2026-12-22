@@ -23,7 +23,7 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:gravity="left|center_vertical"
-            android:paddingLeft="14dp"
+            android:paddingLeft="14dp" android:paddingStart="14dp"
             android:text="@string/settings_nav_back"
             android:textSize="16sp" />
 
@@ -127,8 +127,7 @@
         <ScrollView
             android:id="@+id/settingsScroll"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="match_parent"
             android:clipToPadding="false"
             android:fillViewport="true"
             android:paddingLeft="24dp"

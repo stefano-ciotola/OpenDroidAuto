@@ -1,16 +1,16 @@
 package it.smg.hu.manager;
 
-import android.content.Context;
+import android.app.Application;
 
 /** Keeps proprietary Honda APIs out of the generic-device startup path. */
 public final class HondaPlatform {
-    private static Context context_;
+    private static Application context_;
     private static Boolean available_;
 
     private HondaPlatform() {}
 
-    public static void init(Context context) {
-        context_ = context.getApplicationContext();
+    public static void init(Application context) {
+        context_ = context;
         available_ = null;
     }
 

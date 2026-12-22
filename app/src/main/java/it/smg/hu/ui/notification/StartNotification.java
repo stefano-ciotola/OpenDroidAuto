@@ -1,6 +1,6 @@
 package it.smg.hu.ui.notification;
 
-import android.content.Context;
+import android.app.Application;
 import android.content.Intent;
 import android.view.Gravity;
 
@@ -12,17 +12,7 @@ public class StartNotification extends Notification {
 
     private static final String TAG = "StartNotification";
 
-    private static StartNotification instance_;
-
-    public static StartNotification instance(Context ctx){
-        if (instance_ == null){
-            instance_ = new StartNotification(ctx);
-        }
-
-        return instance_;
-    }
-
-    private StartNotification(Context ctx){
+    StartNotification(Application ctx){
         super(ctx);
 
         setDismissible(false);

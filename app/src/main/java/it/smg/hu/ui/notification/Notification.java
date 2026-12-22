@@ -1,7 +1,7 @@
 package it.smg.hu.ui.notification;
 
 import android.app.Dialog;
-import android.content.Context;
+import android.app.Application;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
@@ -20,7 +20,7 @@ abstract class Notification implements INotification {
 
     protected Dialog dialog_;
     protected Handler handler_;
-    protected Context ctx_;
+    protected final Application ctx_;
 
     protected int layoutResId_;
     protected int viewResId_;
@@ -37,7 +37,7 @@ abstract class Notification implements INotification {
 
     protected View.OnClickListener onClickListener_;
 
-    /* package */ Notification(Context ctx){
+    /* package */ Notification(Application ctx){
         ctx_ = ctx;
         handler_ = new Handler(Looper.getMainLooper());
         isDismissing = false;
@@ -57,7 +57,7 @@ abstract class Notification implements INotification {
                     dialog_.findViewById(contentResId_).setVisibility(View.VISIBLE);
                     dialog_.findViewById(dismissLayoutResId_).setVisibility(View.GONE);
                 }
-                isDismissing = true;
+                isDismissing = !isDismissing;
             }
         });
 
@@ -104,6 +104,7 @@ abstract class Notification implements INotification {
         handler_.post(() -> {
 
             if (dialog_ == null) {
+                isDismissing = false;
                 dialog_ = new Dialog(ctx_, R.style.notificationPopup);
                 dialog_.setContentView(layoutResId_);
                 dialog_.getWindow().setFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL);
@@ -125,7 +126,7 @@ abstract class Notification implements INotification {
 
                 dialog_.setOnDismissListener(dialogInterface -> {
                     if (Log.isDebug()) Log.d(tag(), "onDismiss");
-                    dialog_ = null;
+                    if (dialog_ == dialogInterface) dialog_ = null;
                 });
 
                 View view = dialog_.findViewById(viewResId_);

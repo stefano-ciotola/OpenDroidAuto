@@ -29,11 +29,11 @@
     <LinearLayout android:id="@+id/test_profiles" style="@style/SettingsGroup" android:tag="group" />
 
     <TextView android:id="@+id/test_profile_note" style="@style/SettingsHint" android:tag="hint"
-        android:paddingLeft="4dp" android:paddingTop="8dp" />
+        android:paddingLeft="4dp" android:paddingStart="4dp" android:paddingTop="8dp" />
 
     <TextView style="@style/SettingsSection" android:tag="section" android:text="@string/test_section_guide" />
 
-    <TextView style="@style/SettingsHint" android:tag="hint" android:paddingLeft="4dp" android:paddingTop="0dp"
+    <TextView style="@style/SettingsHint" android:tag="hint" android:paddingLeft="4dp" android:paddingStart="4dp" android:paddingTop="0dp"
         android:paddingBottom="10dp" android:text="@string/test_guide_hint" />
 
     <LinearLayout
@@ -48,7 +48,7 @@
         android:orientation="horizontal"
         android:paddingTop="4dp">
         <Button android:id="@+id/test_save" style="@style/SettingsSegment" android:layout_height="44dp"
-            android:layout_marginRight="8dp" android:text="@string/test_save" />
+            android:layout_marginRight="8dp" android:layout_marginEnd="8dp" android:text="@string/test_save" />
         <Button android:id="@+id/test_clear" style="@style/SettingsSegment" android:layout_height="44dp"
             android:text="@string/test_clear" />
     </LinearLayout>
@@ -88,7 +88,7 @@
         <View style="@style/SettingsDivider" android:tag="divider" />
         <LinearLayout style="@style/SettingsFieldRow">
             <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/log_dir" android:text="@string/advanced_settings_logDir" />
-            <EditText android:id="@+id/log_dir" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="text" android:maxLines="1" />
+            <EditText android:id="@+id/log_dir" android:hint="@string/advanced_settings_logDir" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="text" android:maxLines="1" />
         </LinearLayout>
         <View style="@style/SettingsDivider" android:tag="divider" />
         <LinearLayout style="@style/SettingsFieldRow">

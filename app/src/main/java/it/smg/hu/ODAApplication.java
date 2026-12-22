@@ -93,7 +93,7 @@ public class ODAApplication extends MultiDexApplication {
 
 //        if (Log.isDebug()) Log.d(TAG, "Initialized jni: " + Runtime.handle());
 
-        HondaPlatform.init(getApplicationContext());
+        HondaPlatform.init(this);
         // Detect the hardware independently of the old integration switch.
         // Set the profile before the managers or USB session read preferences.
         final Settings settings = Settings.instance();
@@ -113,9 +113,9 @@ public class ODAApplication extends MultiDexApplication {
         ConnectionManager.init(getApplicationContext());
         USBManager.init(getApplicationContext());
         WIFIManager.init(getApplicationContext());
-        NotificationFactory.init(getApplicationContext());
-        AppBadge.init(getApplicationContext());
-        it.smg.hu.ui.UserNotice.init(getApplicationContext());
+        NotificationFactory.init(this);
+        AppBadge.init(this);
+        it.smg.hu.ui.UserNotice.init(this);
         // A run that ended with a voice still playing left the Honda's
         // driver speaker without music: put right before anything plays.
         it.smg.hu.manager.Interruptions.atStart();

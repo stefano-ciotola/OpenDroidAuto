@@ -33,6 +33,13 @@ android {
         buildConfig = true
     }
 
+    // The local language picker needs all translations in every install.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     splits {
         abi {
             enable true

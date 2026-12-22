@@ -15,6 +15,7 @@ public class HondaClockLocationTest {
         int notifications;
         boolean failReads;
         boolean failWrites;
+        boolean failSave;
 
         FakeStore(String value) {
             this.value = value;
@@ -40,8 +41,20 @@ public class HondaClockLocationTest {
         }
 
         @Override public void saveValue(String v) {
+            if (failSave) throw new IllegalStateException("Disk full");
             saved = v;
         }
+    }
+
+    @Test
+    public void failedBackupLeavesTheFactoryClockAlone() {
+        FakeStore store = new FakeStore("2");
+        store.failSave = true;
+        HondaClockLocation clock = new HondaClockLocation(store);
+        clock.hide();
+        assertEquals(0, store.writes);
+        assertEquals(0, store.notifications);
+        assertEquals("2", store.value);
     }
 
     @Test

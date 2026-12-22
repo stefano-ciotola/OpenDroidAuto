@@ -1,6 +1,8 @@
 package it.smg.hu.projection;
 
 import android.content.Context;
+
+import java.lang.ref.WeakReference;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -43,7 +45,8 @@ public class InputDevice extends it.smg.libs.aasdk.projection.InputDevice implem
     // sends and teardown take the lock, so a key never reaches a deleted
     // device; nothing slow (no binder call) runs while it is held.
     private static final Object ACTIVE_LOCK = new Object();
-    private static InputDevice active_;
+    // InputService owns the device. A missed stop must not retain the old activity.
+    private static WeakReference<InputDevice> active_ = new WeakReference<>(null);
 
     private static final int NOT_MAPPED = Integer.MIN_VALUE;
     private static final int HONDA_VOLUME_UP = Integer.MIN_VALUE + 1;
@@ -108,7 +111,7 @@ public class InputDevice extends it.smg.libs.aasdk.projection.InputDevice implem
     @Override
     public void start() {
         synchronized (ACTIVE_LOCK) {
-            active_ = this;
+            active_ = new WeakReference<>(this);
         }
         gainFocus();
     }
@@ -118,8 +121,8 @@ public class InputDevice extends it.smg.libs.aasdk.projection.InputDevice implem
     public void stop() {
         if (Log.isInfo()) Log.i(TAG, "stop");
         synchronized (ACTIVE_LOCK) {
-            if (active_ == this) {
-                active_ = null;
+            if (active_.get() == this) {
+                active_.clear();
             }
         }
         releaseFocus();
@@ -130,8 +133,8 @@ public class InputDevice extends it.smg.libs.aasdk.projection.InputDevice implem
     @Override
     public void delete() {
         synchronized (ACTIVE_LOCK) {
-            if (active_ == this) {
-                active_ = null;
+            if (active_.get() == this) {
+                active_.clear();
             }
         }
         super.delete();
@@ -140,14 +143,15 @@ public class InputDevice extends it.smg.libs.aasdk.projection.InputDevice implem
     /** True while a projection is running and can take keys. */
     public static boolean projectionRunning() {
         synchronized (ACTIVE_LOCK) {
-            return active_ != null;
+            return active_.get() != null;
         }
     }
 
     /** True when the running projection's key map has an action for this key code. */
     public static boolean isMapped(int keyCode) {
         synchronized (ACTIVE_LOCK) {
-            return active_ != null && active_.resolve(keyCode) != NOT_MAPPED;
+            final InputDevice device = active_.get();
+            return device != null && device.resolve(keyCode) != NOT_MAPPED;
         }
     }
 
@@ -159,7 +163,7 @@ public class InputDevice extends it.smg.libs.aasdk.projection.InputDevice implem
     public static boolean sendSteeringKey(int keyCode) {
         final int target;
         synchronized (ACTIVE_LOCK) {
-            final InputDevice device = active_;
+            final InputDevice device = active_.get();
             if (device == null) {
                 return false;
             }
@@ -331,7 +335,8 @@ public class InputDevice extends it.smg.libs.aasdk.projection.InputDevice implem
     private static void showVoiceGain(int db) {
         final SurfaceView surface;
         synchronized (ACTIVE_LOCK) {
-            surface = active_ != null ? active_.surfaceView_ : null;
+            final InputDevice device = active_.get();
+            surface = device != null ? device.surfaceView_ : null;
         }
         if (surface == null) {
             return;

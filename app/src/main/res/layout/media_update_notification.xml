@@ -18,7 +18,7 @@
             android:layout_height="match_parent"
             android:orientation="vertical"
             android:gravity="center_vertical"
-            android:paddingLeft="40dp"
+            android:paddingLeft="40dp" android:paddingStart="40dp"
             android:layout_weight="1">
 
             <Button
@@ -47,8 +47,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="#039BE5"
-                android:textSize="12dp"
-                android:text="source" />
+                android:textSize="12sp"
+                tools:text="source" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -57,6 +57,7 @@
                 android:gravity="center_vertical">
 
                 <ImageView
+                    android:contentDescription="@null"
                     android:id="@+id/media_update_albumart"
                     android:adjustViewBounds="true"
                     android:scaleType="centerCrop"
@@ -76,9 +77,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:maxLines="1"
-                        android:text="Titolo"
+                        tools:text="Titolo"
                         android:textColor="#039BE5"
-                        android:textSize="30dp" />
+                        android:textSize="30sp" />
 
                         <TextView
                             android:id="@+id/media_update_artist_album"
@@ -86,13 +87,13 @@
                             android:layout_height="wrap_content"
                             android:maxLines="1"
                             android:includeFontPadding="true"
-                            android:text="Artista - Album"
+                            tools:text="Artista - Album"
                             android:textColor="#039BE5"
-                            android:textSize="26dp" />
+                            android:textSize="26sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
+                            android:layout_height="0dp"
                             android:layout_weight="1"/>
 
                     <ProgressBar
@@ -100,7 +101,6 @@
                         android:layout_width="match_parent"
                         android:layout_height="4dp"
                         android:layout_gravity="end"
-                        android:min="0"
                         android:max="100"
                         android:progress="50"
                         android:progressDrawable="@drawable/progressbar"
@@ -115,8 +115,9 @@
             android:id="@+id/media_update_toggle_dismiss"
             android:layout_width="60dp"
             android:layout_height="match_parent"
-            android:text="X"
-            android:textSize="30dp"
+            android:text="@string/notification_cross"
+            android:contentDescription="@string/notification_options"
+            android:textSize="30sp"
             android:background="@color/transparent"
             android:textColor="#039BE5"/>
 

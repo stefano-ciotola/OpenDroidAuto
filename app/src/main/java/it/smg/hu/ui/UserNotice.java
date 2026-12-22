@@ -1,5 +1,6 @@
 package it.smg.hu.ui;
 
+import android.app.Application;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -18,7 +19,7 @@ public final class UserNotice {
 
     private static final long SAME_TEXT_EVERY_MS = 60000;
 
-    private static Context context_;
+    private static Application context_;
     private static Handler mainHandler_;
     private static int lastText_;
     private static long lastAtMs_;
@@ -26,8 +27,8 @@ public final class UserNotice {
     private UserNotice() {
     }
 
-    public static synchronized void init(Context context) {
-        context_ = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+    public static synchronized void init(Application context) {
+        context_ = context;
         mainHandler_ = new Handler(Looper.getMainLooper());
     }
 

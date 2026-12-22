@@ -2,7 +2,7 @@ package it.smg.hu.ui.notification;
 
 import android.app.Notification;
 import android.app.PendingIntent;
-import android.content.Context;
+import android.app.Application;
 import android.content.Intent;
 
 import androidx.core.app.NotificationCompat;
@@ -21,17 +21,16 @@ public class NotificationFactory {
     public static final int NAVIGATION_NOTIFICATION_ID = 100001;
     public static final int MEDIA_NOTIFICATION_ID = 100002;
 
-    private Context ctx_;
+    private final Application ctx_;
     private static NotificationFactory factory_;
-    private INotification mediaUpdateNotification_;
-    private INotification navigationUpdateNotification_;
-    private INotification startNotification_;
-    private INotification appBadge_;
+    private final INotification mediaUpdateNotification_;
+    private final INotification navigationUpdateNotification_;
+    private final INotification startNotification_;
 
     private long lastTime_;
     private static final long NOTIFICATION_TIMEOUT = 1 * 1000;
 
-    public static void init(Context ctx){
+    public static void init(Application ctx){
         if (factory_ == null){
             factory_ = new NotificationFactory(ctx);
         }
@@ -41,13 +40,12 @@ public class NotificationFactory {
         return factory_;
     }
 
-    private NotificationFactory(Context ctx){
+    private NotificationFactory(Application ctx){
         ctx_ = ctx;
         lastTime_ = System.currentTimeMillis();
-        mediaUpdateNotification_ = MediaUpdateNotification.instance(ctx_);
-        navigationUpdateNotification_ = NavigationUpdateNotification.instance(ctx_);
-        startNotification_ = StartNotification.instance(ctx_);
-        appBadge_ = AppBadge.instance();
+        mediaUpdateNotification_ = new MediaUpdateNotification(ctx_);
+        navigationUpdateNotification_ = new NavigationUpdateNotification(ctx_);
+        startNotification_ = new StartNotification(ctx_);
     }
 
     public Notification create(){
@@ -93,5 +91,6 @@ public class NotificationFactory {
     public void dismissAll(){
         mediaUpdateNotification_.dismiss();
         navigationUpdateNotification_.dismiss();
+        startNotification_.dismiss();
     }
 }

@@ -19,6 +19,7 @@
         android:background="@color/transparent">
 
         <ImageView
+            android:contentDescription="@string/app_name"
             android:id="@+id/app_badge_logo"
             android:adjustViewBounds="true"
             android:scaleType="centerCrop"

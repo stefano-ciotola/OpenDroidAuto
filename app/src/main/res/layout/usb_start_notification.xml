@@ -18,6 +18,7 @@
         android:background="@drawable/rounded">
 
         <ImageView
+            android:contentDescription="@null"
             android:id="@+id/usb_start_logo"
             android:adjustViewBounds="true"
             android:scaleType="centerCrop"
@@ -34,7 +35,7 @@
             android:gravity="center"
             android:text="@string/popup_notification_content"
             android:textColor="#039BE5"
-            android:textSize="26dp" />
+            android:textSize="26sp" />
 
     </LinearLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

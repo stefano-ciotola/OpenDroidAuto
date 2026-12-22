@@ -17,12 +17,12 @@
         <View style="@style/SettingsDivider" android:tag="divider" />
         <LinearLayout style="@style/SettingsFieldRow">
             <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/video_dpi" android:text="@string/video_settings_dpi" />
-            <EditText android:id="@+id/video_dpi" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="number" android:maxLines="1" />
+            <EditText android:id="@+id/video_dpi" android:hint="@string/video_settings_dpi" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="number" android:maxLines="1" />
         </LinearLayout>
         <View style="@style/SettingsDivider" android:tag="divider" />
         <LinearLayout style="@style/SettingsFieldRow">
             <TextView style="@style/SettingsFieldLabel" android:tag="label" android:labelFor="@id/video_margin" android:text="@string/video_settings_margin" />
-            <EditText android:id="@+id/video_margin" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="text" android:maxLines="1" />
+            <EditText android:id="@+id/video_margin" android:hint="@string/video_settings_margin" style="@style/SettingsFieldValue" android:imeOptions="actionDone" android:inputType="text" android:maxLines="1" />
         </LinearLayout>
         <View style="@style/SettingsDivider" android:tag="divider" />
         <LinearLayout style="@style/SettingsFieldRow">
