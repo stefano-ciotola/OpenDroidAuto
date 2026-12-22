@@ -67,7 +67,9 @@ public class BluetoothDevice extends it.smg.libs.aasdk.projection.BluetoothDevic
     }
 
     @Keep
-    @SuppressLint("HardwareIds")
+    // Only API 15 and 16 use this address. Their BLUETOOTH permission is
+    // declared in the manifest. Never request privileged LOCAL_MAC_ADDRESS.
+    @SuppressLint({"HardwareIds", "MissingPermission"})
     @Override
     public String getLocalAddress() {
         String macAddress = "";

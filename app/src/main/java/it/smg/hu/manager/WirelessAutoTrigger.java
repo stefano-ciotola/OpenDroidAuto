@@ -226,16 +226,23 @@ public class WirelessAutoTrigger {
         return false;
     }
 
+    // The target head unit uses the manifest BLUETOOTH_ADMIN permission.
+    // On Android 12+ skip this optional step instead of requesting SCAN.
+    @android.annotation.SuppressLint("MissingPermission")
+    private static void cancelLegacyDiscovery(BluetoothAdapter adapter) {
+        if (android.os.Build.VERSION.SDK_INT >= 31) return;
+        try {
+            if (adapter.isDiscovering()) adapter.cancelDiscovery();
+        } catch (RuntimeException unavailable) {
+            // Discovery is optional. Still try the bonded device.
+        }
+    }
+
     private boolean connectAndSendRfcomm(int gen, BluetoothAdapter adapter, BluetoothDevice device,
                                          byte[] startFrame, byte[] infoResponseFrame) {
         BluetoothSocket socket = null;
         try {
-            try {
-                if (adapter.isDiscovering()) {
-                    adapter.cancelDiscovery();
-                }
-            } catch (Throwable ignored) {
-            }
+            cancelLegacyDiscovery(adapter);
             socket = device.createRfcommSocketToServiceRecord(WAA_UUID);
             synchronized (socketLock_) {
                 if (gen != generation_.get()) {

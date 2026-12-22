@@ -14,6 +14,8 @@ public final class HondaPlatform {
         available_ = null;
     }
 
+    // Honda Connect registers this vendor service outside the Android SDK list.
+    @android.annotation.SuppressLint("WrongConstant")
     public static boolean isAvailable() {
         if (available_ != null) {
             return available_;
