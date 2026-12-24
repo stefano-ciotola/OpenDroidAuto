@@ -52,4 +52,22 @@ public class VoiceRecoveryTest {
         assertFalse(gate.claim(hint, 30, false, false, 197, 96, 197));
         assertTrue(gate.claim(hint, 30, true, false, 197, 96, 197));
     }
+
+    @Test public void onlyNavigationFocusTriggersAnEarlyCheck() {
+        assertTrue(VoiceRecovery.guidance(3));
+        for (int type : new int[]{-1, 0, 1, 2, 4, 99}) {
+            assertFalse(VoiceRecovery.guidance(type));
+        }
+    }
+
+    @Test public void guidanceAndTheFollowingOutputsShareOneRecovery() {
+        gate.visible(true);
+        int guidance = gate.ticket();
+        int system = gate.ticket();
+        int speech = gate.ticket();
+        // Still resuming at the focus hint. The actual sound can try again.
+        assertFalse(gate.claim(guidance, 15, false, false, 197, 96, 197));
+        assertTrue(gate.claim(system, 5, true, false, 197, 96, 197));
+        assertFalse(gate.claim(speech, 80, true, false, 197, 96, 197));
+    }
 }

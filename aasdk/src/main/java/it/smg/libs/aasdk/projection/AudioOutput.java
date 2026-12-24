@@ -39,6 +39,13 @@ public abstract class AudioOutput implements IAudioOutput {
     @Keep
     public void voiceSession(boolean active) {}
 
+    /** Control-channel request and response from AudioFocusType/AudioFocusState. */
+    @Keep
+    public void audioFocusHint(int request, int response) {}
+
+    @Keep
+    public boolean allowAudioRefresh(int request) { return false; }
+
     public abstract String tag();
 
     static {

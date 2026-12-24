@@ -107,8 +107,9 @@ public class ODAApplication extends MultiDexApplication {
             android.util.Log.w(TAG, "settings profile not applied", e);
         }
         Runtime.initLog(new ODALog());
-        if (BuildConfig.DEBUG && HondaPlatform.isAvailable()) {
-            DriveTrace.configure(settings.advanced.get(DriveTrace.KEY, true));
+        if ((BuildConfig.DEBUG || BuildConfig.ROAD_AUDIO) && HondaPlatform.isAvailable()) {
+            // Do not change the production preference or require resetting the profile.
+            DriveTrace.configure(BuildConfig.ROAD_AUDIO || settings.advanced.get(DriveTrace.KEY, true));
         }
         ConnectionManager.init(getApplicationContext());
         USBManager.init(getApplicationContext());

@@ -170,6 +170,9 @@ public class Settings {
 
         @Keep
         public boolean matchAudioFocus() {
+            // The test APK replies with transient/guidance grants on Honda.
+            // No persistent preference is changed when updating in either direction.
+            if (it.smg.hu.BuildConfig.ROAD_AUDIO && it.smg.hu.manager.HondaPlatform.isAvailable()) return true;
             return get(CAR_SETTINGS_MATCH_AUDIO_FOCUS, CAR_SETTINGS_MATCH_AUDIO_FOCUS_DEFAULT_VALUE);
         }
 

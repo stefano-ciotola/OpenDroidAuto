@@ -28,6 +28,17 @@ void SpeechAudioService::voiceSession(bool active) {
     if (acceptHints_) audioOutput_->voiceSession(active);
 }
 
+void SpeechAudioService::audioFocusHint(int request, int response) {
+    // One observer for all channels, with the same lifetime fence as voiceSession.
+    std::lock_guard<std::mutex> lock(hintMutex_);
+    if (acceptHints_) audioOutput_->audioFocusHint(request, response);
+}
+
+bool SpeechAudioService::allowAudioRefresh(int request) {
+    std::lock_guard<std::mutex> lock(hintMutex_);
+    return acceptHints_ && audioOutput_->allowAudioRefresh(request);
+}
+
 SpeechAudioService::~SpeechAudioService(){
     if (Log::isVerbose()) Log_v("destructor");
     channel_.reset();

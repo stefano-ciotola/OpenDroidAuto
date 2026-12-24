@@ -165,6 +165,31 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Build and verify signed Honda audio trial
+        if: github.event_name == 'push' && github.ref == 'refs/heads/test/jazzplay-2.8.0-audio'
+        run: |
+          ./gradlew :app:assembleRelease -ProadAudio=true
+          APK=app/build/outputs/apk/release/HondaAppCenter_A1.apk
+          APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          AAPT=$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name aapt | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/road-signature.txt"
+          grep -F 'certificate SHA-256 digest: 88cd787e1ea121dbe92eeee6b70ff139cb98fe1f78721db58c4a4ee157bdb997' "$RUNNER_TEMP/road-signature.txt"
+          grep -F 'Verified using v1 scheme (JAR signing): true' "$RUNNER_TEMP/road-signature.txt"
+          "$AAPT" dump badging "$APK" > "$RUNNER_TEMP/road-badging.txt"
+          grep -F "package: name='it.smg.hu.fork'" "$RUNNER_TEMP/road-badging.txt"
+          grep -F "versionName='2.8.0-audio1'" "$RUNNER_TEMP/road-badging.txt"
+          grep -F "sdkVersion:'15'" "$RUNNER_TEMP/road-badging.txt"
+          grep -F 'android.permission.WRITE_EXTERNAL_STORAGE' "$RUNNER_TEMP/road-badging.txt"
+          if grep -E 'application-debuggable|android.permission.READ_LOGS' "$RUNNER_TEMP/road-badging.txt"; then exit 1; fi
+      - name: Upload Honda USB audio trial
+        if: github.event_name == 'push' && github.ref == 'refs/heads/test/jazzplay-2.8.0-audio'
+        uses: actions/upload-artifact@v4
+        with:
+          name: JazzPlay-2.8.0-Audio-USB
+          path: app/build/outputs/apk/release/HondaAppCenter_A1.apk
+          if-no-files-found: error
+          retention-days: 14
+
   release:
     needs: build
     if: startsWith(github.ref, 'refs/tags/')

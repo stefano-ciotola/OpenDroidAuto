@@ -19,6 +19,7 @@ import it.smg.libs.common.Log;
 
 public class AudioCodec implements IAudioCodec, Runnable {
     private static final String TAG = "AudioCodec";
+    private static final int[] TRACE_PLAY_MS = {0, 400, 1500, 3000, 6000, 10000, 15000, 20000, 25000};
 
     /** Packets kept before the oldest goes, unless the output asks for more. */
     static final int DEFAULT_QUEUE = 32;
@@ -156,14 +157,14 @@ public class AudioCodec implements IAudioCodec, Runnable {
         final boolean duck = reportsVoice_;
         final boolean keys = voiceTakesKeys_;
         final boolean audible = (duck || keys) && VoiceDucking.audible(data);
-        if (it.smg.hu.BuildConfig.DEBUG) AudioStats.onPacket(name_, data, false);
+        if (it.smg.hu.BuildConfig.DEBUG || DriveTrace.enabled()) AudioStats.onPacket(name_, data, false);
         if (!queue_.offer(data)) {
             final byte[] old = queue_.poll();
             pool_.release(old);
-            if (old != null && it.smg.hu.BuildConfig.DEBUG) AudioStats.onDrop(name_);
+            if (old != null && (it.smg.hu.BuildConfig.DEBUG || DriveTrace.enabled())) AudioStats.onDrop(name_);
             if (!queue_.offer(data)) {
                 pool_.release(data);
-                if (it.smg.hu.BuildConfig.DEBUG) AudioStats.onDrop(name_);
+                if (it.smg.hu.BuildConfig.DEBUG || DriveTrace.enabled()) AudioStats.onDrop(name_);
                 return;
             }
         }
@@ -507,6 +508,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
             marked = true;
             // On the Honda's interruption streams this also tells the head
             // unit that a voice begins, and waits for its answer.
+            if (DriveTrace.enabled()) DriveTrace.event(name_ + " calling play stream=" + openStream);
             final Object starting = gate.enter(name_ + " play");
             try {
                 audioTrack.play();
@@ -518,9 +520,8 @@ public class AudioCodec implements IAudioCodec, Runnable {
             // unit's fade passes on it instead of on the first words.
             final long playAt = SystemClock.uptimeMillis();
             boolean firstPacket = prepared;
-            boolean traceFirst = DriveTrace.enabled();
-            boolean traceProgress = traceFirst;
-            if (traceFirst) DriveTrace.event(name_ + " play stream=" + openStream + " prepared=" + prepared);
+            int traceIndex = DriveTrace.enabled() ? 0 : TRACE_PLAY_MS.length;
+            if (traceIndex == 0) DriveTrace.event(name_ + " play stream=" + openStream + " prepared=" + prepared);
             final int leadInBytes = VoiceHold.silenceBytes(prepared ? 0 : leadInMs_, sampleRate_, channelConfig_, sampleSize_);
             if (leadInBytes > 0 && !output.send(new byte[leadInBytes], 1f, true)) return;
 
@@ -559,21 +560,26 @@ public class AudioCodec implements IAudioCodec, Runnable {
                                         + " ms, queued " + Math.max(0L, output.frames - played) * 1000 / sampleRate_ + " ms");
                             }
                         }
+                        boolean tracing = traceIndex < TRACE_PLAY_MS.length && DriveTrace.enabled();
+                        long before = tracing ? SystemClock.uptimeMillis() : 0;
                         if (!output.send(data, gain, false)) break;
-                        if (traceFirst || (traceProgress && SystemClock.uptimeMillis() - playAt >= 400)) {
-                            // Only two observations per track. A moving playback head is
-                            // evidence of rendering, not proof the amplifier is audible.
-                            try {
-                                long played = audioTrack.getPlaybackHeadPosition() & 0xFFFFFFFFL;
-                                DriveTrace.event(name_ + (traceFirst ? " first" : " progress")
-                                        + " write=" + output.accepted + "/" + data.length
-                                        + " sincePlayMs=" + (SystemClock.uptimeMillis() - playAt)
-                                        + " renderedMs=" + played * 1000 / sampleRate_);
-                            } catch (RuntimeException unavailable) {
-                                DriveTrace.event(name_ + " position unavailable");
+                        if (tracing) {
+                            long now = SystemClock.uptimeMillis();
+                            long age = now - playAt;
+                            if (age >= TRACE_PLAY_MS[traceIndex] || now - before >= 500) {
+                                try {
+                                    long played = audioTrack.getPlaybackHeadPosition() & 0xFFFFFFFFL;
+                                    DriveTrace.event(name_ + (traceIndex == 0 ? " first" : " progress")
+                                            + " write=" + output.accepted + "/" + data.length
+                                            + " writeMs=" + (now - before) + " sincePlayMs=" + age
+                                            + " renderedMs=" + played * 1000 / sampleRate_);
+                                } catch (RuntimeException unavailable) {
+                                    DriveTrace.event(name_ + " position unavailable");
+                                }
+                                while (traceIndex < TRACE_PLAY_MS.length && age >= TRACE_PLAY_MS[traceIndex]) {
+                                    traceIndex++;
+                                }
                             }
-                            if (!traceFirst) traceProgress = false;
-                            traceFirst = false;
                         }
                     } else if (holding_) {
                         if (holdOver(self)) {

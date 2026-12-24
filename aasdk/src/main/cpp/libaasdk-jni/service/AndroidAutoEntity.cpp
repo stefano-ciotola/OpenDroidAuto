@@ -16,6 +16,7 @@ AndroidAutoEntity::AndroidAutoEntity(aasdk::io::ioService& ioService,
                                      IPinger::Pointer pinger)
         : strand_(ioService)
         , startupSettleTimer_(ioService)
+        , audioCheck_(ioService)
         , cryptor_(std::move(cryptor))
         , messenger_(std::move(messenger))
         , controlServiceChannel_(std::make_shared<aasdk::channel::control::ControlServiceChannel>(strand_, messenger_))
@@ -60,6 +61,7 @@ void AndroidAutoEntity::stop()
 {
     if(Log::isInfo()) Log_i("stop");
 
+    retiring_.store(true);
     startupSettleTimer_.cancel();
 
     delete eventHandler_;
@@ -67,6 +69,7 @@ void AndroidAutoEntity::stop()
 }
 
 void AndroidAutoEntity::sendShutdownRequest() {
+    retiring_.store(true);
     if(Log::isInfo()) Log_i("Shutdown request");
 
     aasdk::proto::messages::ShutdownRequest shutdownRequest;
@@ -214,11 +217,44 @@ void AndroidAutoEntity::onAudioFocusRequest(const aasdk::proto::messages::AudioF
     auto promise = aasdk::channel::SendPromise::defer(strand_, "AndroidAutoEntity_audioFocus");
     promise->then([]() {}, std::bind(&AndroidAutoEntity::onChannelError, this->shared_from_this(), std::placeholders::_1));
     controlServiceChannel_->sendAudioFocusResponse(response, std::move(promise));
+    // Preserve the wire response. A GAIN_NAVI request can precede either
+    // audio output, without a VoiceSession or a navigation screen change.
+    for (const auto& service : serviceList_) {
+        service->audioFocusHint(request.audio_focus_type(), audioFocusState);
+    }
+
+    // One check for the current grant. A newer request (including RELEASE)
+    // invalidates even an expired wait that is already queued on this strand.
+    const auto generation = ++focusGeneration_;
+    audioCheck_.cancel();
+    const auto type = request.audio_focus_type();
+    using Focus = aasdk::proto::enums::AudioFocusType;
+    if (!config_->matchAudioFocus() || (type != Focus::GAIN && type != Focus::GAIN_NAVI)) return;
+    std::weak_ptr<AndroidAutoEntity> weak = shared_from_this();
+    audioCheck_.expires_from_now(boost::posix_time::milliseconds(2400));
+    audioCheck_.async_wait(strand_->wrap([weak, generation, type, audioFocusState](const boost::system::error_code& ec) {
+        auto self = weak.lock();
+        if (ec || !self || self->isQuitting_.load() || self->retiring_.load()
+                || generation != self->focusGeneration_) return;
+        for (const auto& service : self->serviceList_) {
+            if (!service->allowAudioRefresh(type)) continue;
+            if (self->isQuitting_.load() || self->retiring_.load()) return;
+            // Reaffirm only the original grant. Never invent a media ACK,
+            // send transport controls, switch sources or restart projection.
+            aasdk::proto::messages::AudioFocusResponse retry;
+            retry.set_audio_focus_state(audioFocusState);
+            auto sent = aasdk::channel::SendPromise::defer(self->strand_, "AudioFocus_refresh");
+            sent->then([]() {}, std::bind(&AndroidAutoEntity::onChannelError, self, std::placeholders::_1));
+            self->controlServiceChannel_->sendAudioFocusResponse(retry, std::move(sent));
+            break;
+        }
+    }));
 //    controlServiceChannel_->receive(this->shared_from_this());
 }
 
 void AndroidAutoEntity::onShutdownRequest(const aasdk::proto::messages::ShutdownRequest& request)
 {
+    retiring_.store(true);
     if(Log::isInfo()) Log_i("Shutdown request, reason: %s", aasdk::proto::enums::ShutdownReason::Enum_Name(request.reason()).c_str());
 
     aasdk::proto::messages::ShutdownResponse response;

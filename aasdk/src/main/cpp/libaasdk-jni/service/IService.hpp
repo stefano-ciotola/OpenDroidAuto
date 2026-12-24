@@ -14,6 +14,8 @@ public:
 
     // A control-channel hint. Only the speech service needs it.
     virtual void voiceSession(bool) {}
+    virtual void audioFocusHint(int, int) {}
+    virtual bool allowAudioRefresh(int) { return false; }
     virtual void start() = 0;
     virtual void stop() = 0;
     virtual void fillFeatures(aasdk::proto::messages::ServiceDiscoveryResponse& response) = 0;

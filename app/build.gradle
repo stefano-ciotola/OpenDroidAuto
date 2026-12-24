@@ -2,7 +2,13 @@ plugins {
     id 'com.android.application'
 }
 
+// Opt-in signed road trial. Regular release builds keep their original permissions.
+def roadAudio = project.findProperty("roadAudio") == "true"
+
 android {
+    if (roadAudio) {
+        sourceSets.release.manifest.srcFile 'src/roadAudio/AndroidManifest.xml'
+    }
     namespace 'it.smg.hu'
 
     compileSdk rootProject.ext.compileSdk
@@ -16,6 +22,7 @@ android {
         versionCode rootProject.ext.versionCode
         versionName rootProject.ext.versionName
         multiDexEnabled true
+        buildConfigField "boolean", "ROAD_AUDIO", "false"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 //        signingConfig signingConfigs.debug
@@ -78,6 +85,10 @@ android {
         }
 
         release {
+            if (roadAudio) {
+                buildConfigField "boolean", "ROAD_AUDIO", "true"
+                versionNameSuffix "-audio1"
+            }
             signingConfig signingConfigs.release.storeFile != null ? signingConfigs.release : signingConfigs.debug
             minifyEnabled true
             shrinkResources true

@@ -28,14 +28,14 @@ public final class DriveTrace {
     private DriveTrace() {}
 
     public static synchronized void configure(boolean on) {
-        if (!it.smg.hu.BuildConfig.DEBUG) return;
+        if (!it.smg.hu.BuildConfig.DEBUG && !it.smg.hu.BuildConfig.ROAD_AUDIO) return;
         enabled = on;
         if (!on) {
             written = null;
             journal.clear();
             return;
         }
-        event("JazzPlay road combined | wall ms, elapsed ms, uptime ms");
+        event("JazzPlay " + it.smg.hu.BuildConfig.VERSION_NAME + " USB audio | wall ms, elapsed ms, uptime ms");
         if (started) return;
         started = true;
         Thread worker = new Thread(DriveTrace::run, "ODA-drive-log");
@@ -43,7 +43,7 @@ public final class DriveTrace {
         worker.start();
     }
 
-    public static boolean enabled() { return it.smg.hu.BuildConfig.DEBUG && enabled; }
+    public static boolean enabled() { return (it.smg.hu.BuildConfig.DEBUG || it.smg.hu.BuildConfig.ROAD_AUDIO) && enabled; }
     public static String written() { return written; }
 
     /** Called only on state changes, never for each frame or sample. */
@@ -99,7 +99,8 @@ public final class DriveTrace {
     }
 
     private static void flush() throws IOException {
-        String path = Settings.instance().advanced.logDir();
+        String path = it.smg.hu.BuildConfig.ROAD_AUDIO
+                ? Settings.Advanced.ADVANCED_LOG_DIR_DEFAULT_VALUE : Settings.instance().advanced.logDir();
         if (path == null || path.trim().isEmpty()) {
             written = null;
             return;

@@ -6,6 +6,7 @@ import it.smg.libs.aasdk.messenger.ChannelId;
 
 public class SpeechAudioOutput extends VoiceAudioOutput {
 
+    private final BoxGrant grant_ = new BoxGrant();
     private static final String TAG = "SpeechAudioOutput";
 
     public SpeechAudioOutput(){
@@ -27,17 +28,30 @@ public class SpeechAudioOutput extends VoiceAudioOutput {
         if (codec == null || hondaConnectManager_ == null || !hondaConnectManager_.usesHondaStreams()) return;
         if (DriveTrace.enabled()) DriveTrace.event("voice hint=" + active + " focus=" + hondaConnectManager_.hasAudioFocus()
                 + " source=" + hondaConnectManager_.audioSourceAddress());
-        if (active) hondaConnectManager_.onSpeechRequested();
+        if (active) hondaConnectManager_.onVoiceRequested("voice session");
         // A manual lead-in is an alternative to automatic preparation.
         if (active && settings_.audio.voiceLeadInMs() != 0) return;
         codec.prepareVoice(active, currentStreamType());
     }
 
+    @androidx.annotation.Keep
     @Override
-    protected boolean onSoundStarting(int streamType) {
-        // Some boxes do not send a voice-session hint before speech.
-        if (hondaConnectManager_ != null) hondaConnectManager_.onSpeechRequested();
-        return super.onSoundStarting(streamType);
+    public void audioFocusHint(int request, int response) {
+        grant_.observe(request, android.os.SystemClock.elapsedRealtime());
+        DriveTrace.event("box audio focus request=" + request + " reply=" + response);
+        if (hondaConnectManager_ != null) hondaConnectManager_.onBoxAudioFocus(request);
+    }
+
+    @androidx.annotation.Keep
+    @Override
+    public boolean allowAudioRefresh(int request) {
+        if (!it.smg.hu.BuildConfig.ROAD_AUDIO || !DriveTrace.enabled() || hondaConnectManager_ == null) return false;
+        boolean ready = hondaConnectManager_.canRefreshBoxGrant();
+        boolean mic = VoiceHold.microphoneOpen();
+        boolean retry = grant_.claim(request, android.os.SystemClock.elapsedRealtime(), ready, mic);
+        DriveTrace.event("box grant check request=" + request + " ready=" + ready
+                + " mic=" + mic + " refresh=" + retry);
+        return retry;
     }
 
     @Override

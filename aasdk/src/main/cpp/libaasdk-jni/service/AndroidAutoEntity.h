@@ -74,6 +74,9 @@ private:
 
     aasdk::io::strand strand_;
     boost::asio::deadline_timer startupSettleTimer_;
+    boost::asio::deadline_timer audioCheck_;
+    uint64_t focusGeneration_ = 0; // control strand only
+    std::atomic<bool> retiring_{false};
     std::atomic<bool> isQuitting_{false};
     aasdk::messenger::ICryptor::Pointer cryptor_;
     aasdk::transport::ITransport::Pointer transport_;

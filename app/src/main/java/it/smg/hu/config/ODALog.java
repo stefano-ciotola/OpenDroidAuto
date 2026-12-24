@@ -88,7 +88,7 @@ public class ODALog implements ILog {
             _deInit();
         }
 
-        if (settings_.advanced.enabledDebug()) {
+        if (!it.smg.hu.BuildConfig.ROAD_AUDIO && settings_.advanced.enabledDebug()) {
             v_(TAG, "log enabled");
             if (isExternalStorageWritable()) {
                 v_(TAG, "external storage writable");

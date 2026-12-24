@@ -4,7 +4,11 @@ JazzPlay 2.8.0 is a fork of OpenDroidAuto for legacy ARM32 head units. The Honda
 
 ## Install or update
 
-Download **OpenDroidAuto-APK** from a successful **Android CI** run on this fork’s **perf/jazzplay-2.8.0** branch for testing. The **main** branch remains on 2.7.1. Extract **HondaAppCenter_A1.apk** and keep its filename. Park the vehicle, end projection and unplug the adapter before updating. This build updates the signed **it.smg.hu.fork** app in place and preserves its microphone gain, echo calibration, language, theme, key mappings and auto-start preference.
+For the Honda audio trial, download **JazzPlay-2.8.0-Audio-USB** from a successful **Android CI** push on **test/jazzplay-2.8.0-audio**. The app displays **2.8.0-audio1**. The separate **OpenDroidAuto-APK** artifact retains the standard production permissions and has no automatic USB logging.
+
+The trial records technical timestamps, focus decisions, packet counts, levels and playback progress in **ODA-fork/logs/drive-*.txt** on the Honda USB drive. It saves no raw audio, video or global system log. It changes no stored audio preferences. After a matching media or navigation grant, it can confirm the same grant once if playback started without any PCM and the Honda route is active. Calls, microphone use, interruptions, stale grants and channels with data suppress the retry.
+
+Extract **HondaAppCenter_A1.apk** and keep its filename. Park the vehicle, end projection and unplug the adapter before updating. This build updates the signed **it.smg.hu.fork** app in place and preserves its microphone gain, echo calibration, language, theme, key mappings and auto-start preference.
 
 ## Everyday use
 

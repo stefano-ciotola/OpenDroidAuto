@@ -69,6 +69,9 @@ public abstract class VoiceAudioOutput extends AudioOutput {
         final boolean withMusic = VoiceRoute.withMusic(streamType);
         final HondaConnectManager honda = hondaConnectManager_;
         if (honda != null && honda.usesHondaStreams()) {
+            // The box can deliver a prompt as SYSTEM without a SPEECH start
+            // or VoiceSession. Check the source, without opening a second track.
+            honda.onVoiceRequested(tag());
             AudioStats.onVoiceRoute(tag(), withMusic);
         }
         if (withMusic != ducking_) {

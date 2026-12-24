@@ -176,7 +176,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         if (taken <= 0 || queue_ != queue) {
             return -1;
         }
-        if (it.smg.hu.BuildConfig.DEBUG) {
+        if (it.smg.hu.BuildConfig.DEBUG || it.smg.hu.config.DriveTrace.enabled()) {
             MicStats.onRead(buffer, taken, sampleSize_ == 16);
             MicStats.onTaken(SystemClock.uptimeMillis() - queue.lastTakenAt(), queue.dropped());
         }
