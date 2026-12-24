@@ -164,6 +164,12 @@ public final class AudioStats {
         }
     }
 
+    static void onDrop(String channel) {
+        synchronized (lock_) {
+            channel(channel).drops++;
+        }
+    }
+
     /**
      * A packet from the phone ({@code data}, 16-bit little-endian PCM);
      * {@code dropped}: the queue was full and the oldest packet went.

@@ -182,6 +182,31 @@ public class EchoCancellerTest {
     }
 
     @Test
+    public void shortWriteUsesStartTimeAndOnlyAcceptedPrefix() {
+        final EchoCanceller.Session session = open();
+        final EchoCanceller.Tap tap = canceller.tap(16000, 1, 16);
+        pieces(session, 5);
+        long start = tap.writeStart();
+        pieces(session, 1);
+        tap.accepted(pcm(PIECE, 900), PIECE, 1f, true, start);
+        pieces(session, 4);
+        assertSound(engine.reference(), place(100), place(100) + PIECE / 2, 900);
+    }
+
+    @Test
+    public void completedWriteFromPreviousCallDoesNotEnterNewReference() {
+        final EchoCanceller.Session first = open();
+        final EchoCanceller.Tap tap = canceller.tap(16000, 1, 16);
+        long start = tap.writeStart();
+        first.close();
+        clock.nanos += 100 * MS;
+        final EchoCanceller.Session second = open();
+        tap.accepted(pcm(PIECE, 900), 2 * PIECE, 1f, true, start);
+        pieces(second, 5);
+        assertSound(engine.reference(), 0, 0, 0);
+    }
+
+    @Test
     public void whatIsPlayedShowsWhereItWasWritten() {
         final EchoCanceller.Session session = open();
         final EchoCanceller.Tap tap = canceller.tap(16000, 1, 16);

@@ -15,7 +15,10 @@ final class UsbReconnect {
         if (lastFailure < 0 || now - lastFailure >= QUIET_MS) attempts = 0;
         lastFailure = now;
         if (attempts >= 2) return -1;
-        return ++attempts == 1 ? 750L : 2000L;
+        if (++attempts == 2) return 2000L;
+        // A stale session can leave the accessory enumerated. The service
+        // arms this timer only after stop() has released the old transport.
+        return "SSL_NOT_ACTIVE".equals(error) && code == 0 ? 350L : 750L;
     }
 
     static boolean candidate(int vendor, int product, boolean phone, boolean permission) {

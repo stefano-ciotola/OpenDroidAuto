@@ -148,12 +148,12 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
             return -1;
         }
         buffer.order(ByteOrder.nativeOrder());
-        final ByteBuffer out = buffer.duplicate();
+        final int start = buffer.position();
         int taken;
         try {
             final long deadline = SystemClock.uptimeMillis() + MicOpener.OPEN_TIMEOUT_MS;
             do {
-                taken = queue.take(out, TAKE_WAIT_MS);
+                taken = queue.take(buffer, TAKE_WAIT_MS);
             } while (taken == 0 && isActive_ && queue_ == queue && SystemClock.uptimeMillis() < deadline);
             if (taken == 0 && isActive_ && queue_ == queue) {
                 Log.e(TAG, "capture timed out waiting for PCM");
@@ -170,12 +170,16 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return -1;
+        } finally {
+            buffer.position(start);
         }
         if (taken <= 0 || queue_ != queue) {
             return -1;
         }
-        MicStats.onRead(buffer, taken, sampleSize_ == 16);
-        MicStats.onTaken(SystemClock.uptimeMillis() - queue.lastTakenAt(), queue.dropped());
+        if (it.smg.hu.BuildConfig.DEBUG) {
+            MicStats.onRead(buffer, taken, sampleSize_ == 16);
+            MicStats.onTaken(SystemClock.uptimeMillis() - queue.lastTakenAt(), queue.dropped());
+        }
         return taken;
     }
 
@@ -219,7 +223,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
         try {
             while (true) {
                 final int count;
-                final long readAt = SystemClock.uptimeMillis();
+                final long readAt = it.smg.hu.BuildConfig.DEBUG ? SystemClock.uptimeMillis() : 0;
                 recordLock_.readLock().lock();
                 try {
                     if (!isActive_ || audioRecord_ != record) {
@@ -253,7 +257,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
                 final int read = filled;
                 filled = 0;
                 final long now = SystemClock.uptimeMillis();
-                if (now - readAt >= BLOCK_WAIT_MS) {
+                if (it.smg.hu.BuildConfig.DEBUG && now - readAt >= BLOCK_WAIT_MS) {
                     if (lastBlockAt > 0) {
                         MicStats.onBlock(now - lastBlockAt);
                     }
@@ -289,7 +293,7 @@ public class AudioInput extends it.smg.libs.aasdk.projection.AudioInput {
                     continue;
                 }
                 if (toMono) {
-                    MicStats.onStereo(recorded, length);
+                    if (it.smg.hu.BuildConfig.DEBUG) MicStats.onStereo(recorded, length);
                     length = MicChannels.toMono(recorded, length, pick, piece);
                 }
                 // At the Honda's low capture level the Speex post-filter can

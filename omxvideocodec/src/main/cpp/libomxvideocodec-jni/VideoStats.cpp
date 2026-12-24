@@ -422,6 +422,7 @@ void VideoStats::resetLocked() {
     window_ = Window();
     lastArrivalNs_ = 0;
     lastShowNs_ = 0;
+    lastShowPts_ = 0;
     for (Arrival& arrival : arrivals_) {
         arrival = Arrival{0, 0};
     }
@@ -671,6 +672,8 @@ void VideoStats::onRendered(int64_t timestampUs, int64_t pacedUs) {
     const int64_t now = nowNs();
     std::lock_guard<std::mutex> lock(mutex_);
     if (lastShowNs_ && now - lastShowNs_ > 50000000) ++window_.showGaps;
+    if (lastShowNs_) window_.motion.record(lastShowPts_, timestampUs, (now - lastShowNs_) / 1000);
+    lastShowPts_ = timestampUs;
     lastShowNs_ = now;
     if (pacedUs > 0) {
         ++window_.paced;
@@ -816,6 +819,15 @@ void VideoStats::run() {
         report += line2;
         report += "\n";
         report += cadence;
+        auto& motion = window.motion;
+        if (motion.count) {
+            motion.sort();
+            char detail[144];
+            snprintf(detail, sizeof(detail), "\n30 Hz show n=%u p50/95/99 %.1f/%.1f/%.1f max %.1f ms >50ms %u",
+                     motion.count, motion.percentile(50) / 1000.0, motion.percentile(95) / 1000.0,
+                     motion.percentile(99) / 1000.0, motion.worst / 1000.0, motion.late);
+            report += detail;
+        }
         const std::string cpuLine = cpu.sample();
         if (!cpuLine.empty()) {
             report += "\n" + cpuLine;

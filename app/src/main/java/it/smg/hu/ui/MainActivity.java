@@ -14,6 +14,7 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
 import it.smg.hu.R;
 import it.smg.hu.config.AppLocale;
+import it.smg.hu.config.Settings;
 import it.smg.hu.manager.ConnectionManager;
 import it.smg.hu.manager.ConnectionState;
 import it.smg.hu.manager.USBManager;
@@ -35,6 +36,7 @@ public class MainActivity extends FragmentActivity {
     private WIFIManager wifiManager_;
     private LocalBroadcastManager localBroadcastManager_;
     private boolean receiversRegistered_;
+    private boolean wifiRegistered_;
     private boolean playerLaunchPending_;
     private static boolean isActive_;
 
@@ -134,7 +136,10 @@ public class MainActivity extends FragmentActivity {
         if (receiversRegistered_) {
             return;
         }
-        registerReceiver(wifiReceiver, new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION));
+        wifiRegistered_ = Settings.instance().advanced.enableWiFi();
+        if (wifiRegistered_) {
+            registerReceiver(wifiReceiver, new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION));
+        }
         IntentFilter localFilter = new IntentFilter();
         localFilter.addAction(WIFIManager.CONNECT_WIFI);
         localFilter.addAction(WIFIManager.ACTION_WIFI_INCOMING_CONNECTION);
@@ -148,7 +153,8 @@ public class MainActivity extends FragmentActivity {
         if (!receiversRegistered_) {
             return;
         }
-        unregisterReceiver(wifiReceiver);
+        if (wifiRegistered_) unregisterReceiver(wifiReceiver);
+        wifiRegistered_ = false;
         localBroadcastManager_.unregisterReceiver(connectionReceiver);
         receiversRegistered_ = false;
     }

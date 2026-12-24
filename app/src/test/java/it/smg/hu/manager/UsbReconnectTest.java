@@ -14,6 +14,15 @@ public class UsbReconnectTest {
         assertEquals(750, retry.delay(124000, "SSL_READ", 5));
     }
 
+    @Test public void fastRetryOnlyForFirstStaleSessionAfterQuietPeriod() {
+        UsbReconnect retry = new UsbReconnect();
+        assertEquals(350, retry.delay(0, "SSL_NOT_ACTIVE", 0));
+        assertEquals(2000, retry.delay(500, "SSL_NOT_ACTIVE", 0));
+        assertEquals(-1, retry.delay(3000, "SSL_NOT_ACTIVE", 0));
+        assertEquals(750, retry.delay(63000, "SSL_NOT_ACTIVE", 5));
+        assertEquals(350, retry.delay(123000, "SSL_NOT_ACTIVE", 0));
+    }
+
     @Test public void skipUnknownAndPersistentFailures() {
         UsbReconnect retry = new UsbReconnect();
         assertEquals(-1, retry.delay(0, "SSL_HANDSHAKE", 2));

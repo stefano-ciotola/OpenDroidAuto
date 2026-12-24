@@ -40,7 +40,16 @@ public class WIFIManager {
     private boolean wasConnected_ = false;
     private String lastTriggerKey_;
     private Thread acceptThread_;
-    private final WirelessAutoTrigger autoTrigger_ = new WirelessAutoTrigger();
+    private WirelessAutoTrigger autoTrigger_;
+
+    private synchronized WirelessAutoTrigger autoTrigger() {
+        if (autoTrigger_ == null) autoTrigger_ = new WirelessAutoTrigger();
+        return autoTrigger_;
+    }
+
+    private synchronized void stopTrigger() {
+        if (autoTrigger_ != null) autoTrigger_.stop();
+    }
 
     public static final String DISCONNECT_WIFI = "it.smg.hu.DISCONNECT_WIFI";
     public static final String CONNECT_WIFI = "it.smg.hu.CONNECT_WIFI";
@@ -57,7 +66,6 @@ public class WIFIManager {
     private WIFIManager(Context ctx){
         ctx_ = ctx.getApplicationContext();
         localBroadcastManager_ = LocalBroadcastManager.getInstance(ctx_);
-        WirelessAutoTrigger.warmUpBluetoothAdapter();
     }
 
     public static void init(Context ctx){
@@ -107,7 +115,7 @@ public class WIFIManager {
     public void setSessionActive(boolean active) {
         sessionActive_ = active;
         if (active) {
-            autoTrigger_.stop();
+            stopTrigger();
         }
     }
 
@@ -132,7 +140,7 @@ public class WIFIManager {
         if (isUsbPriorityActive() || sessionActive_) {
             return;
         }
-        autoTrigger_.trigger(localIp, DEFAULT_SERVER_PORT, gatewayIp, ssid, bssid);
+        autoTrigger().trigger(localIp, DEFAULT_SERVER_PORT, gatewayIp, ssid, bssid);
     }
 
     private String currentSsidSafe() {
@@ -254,7 +262,7 @@ public class WIFIManager {
             startServerListener();
         }
         if (triggerLocalIp != null && !isUsbPriorityActive() && !sessionActive_) {
-            autoTrigger_.trigger(triggerLocalIp, DEFAULT_SERVER_PORT, triggerGatewayIp, triggerSsid, triggerBssid);
+            autoTrigger().trigger(triggerLocalIp, DEFAULT_SERVER_PORT, triggerGatewayIp, triggerSsid, triggerBssid);
         }
     }
 
@@ -325,7 +333,7 @@ public class WIFIManager {
                 acceptedSocketFd_ = -1;
             }
             threadToJoin = acceptThread_;
-            autoTrigger_.stop();
+            stopTrigger();
         }
         if (fdToShutdown >= 0) {
             TCPEndpoint.shutdownFd(fdToShutdown);
@@ -375,7 +383,7 @@ public class WIFIManager {
                     localIp = localIpAddress_;
                 }
 
-                autoTrigger_.stop();
+                stopTrigger();
                 if (Log.isInfo()) Log.i(TAG, "Accepted incoming WAA TCP client on port " + DEFAULT_SERVER_PORT);
                 Intent incomingIntent = new Intent(ACTION_WIFI_INCOMING_CONNECTION);
                 incomingIntent.putExtra(EXTRA_LOCAL_IP, localIp);

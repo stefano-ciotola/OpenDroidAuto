@@ -287,33 +287,28 @@ public final class EchoCanceller {
             return listening_ && !broken_;
         }
 
-        /**
-         * {@code length} bytes of {@code pcm} are about to be written to the
-         * track, played at {@code gain} (the track's own volume).
-         * {@code trackEmpty}: the track has nothing left to play, so this
-         * sound starts now and not after the one before it.
-         */
-        void played(byte[] pcm, int length, float gain, boolean trackEmpty) {
-            if (!listening()) {
-                return;
-            }
+        long writeStart() {
+            return clock_.nanos();
+        }
+
+        // Timestamp before the blocking write, commit only the accepted frames.
+        // A null packet represents padding and only advances the timeline.
+        void accepted(byte[] pcm, int length, float gain, boolean trackEmpty, long start) {
+            if (!listening()) return;
             try {
-                add(toMono(pcm, length), gain, trackEmpty, true);
+                int samples = pcm == null ? length / (2 * channels_) / factor_ : toMono(pcm, length);
+                add(samples, gain, trackEmpty, pcm != null, start);
             } catch (Throwable e) {
                 fail(e);
             }
         }
 
-        /** The same for silence: nothing to add, but the place moves on. */
+        void played(byte[] pcm, int length, float gain, boolean trackEmpty) {
+            accepted(pcm, length, gain, trackEmpty, writeStart());
+        }
+
         void silence(int bytes, boolean trackEmpty) {
-            if (!listening()) {
-                return;
-            }
-            try {
-                add(bytes / (2 * channels_) / factor_, 1f, trackEmpty, false);
-            } catch (Throwable e) {
-                fail(e);
-            }
+            accepted(null, bytes, 1f, trackEmpty, writeStart());
         }
 
         private void fail(Throwable e) {
@@ -356,15 +351,15 @@ public final class EchoCanceller {
             return samples;
         }
 
-        private void add(int samples, float gain, boolean trackEmpty, boolean sound) {
+        private void add(int samples, float gain, boolean trackEmpty, boolean sound, long start) {
             if (samples <= 0) {
                 return;
             }
             synchronized (lock_) {
-                if (!listening_) {
+                if (!listening_ || start < epochNanos_) {
                     return;
                 }
-                final long now = position(clock_.nanos());
+                final long now = position(start);
                 if (session_ != sessionId_) {
                     // The first write of this opening of the microphone.
                     session_ = sessionId_;
@@ -476,7 +471,7 @@ public final class EchoCanceller {
                     }
                     ref_[i] = (short) value;
                     final int magnitude = value < 0 ? -value : value;
-                    if (magnitude > refPeak_) {
+                    if (it.smg.hu.BuildConfig.DEBUG && magnitude > refPeak_) {
                         refPeak_ = magnitude;
                     }
                 }
@@ -563,14 +558,14 @@ public final class EchoCanceller {
             if (stats_[SpeexEcho.STAT_LOCKED] != 0) {
                 everLocked_ = true;
             }
-            MicStats.onEcho(describe());
+            if (it.smg.hu.BuildConfig.DEBUG) MicStats.onEcho(describe());
         }
 
         private void turnOff(String why) {
             off_ = true;
             why_ = why;
             stopListening();
-            MicStats.onEcho(describe());
+            if (it.smg.hu.BuildConfig.DEBUG) MicStats.onEcho(describe());
         }
 
         private void stopListening() {

@@ -13,17 +13,21 @@ public:
         if (lastPts_ <= 0 || pts <= lastPts_ || now <= lastShow_) return 0;
         const int64_t delta = pts - lastPts_;
         const int64_t interval = now - lastShow_;
-        if (!regular(delta) || !previousRegular_ || interval >= 32000) return 0;
+        if (!regular(delta) || !previousDelta_ || interval >= 32000) return 0;
         // Leave headroom for scheduling. A slow wakeup never moves an
         // accumulated deadline: the maximum applies to each new frame.
-        const int64_t early = (delta < 32000 ? delta : 32000) - interval;
+        // Some senders alternate short/long timestamps around 30 Hz.
+        // Smooth a pair only when its combined duration confirms 30 Hz.
+        const int64_t pair = previousDelta_ + delta;
+        const int64_t target = pair >= 65000 && pair <= 68000 ? 32000 : delta;
+        const int64_t early = (target < 32000 ? target : 32000) - interval;
         if (early < 1000) return 0;
         return early < kMaxWaitUs ? early : kMaxWaitUs;
     }
 
     void shown(int64_t pts, int64_t now) {
-        previousRegular_ = lastPts_ > 0 && pts > lastPts_ && regular(pts - lastPts_)
-                && now > lastShow_ && now - lastShow_ < 65000;
+        previousDelta_ = lastPts_ > 0 && pts > lastPts_ && regular(pts - lastPts_)
+                && now > lastShow_ && now - lastShow_ < 65000 ? pts - lastPts_ : 0;
         lastPts_ = pts;
         lastShow_ = now;
     }
@@ -33,5 +37,5 @@ private:
 
     int64_t lastPts_ = 0;
     int64_t lastShow_ = 0;
-    bool previousRegular_ = false;
+    int64_t previousDelta_ = 0;
 };

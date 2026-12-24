@@ -1,5 +1,6 @@
 // c++ -std=c++14 -pthread -Iomxvideocodec/src/main/cpp/libomxvideocodec-jni tools/native/frame_pacer_test.cpp -o /tmp/frame_pacer_test && /tmp/frame_pacer_test
 #include "FramePacer.h"
+#include "FrameIntervals.h"
 #include "FrameWake.h"
 #include "H264NalParser.h"
 #include <thread>
@@ -46,7 +47,55 @@ static void testPictureTypes() {
     assert(!p.hasSps && !p.hasIdr && p.hasSlice);
 }
 
+static void testMotionReport() {
+    FrameIntervals w;
+    w.record(0, 33333, 33000);
+    w.record(33333, 33333, 100000);
+    w.record(33333, 233333, 200000);
+    w.record(233333, 33333, 33000);
+    assert(!w.count && !w.worst);
+    w.record(33333, 66666, 120000);
+    for (int i = 1; i < 100; ++i) {
+        w.record(33333, 66666, i < 94 ? 33000 : (i < 99 ? 45000 : 55000));
+    }
+    w.sort();
+    assert(w.count == 100 && w.late == 2 && w.worst == 120000);
+    assert(w.percentile(50) == 33000 && w.percentile(95) == 45000);
+    assert(w.percentile(99) == 55000 && w.percentile(100) == 120000);
+    for (int i = 0; i < 200; ++i) w.record(33333, 66666, 150000);
+    assert(w.count == FrameIntervals::capacity && w.worst == 150000);
+}
+
+static void testAlternatingSender() {
+    FramePacer live;
+    int64_t previous = 0, added = 0, raw = 0, paced = 0;
+    int64_t pts = 100000;
+    for (int i = 0; i < 3000; ++i) {
+        int64_t delta = i % 2 ? 28000 : 38666;
+        pts += delta;
+        int64_t wait = live.waitUs(pts, pts);
+        assert(wait >= 0 && wait <= FramePacer::kMaxWaitUs);
+        if (previous) {
+            raw += std::abs(delta - 33333);
+            paced += std::abs(pts + wait - previous - 33333);
+        }
+        added += wait;
+        previous = pts + wait;
+        live.shown(pts, previous);
+    }
+    printf("Alternating PTS, mean absolute interval error %.2f -> %.2f ms, added wait %.2f ms\n",
+           raw / 2999000.0, paced / 2999000.0, added / 3000000.0);
+    assert(paced < raw / 3 && added <= 2000 * 3000);
+    FramePacer steady;
+    for (int i = 1; i <= 200; ++i) {
+        assert(steady.waitUs(i * 28000, i * 28000) == 0);
+        steady.shown(i * 28000, i * 28000);
+    }
+}
+
 int main() {
+    testMotionReport();
+    testAlternatingSender();
     testPictureTypes();
     testWake(false);
     testWake(true);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "FrameIntervals.h"
 #include <atomic>
 #include <condition_variable>
 #include <cstddef>
@@ -79,6 +80,7 @@ private:
         uint32_t senderGaps = 0;
         uint32_t rxGaps = 0;
         uint32_t showGaps = 0;
+        FrameIntervals motion;
         uint32_t paced = 0;
         int64_t paceMaxUs = 0;
         uint32_t fedFrames = 0;
@@ -127,6 +129,7 @@ private:
     Window window_;
     int64_t lastArrivalNs_ = 0;
     int64_t lastShowNs_ = 0;
+    int64_t lastShowPts_ = 0;
     Arrival arrivals_[kArrivalRing] = {};
     uint32_t arrivalHead_ = 0;
     // Upstream delay (see onReceived).

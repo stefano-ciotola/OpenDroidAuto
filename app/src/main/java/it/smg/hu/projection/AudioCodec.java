@@ -40,6 +40,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
     protected AtomicBoolean running_;
 
     private final BlockingQueue<byte[]> queue_;
+    private final PcmPool pool_ = new PcmPool();
     /**
      * The thread that currently owns playback. Written by start()/stop() on the
      * session threads and read by the playback loop to notice it has been
@@ -147,25 +148,25 @@ public class AudioCodec implements IAudioCodec, Runnable {
     @Override
     public void write(ByteBuffer buffer, long timestamp) {
         if (Log.isVerbose()) Log.v(TAG, "buffer size: " + buffer.limit());
-        ByteBuffer source = buffer.slice();
-        final int size = source.remaining();
-        if (size <= 0) {
-            return;
-        }
-        final byte[] data = new byte[size];
-        source.get(data);
+        if (!buffer.hasRemaining()) return;
+        final byte[] data = pool_.copy(buffer);
 
         // Read voice samples before handing them to the player, which can
         // change their gain in place. Music needs no PCM scan in release.
         final boolean duck = reportsVoice_;
         final boolean keys = voiceTakesKeys_;
         final boolean audible = (duck || keys) && VoiceDucking.audible(data);
-        final boolean dropped = !queue_.offer(data);
-        if (dropped) {
-            queue_.poll();
-            queue_.offer(data);
+        if (it.smg.hu.BuildConfig.DEBUG) AudioStats.onPacket(name_, data, false);
+        if (!queue_.offer(data)) {
+            final byte[] old = queue_.poll();
+            pool_.release(old);
+            if (old != null && it.smg.hu.BuildConfig.DEBUG) AudioStats.onDrop(name_);
+            if (!queue_.offer(data)) {
+                pool_.release(data);
+                if (it.smg.hu.BuildConfig.DEBUG) AudioStats.onDrop(name_);
+                return;
+            }
         }
-        if (it.smg.hu.BuildConfig.DEBUG) AudioStats.onPacket(name_, data, dropped);
         if (audible) {
             final long now = SystemClock.uptimeMillis();
             if (duck) VoiceDucking.app().voiceHeard(now);
@@ -297,6 +298,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
             }
         }
 
+        // Discard pending PCM atomically. The small pool only retains free packets.
         queue_.clear();
         if (Log.isDebug()) Log.d(TAG, "queue empty");
     }
@@ -358,6 +360,50 @@ public class AudioCodec implements IAudioCodec, Runnable {
         try {
             return (track.getPlaybackHeadPosition() & 0xFFFFFFFFL) >= framesWritten;
         } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private final class Playback extends PcmWriter {
+        private final AudioTrack track;
+        private final Thread owner = Thread.currentThread();
+        private final EchoCanceller.Tap echo;
+        private final int frameBytes;
+        private long frames;
+
+        Playback(AudioTrack track) {
+            this.track = track;
+            echo = EchoCanceller.app().tap(sampleRate_, channelConfig_, sampleSize_);
+            frameBytes = Math.max(1, channelConfig_ * Math.max(1, sampleSize_ / 8));
+        }
+
+        @Override boolean active() {
+            return running_.get() && codecThread_ == owner && !owner.isInterrupted();
+        }
+
+        @Override int write(byte[] data, int offset, int length) {
+            return track.write(data, offset, length);
+        }
+
+        boolean send(byte[] data, float gain, boolean silence) {
+            final boolean listening = echo != null && echo.listening();
+            final boolean empty = listening && trackEmpty(track, frames);
+            final long start = listening ? echo.writeStart() : 0;
+            final int result = writeFully(data);
+            final int complete = accepted - accepted % frameBytes;
+            frames += complete / frameBytes;
+            if (!active()) return false;
+            if (listening && complete > 0) {
+                echo.accepted(silence ? null : data, complete, gain, empty, start);
+            }
+            if (result > 0) return true;
+            AudioStats.onWriteError(name_, result);
+            // Bound a stall to this packet. A negative driver error ends the track.
+            if (result == 0) return true;
+            Log.e(TAG, "AudioTrack.write failed: " + result);
+            synchronized (state_) {
+                if (codecThread_ == owner) running_.set(false);
+            }
             return false;
         }
     }
@@ -442,14 +488,9 @@ public class AudioCodec implements IAudioCodec, Runnable {
         final int openStream = audioTrack.getStreamType();
         boolean marked = false;
 
-        final int frameBytes = Math.max(1, channelConfig_ * Math.max(1, sampleSize_ / 8));
-        // While the microphone is open with the echo canceller on, it is told
-        // of everything written to the track (EchoCanceller); null for a
-        // format it does not take, and one volatile read per write otherwise.
-        final EchoCanceller.Tap echo = EchoCanceller.app().tap(sampleRate_, channelConfig_, sampleSize_);
+        final Playback output = new Playback(audioTrack);
         final byte[] silence = new byte[VoiceHold.silenceBytes(SILENCE_PIECE_MS, sampleRate_, channelConfig_, sampleSize_)];
         final long silenceAheadFrames = (long) sampleRate_ * SILENCE_AHEAD_MS / 1000L;
-        long framesWritten = 0;
         boolean holdEnded = false;
         float gain = 1f;
         long gainAt = SystemClock.uptimeMillis();
@@ -481,15 +522,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
             boolean traceProgress = traceFirst;
             if (traceFirst) DriveTrace.event(name_ + " play stream=" + openStream + " prepared=" + prepared);
             final int leadInBytes = VoiceHold.silenceBytes(prepared ? 0 : leadInMs_, sampleRate_, channelConfig_, sampleSize_);
-            if (leadInBytes > 0) {
-                if (echo != null && echo.listening()) {
-                    echo.silence(leadInBytes, true);
-                }
-                final int written = audioTrack.write(new byte[leadInBytes], 0, leadInBytes);
-                if (written > 0) {
-                    framesWritten += written / frameBytes;
-                }
-            }
+            if (leadInBytes > 0 && !output.send(new byte[leadInBytes], 1f, true)) return;
 
             if (Log.isVerbose()) Log.v(TAG + "_" + name_, "running thread");
             // codecThread_ != self means stop() (or a restart) has moved on
@@ -502,78 +535,64 @@ public class AudioCodec implements IAudioCodec, Runnable {
                     Thread.currentThread().interrupt();
                     break;
                 }
-                if (followsDucking_) {
-                    final long now = SystemClock.uptimeMillis();
-                    final float next = VoiceDucking.ramp(gain, VoiceDucking.app().gain(now), now - gainAt);
-                    gainAt = now;
-                    if (next != gain) {
-                        gain = next;
-                        audioTrack.setStereoVolume(gain, gain);
-                    }
-                }
-                if (data != null && appliesVoiceGain_) {
-                    // The head unit's volume does not reach this channel: its own gain.
-                    VoiceVolume.apply(data, data.length, VoiceVolume.app().gain());
-                }
-                if (data != null){
-                    if (firstPacket) {
-                        firstPacket = false;
-                        if (Log.isInfo()) {
-                            final long played = audioTrack.getPlaybackHeadPosition() & 0xFFFFFFFFL;
-                            Log.i(TAG, "speech first packet after " + (SystemClock.uptimeMillis() - playAt)
-                                    + " ms, played " + played * 1000 / sampleRate_
-                                    + " ms, queued " + Math.max(0L, framesWritten - played) * 1000 / sampleRate_ + " ms");
+                try {
+                    if (followsDucking_) {
+                        final long now = SystemClock.uptimeMillis();
+                        final float next = VoiceDucking.ramp(gain, VoiceDucking.app().gain(now), now - gainAt);
+                        gainAt = now;
+                        if (next != gain) {
+                            gain = next;
+                            audioTrack.setStereoVolume(gain, gain);
                         }
                     }
-                    if (echo != null && echo.listening()) {
-                        echo.played(data, data.length, gain, trackEmpty(audioTrack, framesWritten));
+                    if (data != null && appliesVoiceGain_) {
+                        // The head unit's volume does not reach this channel: its own gain.
+                        VoiceVolume.apply(data, data.length, VoiceVolume.app().gain());
                     }
-                    int written = audioTrack.write(data, 0, data.length);
-                    if (traceFirst || (traceProgress && SystemClock.uptimeMillis() - playAt >= 400)) {
-                        // Only two observations per track. A moving playback head is
-                        // evidence of rendering, not proof the amplifier is audible.
-                        try {
-                            long played = audioTrack.getPlaybackHeadPosition() & 0xFFFFFFFFL;
-                            DriveTrace.event(name_ + (traceFirst ? " first" : " progress")
-                                    + " write=" + written + "/" + data.length
-                                    + " sincePlayMs=" + (SystemClock.uptimeMillis() - playAt)
-                                    + " renderedMs=" + played * 1000 / sampleRate_);
-                        } catch (RuntimeException unavailable) {
-                            DriveTrace.event(name_ + " position unavailable");
+                    if (data != null) {
+                        if (firstPacket) {
+                            firstPacket = false;
+                            if (Log.isInfo()) {
+                                final long played = audioTrack.getPlaybackHeadPosition() & 0xFFFFFFFFL;
+                                Log.i(TAG, "speech first packet after " + (SystemClock.uptimeMillis() - playAt)
+                                        + " ms, played " + played * 1000 / sampleRate_
+                                        + " ms, queued " + Math.max(0L, output.frames - played) * 1000 / sampleRate_ + " ms");
+                            }
                         }
-                        if (!traceFirst) traceProgress = false;
-                        traceFirst = false;
-                    }
-                    if (written < 0) {
-                        Log.e(TAG, "AudioTrack.write failed: " + written);
-                        AudioStats.onWriteError(name_, written);
-                        if (codecThread_ == self) {
-                            running_.set(false);
+                        if (!output.send(data, gain, false)) break;
+                        if (traceFirst || (traceProgress && SystemClock.uptimeMillis() - playAt >= 400)) {
+                            // Only two observations per track. A moving playback head is
+                            // evidence of rendering, not proof the amplifier is audible.
+                            try {
+                                long played = audioTrack.getPlaybackHeadPosition() & 0xFFFFFFFFL;
+                                DriveTrace.event(name_ + (traceFirst ? " first" : " progress")
+                                        + " write=" + output.accepted + "/" + data.length
+                                        + " sincePlayMs=" + (SystemClock.uptimeMillis() - playAt)
+                                        + " renderedMs=" + played * 1000 / sampleRate_);
+                            } catch (RuntimeException unavailable) {
+                                DriveTrace.event(name_ + " position unavailable");
+                            }
+                            if (!traceFirst) traceProgress = false;
+                            traceFirst = false;
                         }
-                        break;
-                    }
-                    framesWritten += written / frameBytes;
-                } else if (holding_) {
-                    if (holdOver(self)) {
-                        holdEnded = true;
-                        break;
-                    }
-                    // Keep the head unit's channel open: a little silence
-                    // ahead at all times, not a whole buffer of it.
-                    final long played = audioTrack.getPlaybackHeadPosition() & 0xFFFFFFFFL;
-                    // ICS can require a full track buffer to get the head
-                    // moving. Prime in small pieces, then keep just a short
-                    // reserve. Never enqueue a whole second ahead of speech.
-                    if (silence.length > 0 && ((prepared && played == 0)
-                            || framesWritten - played < silenceAheadFrames)) {
-                        if (echo != null && echo.listening()) {
-                            echo.silence(silence.length, framesWritten <= played);
+                    } else if (holding_) {
+                        if (holdOver(self)) {
+                            holdEnded = true;
+                            break;
                         }
-                        final int written = audioTrack.write(silence, 0, silence.length);
-                        if (written > 0) {
-                            framesWritten += written / frameBytes;
+                        // Keep the head unit's channel open: a little silence
+                        // ahead at all times, not a whole buffer of it.
+                        final long played = audioTrack.getPlaybackHeadPosition() & 0xFFFFFFFFL;
+                        // ICS can require a full track buffer to get the head
+                        // moving. Prime in small pieces, then keep just a short
+                        // reserve. Never enqueue a whole second ahead of speech.
+                        if (silence.length > 0 && ((prepared && played == 0)
+                                || output.frames - played < silenceAheadFrames)) {
+                            if (!output.send(silence, 1f, true)) break;
                         }
                     }
+                } finally {
+                    if (data != null) pool_.release(data);
                 }
             }
         } catch (RuntimeException e) {
