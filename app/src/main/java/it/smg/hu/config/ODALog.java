@@ -295,14 +295,21 @@ public class ODALog implements ILog {
         return points;
     }
 
+    // These are the Honda mount points in /proc/mounts, separate from the
+    // internal storage reported by Environment.getExternalStorageDirectory().
+    private static final Pattern HONDA_USB = Pattern.compile("/mnt/sdcard/usbdrive[0-9]+");
+
+    static boolean isHondaUsbMount(String path) {
+        return path != null && HONDA_USB.matcher(path).matches();
+    }
+
     static boolean verifiedUsb(File base) {
         return verifiedUsb(base.getAbsolutePath(), mountPoints());
     }
 
     static boolean verifiedUsb(String path, List<String> mounts) {
         String mount = mountPointOf(path, mounts);
-        return mount != null && mount.matches("/mnt/sdcard/usbdrive[0-9]+")
-                && path.startsWith(mount + "/");
+        return isHondaUsbMount(mount) && path.startsWith(mount + "/");
     }
 
     private static String canonicalPath(File file) {

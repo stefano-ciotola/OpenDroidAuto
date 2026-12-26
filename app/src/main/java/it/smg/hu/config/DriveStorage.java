@@ -6,11 +6,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
-import java.util.regex.Pattern;
 
 /** Road trial only. Accessed by the journal writer, including after process restart. */
 final class DriveStorage {
-    private static final Pattern MOUNT = Pattern.compile("/mnt/sdcard/usbdrive[0-9]+");
     private final File cache;
     private boolean checkCache = true;
 
@@ -23,7 +21,7 @@ final class DriveStorage {
     static File locate(List<String> mounts) {
         File result = null;
         for (String root : mounts) {
-            if (!MOUNT.matcher(root).matches()) continue;
+            if (!ODALog.isHondaUsbMount(root)) continue;
             try {
                 File base = new File(root, "ODA-fork");
                 File logs = new File(base, "logs");

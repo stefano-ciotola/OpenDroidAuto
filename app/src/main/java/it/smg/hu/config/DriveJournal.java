@@ -80,6 +80,9 @@ final class DriveJournal {
     }
 
     File cache(File folder, long wall) throws IOException {
+        // Start a fresh USB part after an outage. A remount at the same path
+        // does not guarantee that the old file still belongs to this writer.
+        current = null;
         return write(folder, wall, true);
     }
 

@@ -130,6 +130,22 @@ public class DriveJournalTest {
         assertEquals(2, logs.list().length);
     }
 
+    @Test public void sameMountAfterOutageStartsANewPart() throws Exception {
+        File usb = temp.newFolder("usb");
+        DriveStorage storage = new DriveStorage(new File(temp.getRoot(), "cache"));
+        queue.add("before\n");
+        File before = storage.write(queue, usb, NOW);
+        queue.add("offline\n");
+        assertNull(storage.write(queue, null, NOW + 1000));
+        queue.add("online\n");
+        File after = storage.write(queue, usb, NOW + 2000);
+        assertNotEquals(before, after);
+        assertEquals("before\n", read(before));
+        assertEquals("offline\n", read(new File(usb, "drive-" + (NOW + 1000) + ".txt")));
+        assertEquals("online\n", read(after));
+        assertEquals(3, usb.list().length);
+    }
+
     @Test public void cacheIsBoundedAndOtherFilesAreUntouched() throws Exception {
         File cache = temp.newFolder("cache");
         File keep = new File(cache, "other.txt");
