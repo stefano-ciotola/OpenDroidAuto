@@ -26,14 +26,14 @@ final class BoxGrant {
         pending = 0;
         if (!ready || micOpen || now - grantAt < 2000 || now - grantAt > 3500) return false;
         if (request == MEDIA && (lastMedia < 0 || now - lastMedia >= 30000)) {
-            problem = AudioStats.startProblem("media", grantAt);
+            problem = AudioStats.startProblem("media", grantAt, now);
             if (problem == AudioStats.StartProblem.NONE) return false;
             lastMedia = now;
             return true;
         }
         if (request == GUIDANCE && (lastGuidance < 0 || now - lastGuidance >= 30000)) {
-            problem = AudioStats.startProblem("speech", grantAt);
-            if (problem == AudioStats.StartProblem.NONE) problem = AudioStats.startProblem("system", grantAt);
+            problem = AudioStats.startProblem("speech", grantAt, now);
+            if (problem == AudioStats.StartProblem.NONE) problem = AudioStats.startProblem("system", grantAt, now);
             if (problem == AudioStats.StartProblem.NONE) return false;
             lastGuidance = now;
             return true;

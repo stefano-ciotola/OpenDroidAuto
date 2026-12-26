@@ -321,10 +321,9 @@ public final class AudioStats {
     // Stay far below the -40 dB onset detector to protect quiet introductions.
     private static final int SILENCE_MAX = 3;
 
-    static StartProblem startProblem(String name, long grantAt) {
+    static StartProblem startProblem(String name, long grantAt, long now) {
         synchronized (lock_) {
             Channel ch = channels_.get(name);
-            long now = clock_.nowMs();
             if (ch == null || !ch.started || ch.errorSinceStart || ch.startedAtMs < grantAt
                     || now - ch.startedAtMs < 1000) return StartProblem.NONE;
             if (ch.packets == ch.packetsAtStart) return StartProblem.NO_PACKETS;
@@ -333,7 +332,8 @@ public final class AudioStats {
             if (ch.pcm16 && ch.sampleRate > 0 && ch.channelCount > 0
                     && ch.startupPeak <= SILENCE_MAX && ch.firstPcmMs >= ch.startedAtMs
                     && ch.startupSamples >= (long) ch.sampleRate * ch.channelCount
-                    && ch.lastPacketMs - ch.firstPcmMs >= 1000 && now - ch.lastPacketMs <= 300) {
+                    && ch.lastPacketMs - ch.firstPcmMs >= 1000
+                    && now >= ch.lastPacketMs && now - ch.lastPacketMs <= 300) {
                 return StartProblem.DIGITAL_SILENCE;
             }
             return StartProblem.NONE;
