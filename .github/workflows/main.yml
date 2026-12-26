@@ -177,7 +177,7 @@ jobs:
           grep -F 'Verified using v1 scheme (JAR signing): true' "$RUNNER_TEMP/road-signature.txt"
           "$AAPT" dump badging "$APK" > "$RUNNER_TEMP/road-badging.txt"
           grep -F "package: name='it.smg.hu.fork'" "$RUNNER_TEMP/road-badging.txt"
-          grep -F "versionName='2.8.0-audio1'" "$RUNNER_TEMP/road-badging.txt"
+          grep -F "versionName='2.8.0-audio2'" "$RUNNER_TEMP/road-badging.txt"
           grep -F "sdkVersion:'15'" "$RUNNER_TEMP/road-badging.txt"
           grep -F 'android.permission.WRITE_EXTERNAL_STORAGE' "$RUNNER_TEMP/road-badging.txt"
           if grep -E 'application-debuggable|android.permission.READ_LOGS' "$RUNNER_TEMP/road-badging.txt"; then exit 1; fi

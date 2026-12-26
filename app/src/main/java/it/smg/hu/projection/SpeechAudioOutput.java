@@ -50,7 +50,7 @@ public class SpeechAudioOutput extends VoiceAudioOutput {
         boolean mic = VoiceHold.microphoneOpen();
         boolean retry = grant_.claim(request, android.os.SystemClock.elapsedRealtime(), ready, mic);
         DriveTrace.event("box grant check request=" + request + " ready=" + ready
-                + " mic=" + mic + " refresh=" + retry);
+                + " mic=" + mic + " refresh=" + retry + " reason=" + grant_.problem());
         return retry;
     }
 

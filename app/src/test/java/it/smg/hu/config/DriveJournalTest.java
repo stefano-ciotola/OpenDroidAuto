@@ -84,6 +84,85 @@ public class DriveJournalTest {
         assertEquals("new mount", read(queue.flush(dir, NOW + 10)));
     }
 
+    @Test public void tripLargerThanRamSurvivesUsbLossAndAppRestart() throws Exception {
+        File cache = new File(temp.getRoot(), "cache");
+        File logs = new File(temp.getRoot(), "logs");
+        DriveStorage storage = new DriveStorage(cache);
+        StringBuilder trip = new StringBuilder();
+        char[] stats = new char[1400];
+        Arrays.fill(stats, 'x');
+        for (int i = 0; i < 690; i++) {
+            String sample = i + " " + new String(stats) + "\n";
+            queue.add(sample);
+            trip.append(sample);
+            assertNull(storage.write(queue, null, NOW + 10000L * i));
+        }
+        assertFalse(queue.pending());
+        assertTrue(storage.backlog());
+        assertFalse(logs.exists());
+        DriveStorage restarted = new DriveStorage(cache);
+        DriveJournal next = new DriveJournal();
+        File recovered = restarted.write(next, logs, NOW + 7000000L);
+        assertEquals(trip.toString(), read(recovered));
+        assertEquals(0, cache.list().length);
+        assertFalse(restarted.backlog());
+        next.add("online\n");
+        assertEquals("online\n", read(restarted.write(next, logs, NOW + 7001000L)));
+        assertEquals(2, logs.list().length);
+    }
+
+    @Test public void failedUsbExportRetainsCacheAndAvoidsNameCollision() throws Exception {
+        File cache = new File(temp.getRoot(), "cache");
+        DriveStorage storage = new DriveStorage(cache);
+        File unavailable = temp.newFile("unavailable");
+        queue.add("first\n");
+        assertNull(storage.write(queue, null, NOW));
+        queue.add("second\n");
+        assertNull(storage.write(queue, unavailable, NOW + 1));
+        assertEquals(1, cache.list().length);
+        File logs = temp.newFolder("usb");
+        File existing = new File(logs, "drive-" + NOW + ".txt");
+        assertTrue(existing.createNewFile());
+        File result = storage.write(queue, logs, NOW + 2);
+        assertEquals("first\nsecond\n", read(result));
+        assertEquals("", read(existing));
+        assertEquals(0, cache.list().length);
+        assertEquals(2, logs.list().length);
+    }
+
+    @Test public void cacheIsBoundedAndOtherFilesAreUntouched() throws Exception {
+        File cache = temp.newFolder("cache");
+        File keep = new File(cache, "other.txt");
+        assertTrue(keep.createNewFile());
+        for (int i = 0; i < 4; i++) {
+            queue.add("batch\n");
+            File part = queue.cache(cache, NOW + i);
+            try (RandomAccessFile file = new RandomAccessFile(part, "rw")) {
+                file.setLength(2 * 1024 * 1024);
+            }
+        }
+        assertTrue(keep.isFile());
+        assertEquals(3, cache.list().length);
+        assertFalse(new File(cache, "drive-" + NOW + ".txt").exists());
+    }
+
+    @Test public void remountUnderDifferentPathKeepsOfflineAndLiveEvents() throws Exception {
+        File first = temp.newFolder("first");
+        File second = temp.newFolder("second");
+        File cache = new File(temp.getRoot(), "cache");
+        DriveStorage storage = new DriveStorage(cache);
+        queue.add("before\n");
+        assertEquals("before\n", read(storage.write(queue, first, NOW)));
+        assertFalse(cache.exists());
+        queue.add("during\n");
+        assertNull(storage.write(queue, null, NOW + 1));
+        queue.add("after\n");
+        assertEquals("after\n", read(storage.write(queue, second, NOW + 2)));
+        assertEquals("during\n", read(new File(second, "drive-" + (NOW + 1) + ".txt")));
+        assertEquals(0, cache.list().length);
+        assertFalse(storage.backlog());
+    }
+
     @Test public void prunesOnlyOldDriveFiles() throws Exception {
         File manual = temp.newFile("drive-notes.txt");
         File logcat = temp.newFile("logcat_19.txt");

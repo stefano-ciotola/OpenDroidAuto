@@ -11,11 +11,13 @@ import java.util.Arrays;
 final class DriveJournal {
     private static final int CAPACITY = 128 * 1024;
     private static final int PART_BYTES = 2 * 1024 * 1024;
-    private static final int KEEP = 12;
-    private final ArrayDeque<String> records = new ArrayDeque<>();
+    static final int KEEP = 12;
+    private ArrayDeque<String> records = new ArrayDeque<>();
     private int chars;
     private int dropped;
     private File current;
+    private File cached;
+    private int generation;
 
     synchronized void add(String line) {
         if (line.length() > CAPACITY) {
@@ -30,61 +32,93 @@ final class DriveJournal {
         chars += line.length();
     }
 
-    private synchronized String take() {
-        StringBuilder text = new StringBuilder(chars + 40);
-        if (dropped > 0) text.append("omitted records: ").append(dropped).append('\n');
-        for (String line : records) text.append(line);
-        clear();
-        return text.toString();
+    private static final class Batch {
+        final ArrayDeque<String> lines;
+        final int dropped;
+        final int generation;
+
+        Batch(ArrayDeque<String> lines, int dropped, int generation) {
+            this.lines = lines;
+            this.dropped = dropped;
+            this.generation = generation;
+        }
+    }
+
+    private synchronized Batch take() {
+        Batch batch = new Batch(records, dropped, generation);
+        records = new ArrayDeque<>();
+        chars = dropped = 0;
+        return batch;
     }
 
     synchronized boolean pending() { return chars > 0 || dropped > 0; }
 
     synchronized void clear() {
+        generation++;
         records.clear();
         chars = dropped = 0;
     }
 
-    private synchronized void restore(String text) {
-        if (chars + text.length() <= CAPACITY) {
-            records.addFirst(text);
-            chars += text.length();
-        } else {
-            dropped++;
+    // Keep individual record boundaries. Combining a failed batch into a single
+    // entry previously let one eviction discard almost the entire trip.
+    private synchronized void restore(Batch batch) {
+        if (batch.generation != generation) return;
+        dropped += batch.dropped;
+        while (!batch.lines.isEmpty()) {
+            String line = batch.lines.removeLast();
+            if (chars + line.length() > CAPACITY) {
+                dropped += batch.lines.size() + 1;
+                return;
+            }
+            records.addFirst(line);
+            chars += line.length();
         }
     }
 
-    /** Single writer. A close after every batch avoids stale descriptors across sleep. */
     File flush(File folder, long wall) throws IOException {
-        if (!pending()) return current;
+        return write(folder, wall, false);
+    }
+
+    File cache(File folder, long wall) throws IOException {
+        return write(folder, wall, true);
+    }
+
+    // Single background writer. Never hold the audio producer lock during I/O.
+    private File write(File folder, long wall, boolean offline) throws IOException {
+        File target = offline ? cached : current;
+        if (!pending()) return target;
         if (!folder.isDirectory() && !folder.mkdir() && !folder.isDirectory()) {
-            throw new IOException("USB log folder unavailable");
+            throw new IOException("Log folder unavailable");
         }
-        if (current == null || !folder.equals(current.getParentFile()) || !current.isFile()
-                || current.length() >= PART_BYTES) {
-            File next;
+        if (target == null || !folder.equals(target.getParentFile()) || !target.isFile()
+                || target.length() >= PART_BYTES) {
             do {
-                next = new File(folder, "drive-" + wall++ + ".txt");
-            } while (!next.createNewFile());
-            current = next;
-            prune(folder, current);
+                target = new File(folder, "drive-" + wall++ + ".txt");
+            } while (!target.createNewFile());
+            if (offline) cached = target;
+            else current = target;
+            prune(folder, target, offline ? 2 : KEEP);
         }
-        String text = take();
-        try (FileOutputStream stream = new FileOutputStream(current, true)) {
-            stream.write(text.getBytes("UTF-8"));
-        } catch (IOException | SecurityException error) {
-            restore(text);
+        Batch batch = take();
+        try (FileOutputStream stream = new FileOutputStream(target, true)) {
+            StringBuilder text = new StringBuilder();
+            if (batch.dropped > 0) text.append("omitted records: ").append(batch.dropped).append('\n');
+            for (String line : batch.lines) text.append(line);
+            stream.write(text.toString().getBytes("UTF-8"));
+            stream.getFD().sync();
+        } catch (IOException | RuntimeException error) {
+            restore(batch);
             throw error;
         }
-        return current;
+        return target;
     }
 
-    private static void prune(File folder, File current) {
+    static void prune(File folder, File current, int keep) {
         String[] parts = folder.list((dir, name) -> name.matches("drive-[0-9]{13}\\.txt")
                 && !name.equals(current.getName()));
-        if (parts == null || parts.length < KEEP) return;
+        if (parts == null || parts.length < keep) return;
         Arrays.sort(parts);
-        for (int i = 0; i <= parts.length - KEEP; i++) {
+        for (int i = 0; i <= parts.length - keep; i++) {
             File old = new File(folder, parts[i]);
             if (old.isFile() && !old.delete()) break;
         }

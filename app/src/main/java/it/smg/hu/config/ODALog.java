@@ -270,7 +270,7 @@ public class ODALog implements ILog {
     }
 
     /** The mount points in /proc/mounts; empty when it cannot be read. */
-    private static List<String> mountPoints() {
+    static List<String> mountPoints() {
         final List<String> points = new ArrayList<>();
         BufferedReader reader = null;
         try {

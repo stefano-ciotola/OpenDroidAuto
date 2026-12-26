@@ -56,6 +56,9 @@ public final class AudioStats {
         long bytes;
         long packets;
         long packetsAtStart;
+        long firstPcmMs;
+        long startupSamples;
+        int startupPeak;
         long drops;
         long lastPacketMs = -1;
         long windowStartMs;
@@ -213,6 +216,11 @@ public final class AudioStats {
             if (samples == 0) {
                 return peak;
             }
+            if (ch.started && ch.pcm16 && ch.startupPeak <= SILENCE_MAX) {
+                if (ch.startupSamples == 0) ch.firstPcmMs = now;
+                ch.startupSamples += samples;
+                ch.startupPeak = Math.max(ch.startupPeak, peak);
+            }
             if (ch.onsetPending) {
                 measureOnset(channel, ch, data, now);
             }
@@ -307,13 +315,28 @@ public final class AudioStats {
         }
     }
 
-    // Called only for a recent, still-current focus grant. Even a silent PCM
-    // packet proves the sender is streaming. Never re-send a grant in that case.
-    static boolean waitingForFirstPacket(String name, long grantAt) {
+    enum StartProblem { NONE, NO_PACKETS, DIGITAL_SILENCE }
+
+    // The failed Honda prompt peaked at about -90 dBFS (one PCM16 count).
+    // Stay far below the -40 dB onset detector to protect quiet introductions.
+    private static final int SILENCE_MAX = 3;
+
+    static StartProblem startProblem(String name, long grantAt) {
         synchronized (lock_) {
             Channel ch = channels_.get(name);
-            return ch != null && ch.started && !ch.errorSinceStart && ch.startedAtMs >= grantAt
-                    && clock_.nowMs() - ch.startedAtMs >= 1000 && ch.packets == ch.packetsAtStart;
+            long now = clock_.nowMs();
+            if (ch == null || !ch.started || ch.errorSinceStart || ch.startedAtMs < grantAt
+                    || now - ch.startedAtMs < 1000) return StartProblem.NONE;
+            if (ch.packets == ch.packetsAtStart) return StartProblem.NO_PACKETS;
+            // Require both a second of samples and a second of real time.
+            // One isolated silent packet, a burst or silence after speech is insufficient.
+            if (ch.pcm16 && ch.sampleRate > 0 && ch.channelCount > 0
+                    && ch.startupPeak <= SILENCE_MAX && ch.firstPcmMs >= ch.startedAtMs
+                    && ch.startupSamples >= (long) ch.sampleRate * ch.channelCount
+                    && ch.lastPacketMs - ch.firstPcmMs >= 1000 && now - ch.lastPacketMs <= 300) {
+                return StartProblem.DIGITAL_SILENCE;
+            }
+            return StartProblem.NONE;
         }
     }
 
@@ -326,6 +349,9 @@ public final class AudioStats {
                 ch.started = true;
                 ch.startedAtMs = clock_.nowMs();
                 ch.packetsAtStart = ch.packets;
+                ch.startupSamples = 0;
+                ch.startupPeak = 0;
+                ch.firstPcmMs = -1;
                 ch.starts++;
                 ch.errorSinceStart = false;
                 ch.onsetPending = true;

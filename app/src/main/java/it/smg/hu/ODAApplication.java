@@ -109,7 +109,8 @@ public class ODAApplication extends MultiDexApplication {
         Runtime.initLog(new ODALog());
         if ((BuildConfig.DEBUG || BuildConfig.ROAD_AUDIO) && HondaPlatform.isAvailable()) {
             // Do not change the production preference or require resetting the profile.
-            DriveTrace.configure(BuildConfig.ROAD_AUDIO || settings.advanced.get(DriveTrace.KEY, true));
+            DriveTrace.configure(BuildConfig.ROAD_AUDIO || settings.advanced.get(DriveTrace.KEY, true),
+                    BuildConfig.ROAD_AUDIO ? getCacheDir() : null);
         }
         ConnectionManager.init(getApplicationContext());
         USBManager.init(getApplicationContext());

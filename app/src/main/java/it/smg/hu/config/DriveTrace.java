@@ -24,10 +24,15 @@ public final class DriveTrace {
     private static final DriveJournal journal = new DriveJournal();
     private static final AtomicBoolean snapshot = new AtomicBoolean();
     private static boolean started;
+    private static DriveStorage storage;
 
     private DriveTrace() {}
 
     public static synchronized void configure(boolean on) {
+        configure(on, null);
+    }
+
+    public static synchronized void configure(boolean on, File cache) {
         if (!it.smg.hu.BuildConfig.DEBUG && !it.smg.hu.BuildConfig.ROAD_AUDIO) return;
         enabled = on;
         if (!on) {
@@ -37,6 +42,9 @@ public final class DriveTrace {
         }
         event("JazzPlay " + it.smg.hu.BuildConfig.VERSION_NAME + " USB audio | wall ms, elapsed ms, uptime ms");
         if (started) return;
+        if (it.smg.hu.BuildConfig.ROAD_AUDIO && cache != null) {
+            storage = new DriveStorage(new File(cache, "jazzplay-audio-pending"));
+        }
         started = true;
         Thread worker = new Thread(DriveTrace::run, "ODA-drive-log");
         worker.setDaemon(true);
@@ -74,7 +82,7 @@ public final class DriveTrace {
                                     + unavailable.getClass().getSimpleName() + "\n");
                         }
                     }
-                    if (journal.pending() && enabled) flush();
+                    if (enabled && (journal.pending() || (storage != null && storage.backlog()))) flush();
                 }
             } catch (IOException | RuntimeException | LinkageError error) {
                 written = null;
@@ -99,8 +107,13 @@ public final class DriveTrace {
     }
 
     private static void flush() throws IOException {
-        String path = it.smg.hu.BuildConfig.ROAD_AUDIO
-                ? Settings.Advanced.ADVANCED_LOG_DIR_DEFAULT_VALUE : Settings.instance().advanced.logDir();
+        if (storage != null) {
+            File logs = DriveStorage.locate(ODALog.mountPoints());
+            File file = storage.write(journal, logs, System.currentTimeMillis());
+            written = enabled && file != null ? file.getName() : null;
+            return;
+        }
+        String path = Settings.instance().advanced.logDir();
         if (path == null || path.trim().isEmpty()) {
             written = null;
             return;

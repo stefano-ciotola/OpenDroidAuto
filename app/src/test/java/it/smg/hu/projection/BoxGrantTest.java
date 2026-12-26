@@ -49,13 +49,84 @@ public class BoxGrantTest {
         assertTrue(grant.claim(3, now, true, false));
     }
 
-    @Test public void anyPcmEvenDigitalSilenceCancelsTheRetry() {
+    @Test public void oneSilentPacketDoesNotJustifyRetry() {
         begin(1, "media");
         AudioStats.onPacket("media", new byte[8192], false);
         assertFalse(grant.claim(1, now, true, false));
         AudioStats.onStop("media");
         begin(1, "media");
         assertTrue(grant.claim(1, now, true, false));
+    }
+
+    private void quietStart(String name, int request, int rate, int channels, int peak) {
+        AudioStats.configure(name, rate, channels, 16, 15);
+        grant.observe(request, now);
+        now += 1000;
+        AudioStats.onStart(name);
+        byte[] pcm = new byte[rate * channels * 2 / 10];
+        pcm[0] = (byte) peak;
+        for (int i = 0; i < 14; i++) {
+            AudioStats.onPacket(name, pcm, false);
+            pcm[0] = 0;
+            now += 100;
+        }
+    }
+
+    @Test public void christmasMorningGuidanceAtNoiseFloorIsRetriedOnce() {
+        AudioStats.configure("speech", 16000, 1, 16, 15);
+        grant.observe(3, now);
+        now += 206; // 200 ms to START, 6 ms to first packet
+        AudioStats.onStart("speech");
+        byte[] packet = new byte[2048];
+        packet[0] = 1;
+        for (int i = 0; i < 34; i++) {
+            AudioStats.onPacket("speech", packet, false);
+            now += 64;
+        }
+        now += 18;
+        assertTrue(grant.claim(3, now, true, false));
+        assertEquals(AudioStats.StartProblem.DIGITAL_SILENCE, grant.problem());
+        assertFalse(grant.claim(3, now, true, false));
+    }
+
+    @Test public void silenceCountsFramesForStereoMusicAndSystemPrompts() {
+        quietStart("media", 1, 48000, 2, 0);
+        assertTrue(grant.claim(1, now, true, false));
+        assertEquals(AudioStats.StartProblem.DIGITAL_SILENCE, grant.problem());
+        quietStart("system", 3, 16000, 1, 3);
+        assertTrue(grant.claim(3, now, true, false));
+    }
+
+    @Test public void aQuietIntroductionOrALateFirstSoundIsProtected() {
+        quietStart("media", 1, 48000, 2, 4);
+        assertFalse(grant.claim(1, now, true, false));
+        quietStart("speech", 3, 16000, 1, 0);
+        AudioStats.onPacket("speech", new byte[]{0, 20}, false);
+        assertFalse(grant.claim(3, now, true, false));
+    }
+
+    @Test public void noRefreshForStaleSilenceMicOrInterruption() {
+        quietStart("speech", 3, 16000, 1, 0);
+        assertFalse(grant.claim(3, now + 500, true, false));
+        AudioStats.onStop("speech");
+        quietStart("speech", 3, 16000, 1, 1);
+        assertFalse(grant.claim(3, now, true, true));
+        quietStart("media", 1, 48000, 2, 0);
+        assertFalse(grant.claim(1, now, false, false));
+    }
+
+    @Test public void silentBurstNeedsRealDurationAndEnoughFrames() {
+        AudioStats.configure("speech", 16000, 1, 16, 15);
+        begin(3, "speech");
+        AudioStats.onPacket("speech", new byte[64000], false);
+        assertFalse(grant.claim(3, now, true, false));
+        AudioStats.onStop("speech");
+        grant.observe(3, now);
+        AudioStats.onStart("speech");
+        AudioStats.onPacket("speech", new byte[640], false);
+        now += 2400;
+        AudioStats.onPacket("speech", new byte[640], false);
+        assertFalse(grant.claim(3, now, true, false));
     }
 
     @Test public void neverReassertReleasedChangedStoppedOrBrokenStreams() {
