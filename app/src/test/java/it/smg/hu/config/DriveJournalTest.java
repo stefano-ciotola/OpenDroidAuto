@@ -34,6 +34,69 @@ public class DriveJournalTest {
         assertFalse(ODALog.verifiedUsb("/mnt/sdcard/usbdrive2", mounts));
     }
 
+    @Test public void recognizesBothMountsAdvertisedByHonda() {
+        String primary = "/mnt/sdcard/usbdrive";
+        List<String> mounts = Arrays.asList("/", "/mnt/sdcard", primary, primary + "2");
+        assertTrue(ODALog.verifiedUsb(primary + "/ODA-fork/logs", mounts));
+        assertTrue(ODALog.verifiedUsb(primary + "2/ODA-fork/logs", mounts));
+        assertFalse(ODALog.verifiedUsb(primary + "/ODA-fork/logs", Arrays.asList("/", "/mnt/sdcard")));
+        assertFalse(ODALog.isHondaUsbMount(primary + "backup"));
+        assertFalse(ODALog.isHondaUsbMount(primary + "2/subfolder"));
+        assertFalse(ODALog.verifiedUsb(primary, mounts));
+    }
+
+    @Test public void eachNewPartIdentifiesItsWriterEvenAfterRemount() throws Exception {
+        File usb = temp.newFolder("usb");
+        DriveJournal trace = new DriveJournal("version\n");
+        DriveStorage storage = new DriveStorage(new File(temp.getRoot(), "cache"));
+        trace.add("first\n");
+        File first = storage.write(trace, usb, NOW);
+        trace.add("second\n");
+        assertEquals(first, storage.write(trace, usb, NOW + 1));
+        assertEquals("version\nfirst\nsecond\n", read(first));
+        trace.add("offline\n");
+        assertNull(storage.write(trace, null, NOW + 2));
+        trace.add("new\n");
+        assertEquals("version\nnew\n", read(storage.write(trace, usb, NOW + 3)));
+        assertEquals("version\noffline\n", read(new File(usb, "drive-" + (NOW + 2) + ".txt")));
+    }
+
+    @Test public void unavailableCachePreservesRamUntilUsbReturns() throws Exception {
+        DriveStorage storage = new DriveStorage(null);
+        queue.add("start\n");
+        try {
+            storage.write(queue, null, NOW);
+            fail("cache missing");
+        } catch (IOException expected) {
+            assertTrue(queue.pending());
+            assertTrue(storage.offline());
+        }
+        assertEquals("start\n", read(storage.write(queue, temp.newFolder("usb"), NOW + 1000)));
+        assertFalse(storage.offline());
+        assertFalse(storage.backlog());
+    }
+
+    @Test public void brokenCacheDoesNotBlockLiveUsbAndCanRecover() throws Exception {
+        File logs = temp.newFolder("usb");
+        File cache = temp.newFile("blocked-cache");
+        DriveStorage storage = new DriveStorage(cache);
+        queue.add("start\n");
+        File live = storage.write(queue, logs, NOW);
+        assertEquals("start\n", read(live));
+        assertTrue(storage.backlog());
+        assertTrue(cache.delete());
+        assertTrue(cache.mkdir());
+        File old = new File(cache, "drive-" + (NOW - 1000) + ".txt");
+        Files.write(old.toPath(), "old\n".getBytes("UTF-8"));
+        queue.add("continue\n");
+        assertEquals(live, storage.write(queue, logs, NOW + 1000));
+        assertTrue(old.isFile());
+        assertEquals("start\ncontinue\n", read(live));
+        assertEquals("old\n", read(storage.write(queue, logs, NOW + 16000)));
+        assertFalse(old.exists());
+        assertFalse(storage.backlog());
+    }
+
     @Test public void missingParentIsNotCreatedAndEventsSurviveRetry() throws Exception {
         File base = new File(temp.getRoot(), "stick");
         File logs = new File(base, "logs");

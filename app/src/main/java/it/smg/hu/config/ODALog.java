@@ -297,7 +297,8 @@ public class ODALog implements ILog {
 
     // These are the Honda mount points in /proc/mounts, separate from the
     // internal storage reported by Environment.getExternalStorageDirectory().
-    private static final Pattern HONDA_USB = Pattern.compile("/mnt/sdcard/usbdrive[0-9]+");
+    // MountService on MY15ADA advertises both usbdrive and usbdrive2.
+    private static final Pattern HONDA_USB = Pattern.compile("/mnt/sdcard/usbdrive[0-9]*");
 
     static boolean isHondaUsbMount(String path) {
         return path != null && HONDA_USB.matcher(path).matches();

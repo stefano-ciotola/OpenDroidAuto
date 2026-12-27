@@ -214,6 +214,11 @@
     <string name="test_profile_normal">Uso normal</string>
     <string name="test_profile_normal_about">Estatísticas na tela e log do sistema desativados. O registro USB é independente.</string>
     <string name="voice_recovery">Recuperar áudio de voz ao despertar</string>
+    <string name="trace_usb">Registro USB OK</string>
+    <string name="trace_cache">Em cache</string>
+    <string name="trace_partial">USB + cache</string>
+    <string name="trace_error">Erro no registro</string>
+    <string name="trace_waiting">Verificando…</string>
     <string name="drive_log">Registro de viagem USB</string>
     <string name="drive_waiting">Teste completo · Aguardando gravação no USB.</string>
     <string name="drive_written">Teste completo · Último arquivo gravado na pasta logs do USB · %1$s</string>

@@ -19,7 +19,9 @@ import android.widget.TextView;
 import androidx.fragment.app.Fragment;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
+import it.smg.hu.BuildConfig;
 import it.smg.hu.R;
+import it.smg.hu.config.DriveTrace;
 import it.smg.hu.config.Settings;
 import it.smg.hu.manager.ConnectionManager;
 import it.smg.hu.manager.ConnectionState;
@@ -159,6 +161,10 @@ public class HomeFragment extends Fragment {
     @Override
     public void onStart() {
         super.onStart();
+        if (BuildConfig.ROAD_AUDIO && DriveTrace.enabled()) {
+            DriveTrace.event("dashboard log check");
+            updateLogStatus();
+        }
         IntentFilter filter = new IntentFilter();
         filter.addAction(ConnectionManager.ACTION_STATE_CHANGED);
         filter.addAction(USBManager.ATTACH_AOAP_DEVICE);
@@ -180,6 +186,7 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onStop() {
+        if (BuildConfig.ROAD_AUDIO) homeVersion_.removeCallbacks(logRefresh_);
         broadcasts_.unregisterReceiver(receiver_);
         // Never keep anything animating behind the projection.
         stopBusySpin();
@@ -520,6 +527,23 @@ public class HomeFragment extends Fragment {
         if (startGlyph_ != null) {
             startGlyph_.setRotation(0f);
         }
+    }
+
+    private final Runnable logRefresh_ = BuildConfig.ROAD_AUDIO ? this::updateLogStatus : null;
+
+    // Only on the trial dashboard. All mount checks and writes stay on the writer thread.
+    private void updateLogStatus() {
+        int label;
+        switch (DriveTrace.status()) {
+            case USB: label = R.string.trace_usb; break;
+            case CACHE: label = R.string.trace_cache; break;
+            case PARTIAL: label = R.string.trace_partial; break;
+            case ERROR: label = R.string.trace_error; break;
+            default: label = R.string.trace_waiting;
+        }
+        String text = BuildConfig.VERSION_NAME + " · " + getString(label);
+        if (!text.contentEquals(homeVersion_.getText())) homeVersion_.setText(text);
+        homeVersion_.postDelayed(logRefresh_, 1500);
     }
 
     private String versionName() {

@@ -240,6 +240,11 @@
 	<string name="test_profile_normal">Normal use</string>
 	<string name="test_profile_normal_about">On-screen statistics and system logging off. USB trip logging is independent.</string>
     <string name="voice_recovery">Recover voice audio on wake</string>
+    <string name="trace_usb">USB log OK</string>
+    <string name="trace_cache">Log in cache</string>
+    <string name="trace_partial">USB + cache</string>
+    <string name="trace_error">Log error</string>
+    <string name="trace_waiting">Checking log…</string>
     <string name="drive_log">USB trip log</string>
     <string name="drive_waiting">Combined test · Waiting to write to the USB drive.</string>
     <string name="drive_written">Combined test · Last file written to the USB logs folder · %1$s</string>

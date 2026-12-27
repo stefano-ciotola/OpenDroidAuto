@@ -11,10 +11,14 @@ import java.util.List;
 final class DriveStorage {
     private final File cache;
     private boolean checkCache = true;
+    private boolean offline;
+    private long retryAt;
+    private static final long EXPORT_RETRY_MS = 15000;
 
     DriveStorage(File cache) { this.cache = cache; }
 
     boolean backlog() { return checkCache; }
+    boolean offline() { return offline; }
 
     // Honda can assign a different drive number after sleep. Only use an
     // existing ODA-fork folder on a verified mount. Fail closed on ambiguity.
@@ -42,20 +46,37 @@ final class DriveStorage {
                 if (!logs.isDirectory() && !logs.mkdir() && !logs.isDirectory()) {
                     throw new IOException("USB log folder unavailable");
                 }
-                File recovered = checkCache ? export(logs) : null;
-                checkCache = false;
-                return journal.pending() ? journal.flush(logs, now) : recovered;
+                // Publish this session even if an old cache file cannot be exported.
+                File live = journal.pending() ? journal.flush(logs, now) : null;
+                offline = false;
+                if (checkCache && (now >= retryAt || retryAt - now > EXPORT_RETRY_MS)) {
+                    try {
+                        File recovered = export(logs);
+                        checkCache = false;
+                        retryAt = 0;
+                        if (live == null) return recovered;
+                    } catch (IOException | SecurityException transferFailed) {
+                        // Retain pending parts. A bad cache must not divert live USB writes.
+                        retryAt = now + EXPORT_RETRY_MS;
+                    }
+                }
+                return live;
             } catch (IOException | SecurityException unavailable) {
                 // A mount can be visible but read-only or removed during a write.
             }
         }
         checkCache = true;
-        if (journal.pending()) journal.cache(cache, now);
+        retryAt = 0;
+        offline = true;
+        if (journal.pending()) {
+            if (cache == null) throw new IOException("Private cache unavailable");
+            journal.cache(cache, now);
+        }
         return null;
     }
 
     private File export(File logs) throws IOException {
-        if (!cache.exists()) return null;
+        if (cache == null || !cache.exists()) return null;
         String[] parts = cache.list((dir, name) -> name.matches("drive-[0-9]{13}\\.txt"));
         if (parts == null) throw new IOException("Cache unavailable");
         Arrays.sort(parts);

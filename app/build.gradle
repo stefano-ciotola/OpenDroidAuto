@@ -19,7 +19,7 @@ android {
         minSdkVersion rootProject.ext.minSdk
         //noinspection ExpiredTargetSdkVersion
         targetSdkVersion rootProject.ext.targetSdk
-        versionCode rootProject.ext.versionCode
+        versionCode (roadAudio ? rootProject.ext.versionCode + 1 : rootProject.ext.versionCode)
         versionName rootProject.ext.versionName
         multiDexEnabled true
         buildConfigField "boolean", "ROAD_AUDIO", "false"
@@ -87,7 +87,7 @@ android {
         release {
             if (roadAudio) {
                 buildConfigField "boolean", "ROAD_AUDIO", "true"
-                versionNameSuffix "-audio2"
+                versionNameSuffix "-audio3"
             }
             signingConfig signingConfigs.release.storeFile != null ? signingConfigs.release : signingConfigs.debug
             minifyEnabled true

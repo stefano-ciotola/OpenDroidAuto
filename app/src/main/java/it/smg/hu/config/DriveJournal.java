@@ -18,6 +18,11 @@ final class DriveJournal {
     private File current;
     private File cached;
     private int generation;
+    private final String header;
+
+    DriveJournal() { this(""); }
+
+    DriveJournal(String header) { this.header = header; }
 
     synchronized void add(String line) {
         if (line.length() > CAPACITY) {
@@ -102,9 +107,11 @@ final class DriveJournal {
             else current = target;
             prune(folder, target, offline ? 2 : KEEP);
         }
+        boolean empty = target.length() == 0;
         Batch batch = take();
         try (FileOutputStream stream = new FileOutputStream(target, true)) {
             StringBuilder text = new StringBuilder();
+            if (empty) text.append(header);
             if (batch.dropped > 0) text.append("omitted records: ").append(batch.dropped).append('\n');
             for (String line : batch.lines) text.append(line);
             stream.write(text.toString().getBytes("UTF-8"));

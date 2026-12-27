@@ -21,7 +21,10 @@ public final class DriveTrace {
     public static final String KEY = "road_test_usb_metrics";
     private static volatile boolean enabled;
     private static volatile String written;
-    private static final DriveJournal journal = new DriveJournal();
+    public enum Status { WAITING, USB, CACHE, PARTIAL, ERROR }
+    private static volatile Status status = Status.WAITING;
+    private static final DriveJournal journal = new DriveJournal(
+            "JazzPlay " + it.smg.hu.BuildConfig.VERSION_NAME + " USB audio | wall ms, elapsed ms, uptime ms\n");
     private static final AtomicBoolean snapshot = new AtomicBoolean();
     private static boolean started;
     private static DriveStorage storage;
@@ -40,10 +43,10 @@ public final class DriveTrace {
             journal.clear();
             return;
         }
-        event("JazzPlay " + it.smg.hu.BuildConfig.VERSION_NAME + " USB audio | wall ms, elapsed ms, uptime ms");
+        event("trace enabled");
         if (started) return;
-        if (it.smg.hu.BuildConfig.ROAD_AUDIO && cache != null) {
-            storage = new DriveStorage(new File(cache, "jazzplay-audio-pending"));
+        if (it.smg.hu.BuildConfig.ROAD_AUDIO) {
+            storage = new DriveStorage(cache == null ? null : new File(cache, "jazzplay-audio-pending"));
         }
         started = true;
         Thread worker = new Thread(DriveTrace::run, "ODA-drive-log");
@@ -52,6 +55,7 @@ public final class DriveTrace {
     }
 
     public static boolean enabled() { return (it.smg.hu.BuildConfig.DEBUG || it.smg.hu.BuildConfig.ROAD_AUDIO) && enabled; }
+    public static Status status() { return status; }
     public static String written() { return written; }
 
     /** Called only on state changes, never for each frame or sample. */
@@ -86,6 +90,7 @@ public final class DriveTrace {
                 }
             } catch (IOException | RuntimeException | LinkageError error) {
                 written = null;
+                status = Status.ERROR;
             }
             try {
                 Thread.sleep(!enabled ? 5000 : written == null ? 3000 : 1000);
@@ -110,7 +115,15 @@ public final class DriveTrace {
         if (storage != null) {
             File logs = DriveStorage.locate(ODALog.mountPoints());
             File file = storage.write(journal, logs, System.currentTimeMillis());
-            written = enabled && file != null ? file.getName() : null;
+            if (file != null) {
+                written = enabled ? file.getName() : null;
+                status = storage.backlog() ? Status.PARTIAL : Status.USB;
+            } else if (storage.offline()) {
+                written = null;
+                status = Status.CACHE;
+            } else if (!storage.backlog() && written != null) {
+                status = Status.USB;
+            }
             return;
         }
         String path = Settings.instance().advanced.logDir();
