@@ -242,6 +242,24 @@ public class DriveJournalTest {
         assertFalse(storage.backlog());
     }
 
+    @Test public void importingCacheProtectsLiveFileAfterHondaClockReset() throws Exception {
+        File usb = temp.newFolder("usb");
+        for (int i = 0; i < DriveJournal.KEEP; i++) {
+            assertTrue(new File(usb, "drive-" + (NOW + i) + ".txt").createNewFile());
+        }
+        DriveStorage storage = new DriveStorage(new File(temp.getRoot(), "cache"));
+        queue.add("previous trip\n");
+        assertNull(storage.write(queue, null, NOW + 100));
+        queue.add("cold boot\n");
+        File live = storage.write(queue, usb, 1356998407219L);
+        assertEquals("cold boot\n", read(live));
+        assertEquals("previous trip\n", read(new File(usb, "drive-" + (NOW + 100) + ".txt")));
+        assertEquals(DriveJournal.KEEP, usb.list().length);
+        queue.add("time corrected\n");
+        assertEquals(live, storage.write(queue, usb, NOW + 200));
+        assertEquals("cold boot\ntime corrected\n", read(live));
+    }
+
     @Test public void prunesOnlyOldDriveFiles() throws Exception {
         File manual = temp.newFile("drive-notes.txt");
         File logcat = temp.newFile("logcat_19.txt");

@@ -105,7 +105,7 @@ final class DriveJournal {
             } while (!target.createNewFile());
             if (offline) cached = target;
             else current = target;
-            prune(folder, target, offline ? 2 : KEEP);
+            prune(folder, target, offline ? 2 : KEEP, null);
         }
         boolean empty = target.length() == 0;
         Batch batch = take();
@@ -123,9 +123,19 @@ final class DriveJournal {
         return target;
     }
 
-    static void prune(File folder, File current, int keep) {
+    void pruneAfterExport(File folder, File recovered) {
+        // Honda can boot with its clock in 2013. The current trace can sort
+        // before every previous trip even when it was just written.
+        File active = current != null && folder.equals(current.getParentFile())
+                && current.isFile() ? current : null;
+        prune(folder, recovered, KEEP, active);
+    }
+
+    private static void prune(File folder, File newest, int keep, File active) {
         String[] parts = folder.list((dir, name) -> name.matches("drive-[0-9]{13}\\.txt")
-                && !name.equals(current.getName()));
+                && !name.equals(newest.getName())
+                && (active == null || !name.equals(active.getName())));
+        if (active != null) keep--;
         if (parts == null || parts.length < keep) return;
         Arrays.sort(parts);
         for (int i = 0; i <= parts.length - keep; i++) {

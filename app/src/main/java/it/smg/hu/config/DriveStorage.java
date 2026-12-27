@@ -51,7 +51,7 @@ final class DriveStorage {
                 offline = false;
                 if (checkCache && (now >= retryAt || retryAt - now > EXPORT_RETRY_MS)) {
                     try {
-                        File recovered = export(logs);
+                        File recovered = export(logs, journal);
                         checkCache = false;
                         retryAt = 0;
                         if (live == null) return recovered;
@@ -75,7 +75,7 @@ final class DriveStorage {
         return null;
     }
 
-    private File export(File logs) throws IOException {
+    private File export(File logs, DriveJournal journal) throws IOException {
         if (cache == null || !cache.exists()) return null;
         String[] parts = cache.list((dir, name) -> name.matches("drive-[0-9]{13}\\.txt"));
         if (parts == null) throw new IOException("Cache unavailable");
@@ -106,7 +106,7 @@ final class DriveStorage {
                 if (tmp.exists()) tmp.delete();
             }
             if (!source.delete()) throw new IOException("Cache cleanup failed");
-            DriveJournal.prune(logs, dest, DriveJournal.KEEP);
+            journal.pruneAfterExport(logs, dest);
             latest = dest;
         }
         return latest;
