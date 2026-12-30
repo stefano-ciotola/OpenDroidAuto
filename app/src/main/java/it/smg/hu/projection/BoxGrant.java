@@ -6,6 +6,13 @@ final class BoxGrant {
     // AudioFocusTypeEnum.proto. GAIN_TRANSIENT can also be a call.
     static final int MEDIA = 1;
     static final int GUIDANCE = 3;
+    // AudioFocusStateEnum.proto, GAIN_TRANSIENT_GUIDANCE_ONLY.
+    private static final int GUIDANCE_REPLY = 7;
+
+    static boolean prepareGuidance(int request, int response, boolean ready, boolean micOpen, int leadInMs) {
+        return request == GUIDANCE && response == GUIDANCE_REPLY && ready && !micOpen && leadInMs == 0;
+    }
+
     private int pending;
     private AudioStats.StartProblem problem = AudioStats.StartProblem.NONE;
 

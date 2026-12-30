@@ -1,16 +1,14 @@
 # JazzPlay · OpenDroidAuto
 
-JazzPlay 2.8.0 is a fork of OpenDroidAuto for legacy ARM32 head units. The Honda Jazz profile supports USB projection with a compatible Android Auto phone or CarPlay adapter.
+JazzPlay 2.9.0 is a fork of OpenDroidAuto for legacy ARM32 head units. The Honda Jazz profile supports USB projection with a compatible Android Auto phone or CarPlay adapter.
 
 ## Install or update
 
-For the Honda audio trial, download **JazzPlay-2.8.0-Audio-USB** from a successful **Android CI** push on **test/jazzplay-2.8.0-audio**. The app displays **2.8.0-audio3**. The separate **OpenDroidAuto-APK** artifact retains the standard production permissions and has no automatic USB logging.
+Download **OpenDroidAuto-APK** from a successful **Android CI** run on the 2.9.0 release branch. The production package has no USB trip logging or external storage permission.
 
-The trial saves timestamps, focus decisions, packet counts, levels and playback progress under **ODA-fork/logs/drive-*.txt**. Leave the USB stick connected with its **ODA-fork** directory present. The writer looks for that directory on mounted Honda USB volumes even after a drive number changes. It waits if several drives match. While USB is unavailable, up to two temporary parts of about 2 MiB each are kept in the app’s private cache. They are copied to USB on return and removed from the cache after transfer. Android can evict the cache. No raw audio, video or global system log is stored.
+Honda projection matches the adapter’s media, voice and guidance requests. An explicit navigation request can prepare the driver speaker ahead of the first packet. The existing voice-session preparation still handles Siri. A manual lead-in disables automatic preparation.
 
-The dashboard shows the last write result next to the version. **USB log OK** confirms a USB write, **Log in cache** indicates local storage and **USB + cache** means the live log reached USB while an older transfer is pending. **Log error** indicates a writer failure. Leave the stick connected to retry. Both Honda mount names (`usbdrive` and `usbdrive2`) are supported. Each new part includes the writer version. Older parts retain their original contents.
-
-A media or navigation grant can be confirmed once at 2.4 seconds if the Honda route is active and the matching channel started with no packets or sustained near-digital silence. The silence check requires at least a second of samples spanning at least one second, a recent packet and an absolute peak no higher than three PCM16 counts. Microphone use, Honda interruptions, transient grants, stale requests and normal playback suppress the retry. This is an experimental adapter recovery, with no change to voice activation, stored preferences or microphone gain.
+If the active media or guidance channel starts without data or with sustained near-digital silence, JazzPlay can repeat the original grant once after 2.4 seconds. It skips this check during microphone use and Honda interruptions. Normal playback stops the startup scan as soon as the signal exceeds the silence threshold.
 
 Extract **HondaAppCenter_A1.apk** and keep its filename. Park the vehicle, end projection and unplug the adapter before updating. This build updates the signed **it.smg.hu.fork** app in place and preserves its microphone gain, echo calibration, language, theme, key mappings and auto-start preference.
 

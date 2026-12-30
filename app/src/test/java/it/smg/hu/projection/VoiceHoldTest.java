@@ -36,6 +36,32 @@ public class VoiceHoldTest {
         assertFalse(hold.expired(4100));
     }
 
+    @Test public void shortNavigationPreparationResumesOrExpires() {
+        VoiceHold hold = new VoiceHold();
+        hold.prepare(100, true);
+        assertFalse(hold.expired(310));
+        assertTrue(hold.resume());
+        hold.endGuidance(320);
+        assertFalse(hold.expired(321));
+        hold.prepare(1000, true);
+        assertTrue(hold.expired(1500));
+        hold.prepare(2000, true);
+        hold.endGuidance(2070);
+        assertTrue(hold.expired(2070));
+    }
+
+    @Test public void supersedingVoiceSessionKeepsItsOwnLeadTime() {
+        VoiceHold hold = new VoiceHold();
+        hold.prepare(100, true);
+        hold.promoteToVoice(200);
+        hold.endGuidance(201);
+        assertFalse(hold.expired(1200));
+        assertTrue(hold.resume());
+        hold.hold(1300, 1000);
+        hold.promoteToVoice(1400);
+        assertTrue(hold.expired(2300));
+    }
+
     @Test
     public void silenceIsWholeFrames() {
         // Siri and the navigator: 16 kHz mono 16 bit, 32 bytes a millisecond.

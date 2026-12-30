@@ -190,8 +190,7 @@ void AndroidAutoEntity::onAudioFocusRequest(const aasdk::proto::messages::AudioF
     // on a phone takes either; the Carlinkit box is not a phone, and on 17
     // December its voice channel never came back sooner than one second
     // after stopping, which looks like something waited for until it times
-    // out. A test, off by default (Avanzate > Honda), read when the session
-    // starts.
+    // out. Enabled for Honda when the session starts.
     if(config_->matchAudioFocus())
     {
         if(request.audio_focus_type() == aasdk::proto::enums::AudioFocusType::GAIN_TRANSIENT)

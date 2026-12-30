@@ -27,6 +27,61 @@ public class BoxGrantTest {
         now += 1400;
     }
 
+    @Test public void prepareOnlyExplicitGuidanceOnAnAvailableRoute() {
+        assertTrue(BoxGrant.prepareGuidance(3, 7, true, false, 0));
+        assertFalse(BoxGrant.prepareGuidance(2, 2, true, false, 0));
+        assertFalse(BoxGrant.prepareGuidance(1, 1, true, false, 0));
+        assertFalse(BoxGrant.prepareGuidance(3, 1, true, false, 0));
+        assertFalse(BoxGrant.prepareGuidance(3, 7, false, false, 0));
+        assertFalse(BoxGrant.prepareGuidance(3, 7, true, true, 0));
+        assertFalse(BoxGrant.prepareGuidance(3, 7, true, false, 250));
+    }
+
+    @Test public void releaseScanDetectsSustainedDigitalSilenceWithoutTrace() {
+        String name = "MediaAudioOutput";
+        AudioStats.configure(name, 48000, 2, 16, 11);
+        grant.observe(1, now);
+        now += 1000;
+        AudioStats.onStart(name);
+        byte[] pcm = new byte[8192];
+        pcm[0] = -3;
+        pcm[1] = -1;
+        for (int i = 0; i < 33; i++) {
+            assertTrue(AudioStats.observeStartup(name, pcm));
+            now += 42;
+        }
+        assertTrue(grant.claim(1, now, true, false));
+        assertEquals(AudioStats.StartProblem.DIGITAL_SILENCE, grant.problem());
+        assertFalse(grant.claim(1, now, true, false));
+    }
+
+    @Test public void releaseScanStopsOnQuietAudioAndResetsBetweenPrompts() {
+        String name = "SpeechAudioOutput";
+        AudioStats.configure(name, 16000, 1, 16, 15);
+        for (int sample : new int[]{4, -4, -32768, 32767}) {
+            grant.observe(3, now);
+            now += 200;
+            AudioStats.onStart(name);
+            byte[] pcm = new byte[2048];
+            for (int i = 0; i < 32; i++) {
+                assertTrue(AudioStats.observeStartup(name, pcm));
+                now += 64;
+            }
+            pcm[2046] = (byte) sample;
+            pcm[2047] = (byte) (sample >> 8);
+            assertFalse(AudioStats.observeStartup(name, pcm));
+            assertFalse(grant.claim(3, now + 152, true, false));
+            AudioStats.onStop(name);
+        }
+    }
+
+    @Test public void releaseScanIsBoundedEvenIfNoSoundArrives() {
+        AudioStats.configure("system", 16000, 1, 16, 15);
+        AudioStats.onStart("system");
+        now += 3501;
+        assertFalse(AudioStats.observeStartup("system", new byte[2048]));
+    }
+
     @Test public void delayedMusicAllowsOnlyOneConfirmation() {
         begin(1, "MediaAudioOutput");
         assertTrue(grant.claim(1, now, true, false));

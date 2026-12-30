@@ -46,11 +46,28 @@ final class VoiceHold {
     // The box announced all 13 speech starts 991..1010 ms in advance
     // on 19 December. Do not indefinitely take the speaker on a lost start.
     static final int PREPARE_MS = 1800;
+    // The TBox sent GAIN_NAVI about 200 ms before each of 46 speech starts.
+    // Release the interruption promptly if the prompt never follows.
+    static final int GUIDANCE_MS = 500;
     private boolean preparing_;
+    private boolean guidance_;
 
     void prepare(long now) {
-        hold(now, PREPARE_MS);
+        prepare(now, false);
+    }
+
+    void prepare(long now, boolean guidance) {
+        hold(now, guidance ? GUIDANCE_MS : PREPARE_MS);
         preparing_ = true;
+        guidance_ = guidance;
+    }
+
+    void promoteToVoice(long now) {
+        if (preparing_ && guidance_) prepare(now);
+    }
+
+    void endGuidance(long now) {
+        if (guidance_) endPreparation(now);
     }
 
     void endPreparation(long now) {
@@ -63,6 +80,7 @@ final class VoiceHold {
         until_ = now + Math.max(1, holdMs);
         since_ = now;
         preparing_ = false;
+        guidance_ = false;
     }
 
     /**
@@ -103,6 +121,7 @@ final class VoiceHold {
 
     void cancel() {
         preparing_ = false;
+        guidance_ = false;
         until_ = 0;
     }
 

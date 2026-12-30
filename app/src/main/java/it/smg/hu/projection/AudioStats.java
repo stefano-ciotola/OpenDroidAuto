@@ -321,6 +321,30 @@ public final class AudioStats {
     // Stay far below the -40 dB onset detector to protect quiet introductions.
     private static final int SILENCE_MAX = 3;
 
+    // Release only needs startup evidence for the single grant check. Stop at
+    // the first non-silent sample. Never compute RMS or keep PCM for diagnostics.
+    static boolean observeStartup(String name, byte[] data) {
+        synchronized (lock_) {
+            Channel ch = channel(name);
+            long now = clock_.nowMs();
+            if (!ch.started || ch.errorSinceStart || now - ch.startedAtMs > 3500) return false;
+            ch.packets++;
+            ch.lastPacketMs = now;
+            if (!ch.pcm16 || ch.startupPeak > SILENCE_MAX) return false;
+            int samples = data.length / 2;
+            if (ch.startupSamples == 0) ch.firstPcmMs = now;
+            ch.startupSamples += samples;
+            for (int i = 0; i < samples * 2; i += 2) {
+                int sample = (data[i] & 255) | (data[i + 1] << 8);
+                if (sample < -SILENCE_MAX || sample > SILENCE_MAX) {
+                    ch.startupPeak = Math.abs(sample);
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
     static StartProblem startProblem(String name, long grantAt, long now) {
         synchronized (lock_) {
             Channel ch = channels_.get(name);

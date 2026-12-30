@@ -87,7 +87,7 @@ android {
         release {
             if (roadAudio) {
                 buildConfigField "boolean", "ROAD_AUDIO", "true"
-                versionNameSuffix "-audio3"
+                versionNameSuffix "-audio"
             }
             signingConfig signingConfigs.release.storeFile != null ? signingConfigs.release : signingConfigs.debug
             minifyEnabled true

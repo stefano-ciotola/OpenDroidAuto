@@ -57,6 +57,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
     private final Object state_ = new Object();
     private final VoiceHold hold_ = new VoiceHold();
     private volatile boolean holding_;
+    private volatile boolean monitorStartup_;
     /** Silence before a freshly opened track's first sound, and how long to keep it open after the phone stops (VoiceHold). */
     private volatile int leadInMs_;
     private volatile int holdMs_;
@@ -153,11 +154,15 @@ public class AudioCodec implements IAudioCodec, Runnable {
         final byte[] data = pool_.copy(buffer);
 
         // Read voice samples before handing them to the player, which can
-        // change their gain in place. Music needs no PCM scan in release.
+        // change their gain in place. Release only checks the initial silence.
         final boolean duck = reportsVoice_;
         final boolean keys = voiceTakesKeys_;
         final boolean audible = (duck || keys) && VoiceDucking.audible(data);
-        if (it.smg.hu.BuildConfig.DEBUG || DriveTrace.enabled()) AudioStats.onPacket(name_, data, false);
+        if (it.smg.hu.BuildConfig.DEBUG || DriveTrace.enabled()) {
+            AudioStats.onPacket(name_, data, false);
+        } else if (monitorStartup_) {
+            monitorStartup_ = AudioStats.observeStartup(name_, data);
+        }
         if (!queue_.offer(data)) {
             final byte[] old = queue_.poll();
             pool_.release(old);
@@ -176,25 +181,29 @@ public class AudioCodec implements IAudioCodec, Runnable {
     }
 
     @Override
-    public synchronized void prepareVoice(boolean active, int streamType) {
+    public synchronized void prepareVoice(boolean active, int streamType, boolean guidance) {
         synchronized (state_) {
             if (!active) {
-                hold_.endPreparation(SystemClock.uptimeMillis());
+                if (guidance) hold_.endGuidance(SystemClock.uptimeMillis());
+                else hold_.endPreparation(SystemClock.uptimeMillis());
                 return;
             }
             // Never interrupt a sound in progress, or prepare twice.
-            if (running_.get()) return;
+            if (running_.get()) {
+                if (!guidance) hold_.promoteToVoice(SystemClock.uptimeMillis());
+                return;
+            }
         }
         streamType(streamType, -1);
-        begin(true);
+        begin(true, guidance);
     }
 
     @Override
     public synchronized void start() {
-        begin(false);
+        begin(false, false);
     }
 
-    private void begin(boolean prepare) {
+    private void begin(boolean prepare, boolean guidance) {
         if (Log.isInfo()) Log.i(TAG, prepare ? "Preparing speech on silence" : "Start");
 
         Thread codecThread = null;
@@ -220,7 +229,7 @@ public class AudioCodec implements IAudioCodec, Runnable {
                 refused = true;
             } else {
                 running_.set(true);
-                if (prepare) hold_.prepare(SystemClock.uptimeMillis());
+                if (prepare) hold_.prepare(SystemClock.uptimeMillis(), guidance);
                 else hold_.cancel();
                 holding_ = prepare;
                 final int streamType = streamType_;
@@ -247,7 +256,10 @@ public class AudioCodec implements IAudioCodec, Runnable {
             start();
             return;
         }
-        if (!prepare) AudioStats.onStart(name_);
+        if (!prepare) {
+            AudioStats.onStart(name_);
+            monitorStartup_ = it.smg.hu.manager.HondaPlatform.isAvailable();
+        }
         if (resumed) {
             AudioStats.onResumed(name_);
             if (Log.isInfo()) Log.i(TAG, "Start: the held track carries on");
